@@ -1,0 +1,12 @@
+{
+  "name": "wiggle-world",
+  "version": "2.0.0",
+  "private": true,
+  "description": "25 tiny educational games for toddlers (ages 2–2.5). Preact + htm, single-file web app.",
+  "scripts": {
+    "voice": "python3 tools/gen_voice.py",
+    "build": "python3 tools/build.py",
+    "serve": "python3 -m http.server -d docs 8080"
+  },
+  "dependencies": { "htm": "3.1.1", "preact": "10.29.8" }
+}
