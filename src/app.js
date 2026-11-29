@@ -3,7 +3,7 @@ const { h, render } = preact;
 const { useState, useEffect, useRef, useMemo } = preactHooks;
 const html = htm.bind(h);
 const D = DATA;
-const { COLORS, FRUITS, ANIMALS, SHAPES, COUNT_ITEMS, PARTS, VEHICLES, FEELINGS, DRESS_ANIMALS, BATH_ANIMALS, P, L, cap } = D;
+const { COLORS, FRUITS, ANIMALS, SHAPES, COUNT_ITEMS, PARTS, VEHICLES, FEELINGS, DRESS_ANIMALS, BATH_ANIMALS, SHADOWS, P, L, cap } = D;
 
 /* ================= helpers ================= */
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -35,9 +35,22 @@ function ac() {
       voiceBus = actx.createGain(); voiceBus.gain.value = 1; voiceBus.connect(actx.destination);
       const b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start(0);
     }
-    if (actx.state === 'suspended') actx.resume();
+    if (actx.state !== 'running') actx.resume();
   } catch (e) {}
   return actx;
+}
+let wakeLock = null;
+async function keepAwake() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock && document.visibilityState === 'visible') {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+function unlock() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iOS: play even with the silent switch on
+  ac(); keepAwake();
 }
 function tone(f, d = 0.25, type = 'sine', v = 0.25, at = 0, f2 = null) {
   if (muted) return; const c = ac(); if (!c) return;
@@ -326,9 +339,10 @@ function makeFeelings(prev) {
   return { id: uid(), obj: ans, answer: ans.n, prompt: L.who(ans.n), praise: ans.line, show: html`<span class="word">${ans.n}?</span>`,
     options: opts.map((f, i) => ({ key: f.n, view: html`<${Blob} color=${cols[i].c} ears=${ears[i]} mood=${f.n}/>`, hint: [L.thatsFeel(f.n), L.who(ans.n)] })) };
 }
-const SHADOW_POOL = [...ANIMALS, ...FRUITS, ...VEHICLES];
 function makeShadow(prev) {
-  const ans = pickNot(SHADOW_POOL, prev && prev.obj), opts = shuffle([ans, ...sample(SHADOW_POOL.filter((a) => a !== ans), 2)]);
+  const ans = pickNot(SHADOWS, prev && prev.obj);
+  const others = ['animal', 'food', 'vehicle'].filter((c) => c !== ans.cat).map((c) => pick(SHADOWS.filter((x) => x.cat === c)));
+  const opts = shuffle([ans, ...others]);
   return { id: uid(), obj: ans, answer: ans.n, prompt: P.shadowQ, praise: L.itsThe(ans.n), show: html`<span class="emo shadow">${ans.e}</span>`,
     options: opts.map((a) => ({ key: a.n, view: html`<span class="emo">${a.e}</span>`, hint: P.shadowHint })) };
 }
@@ -749,7 +763,7 @@ const PUZ_BG = ['#ffe08a', '#bfe9ff', '#ffd1e8', '#c9f2c4', '#e3d6ff'];
 function newPuzzle(prev, n) {
   const a = pickNot(ANIMALS, prev && prev.a), cols = n === 2 ? 2 : 2, rows = n === 2 ? 1 : 2;
   const pieces = Array.from({ length: cols * rows }, (_, i) => ({ i, col: i % cols, row: Math.floor(i / cols) }));
-  return { id: uid(), a, cols, rows, bg: pick(PUZ_BG), pieces, tray: shuffle(pieces).map((p) => ({ ...p, rot: rand(-12, 12) })) };
+  return { id: uid(), a, cols, rows, bg: pick(PUZ_BG), pieces, tray: shuffle(pieces).map((p) => ({ ...p, rot: rand(-7, 7) })) };
 }
 function PuzzlePic({ r }) {
   return html`<div class="pzpic" style=${'background:' + r.bg}><span>${r.a.e}</span></div>`;
@@ -919,7 +933,7 @@ function Flower() {
   return html`<div class="stage flower">
     <button class="toolbtn can" aria-label="Water" onPointerDown=${water}>${Icon.can}</button>
     <button class=${'toolbtn sunb' + (shine ? ' shining' : '')} key=${'s' + shine} aria-label="Sun" onPointerDown=${sun}>${Icon.sun}</button>
-    ${rain > 0 && html`<div class="rain" key=${rain}>${Array.from({ length: 14 }, (_, i) => html`<i style=${`left:${40 + rand(0, 20)}%;animation-delay:${rand(0, 0.5)}s`}></i>`)}</div>`}
+    ${rain > 0 && html`<div class="raindrops" key=${rain}>${Array.from({ length: 14 }, (_, i) => html`<i style=${`left:${40 + rand(0, 20)}%;animation-delay:${rand(0, 0.5)}s`}></i>`)}</div>`}
     <svg class="plant" viewBox="0 0 200 270" onPointerDown=${tapFlower}>
       ${stage >= 1 && html`<rect x="96" y=${top} width="8" height=${h} rx="4" fill="#3cbf6a" style="transition:all .6s"/>`}
       ${stage >= 1 && html`<g style="transition:all .6s" transform=${`translate(0 ${Math.max(top, 130) - 184})`}><path d="M100 196 Q80 176 70 186 Q82 200 100 196Z" fill="#4cd07d" class="popin"/><path d="M100 196 Q120 176 130 186 Q118 200 100 196Z" fill="#4cd07d" class="popin"/></g>`}
@@ -1016,7 +1030,16 @@ function Cake() {
 function DayNight() {
   const [night, setNight] = useState(false);
   const [lights, setLights] = useState(true);
-  const stars = useMemo(() => Array.from({ length: 11 }, () => ({ x: rand(4, 92), y: rand(4, 40), s: rand(4, 7.5) })), []);
+  const stars = useMemo(() => {
+    const out = []; let tries = 0;
+    while (out.length < 8 && tries++ < 800) {
+      const st = { x: rand(3, 86), y: rand(4, 40), k: rand(0.55, 1) };
+      if (st.x > 50 && st.y < 36) continue; // keep clear of the moon
+      if (out.some((o) => Math.abs(o.x - st.x) < 12 && Math.abs(o.y - st.y) < 14)) continue;
+      out.push(st);
+    }
+    return out;
+  }, []);
   const toggle = (e) => {
     boop(e.currentTarget, 'jump', 600);
     const n = !night; setNight(n); setLights(true);
@@ -1035,7 +1058,7 @@ function DayNight() {
   };
   return html`<div class=${'stage daynight' + (night ? ' night' : '')}>
     <div class="nightsky"></div>
-    ${stars.map((s) => html`<button class="nstar" style=${`left:${s.x}%;top:${s.y}%;width:${s.s}vmin`} aria-label="star" onPointerDown=${star}>${Icon.star}</button>`)}
+    ${stars.map((s) => html`<button class="nstar" style=${`left:${s.x}%;top:${s.y}%;--k:${s.k}`} aria-label="star" onPointerDown=${star}>${Icon.star}</button>`)}
     <button class="sky-orb" aria-label=${night ? 'Moon' : 'Sun'} onPointerDown=${toggle}>
       ${night ? html`<svg viewBox="0 0 64 64"><path d="M40 6 A26 26 0 1 0 58 44 A20 20 0 1 1 40 6Z" fill="#fff2b0"/><path d="M24 36 q3 3 6 0 M36 40 q3 3 6 0" stroke="#2b2140" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M28 46 q5 3 10 0" stroke="#2b2140" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>` : Icon.sun}
     </button>
@@ -1104,12 +1127,39 @@ const COMP = {
 const GAMES = D.GAME_META.map((m) => ({ ...m, ...COMP[m.id] }));
 
 /* ================= app shell ================= */
-function Home({ open, isMuted, toggleMute }) {
+function HomeButton({ onHome }) { // press and hold, so little hands don't exit by accident
+  const [holding, setHolding] = useState(false);
+  const [hint, setHint] = useState(false);
+  const t = useRef(null), hintT = useRef(null);
+  useEffect(() => () => { clearTimeout(t.current); clearTimeout(hintT.current); }, []);
+  const down = (e) => {
+    e.preventDefault(); setHint(false); setHolding(true);
+    clearTimeout(t.current); t.current = setTimeout(() => { t.current = null; setHolding(false); onHome(); }, 650);
+  };
+  const cancel = () => {
+    if (!t.current) return;
+    clearTimeout(t.current); t.current = null; setHolding(false); setHint(true);
+    clearTimeout(hintT.current); hintT.current = setTimeout(() => setHint(false), 2400);
+  };
+  return html`<div class="homewrap">
+    <button class=${'iconbtn homebtn' + (holding ? ' holding' : '')} aria-label="Home (press and hold)"
+      onPointerDown=${down} onPointerUp=${cancel} onPointerLeave=${cancel} onPointerCancel=${cancel}
+      onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') onHome(); }} onContextMenu=${(e) => e.preventDefault()}>
+      ${Icon.home}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg>
+    </button>
+    ${hint && html`<span class="holdhint">Hold to go home</span>`}
+  </div>`;
+}
+const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const CAN_FULL = !STANDALONE && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function Home({ open, isMuted, toggleMute, scrollRef }) {
+  const el = useRef(null);
+  useEffect(() => { if (el.current) el.current.scrollTop = scrollRef.current || 0; }, []);
   const full = () => { try { const d = document.documentElement; if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d); else document.exitFullscreen(); } catch (e) {} };
-  return html`<div class="screen home">
+  return html`<div class="screen home" ref=${el} onScroll=${(e) => { scrollRef.current = e.currentTarget.scrollTop; }}>
     <div class="corner">
       <button class="iconbtn" aria-label=${isMuted ? 'Sound on' : 'Sound off'} onClick=${toggleMute}>${isMuted ? Icon.soundOff : Icon.soundOn}</button>
-      <button class="iconbtn" aria-label="Full screen" onClick=${full}>${Icon.full}</button>
+      ${CAN_FULL && html`<button class="iconbtn" aria-label="Full screen" onClick=${full}>${Icon.full}</button>`}
     </div>
     <div class="home-head">
       <${Blob} color="#ff78c4" ears="bunny" cls="bob"/>
@@ -1128,24 +1178,26 @@ function Home({ open, isMuted, toggleMute }) {
 function App() {
   const [scr, setScr] = useState(null);
   const [isMuted, setMuted] = useState(muted);
+  const homeScroll = useRef(0);
   const g = GAMES.find((x) => x.id === scr);
   useEffect(() => { if (g && g.intro) say([g.name + '!', g.intro], 150); }, [scr]);
-  const open = (game) => { ac(); sfx.tap(); setScr(game.id); };
+  const open = (game) => { unlock(); sfx.tap(); setScr(game.id); };
   const home = () => { hush(); sfx.boing(); setScr(null); };
   const toggleMute = () => {
     muted = !muted; setMuted(muted);
     try { localStorage.setItem('ww-muted', muted ? '1' : '0'); } catch (e) {}
-    if (!muted) { ac(); sfx.yay(); say(P.hello); } else hush();
+    if (!muted) { unlock(); sfx.yay(); say(P.hello); } else hush();
   };
-  if (!g) return html`<${Home} open=${open} isMuted=${isMuted} toggleMute=${toggleMute}/>`;
+  if (!g) return html`<${Home} open=${open} isMuted=${isMuted} toggleMute=${toggleMute} scrollRef=${homeScroll}/>`;
   const C = g.comp;
   return html`<div class="screen game" style=${'--bg:' + g.bg}>
-    <div class="topbar"><button class="iconbtn" aria-label="Home" onClick=${home}>${Icon.home}</button><div class="gtitle">${g.name}</div></div>
+    <div class="topbar"><${HomeButton} onHome=${home}/><div class="gtitle">${g.name}</div></div>
     <div class="stage-wrap"><${C} key=${g.id}/></div>
   </div>`;
 }
 
-document.addEventListener('pointerdown', () => ac(), { once: true });
+['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (actx && actx.state !== 'running') actx.resume().catch(() => {}); } });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }

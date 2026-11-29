@@ -97,7 +97,7 @@ h1 span{display:inline-block;color:var(--c);text-shadow:0 .07em 0 rgba(43,33,64,
 .counter{font-size:clamp(80px,19vmin,190px);font-weight:700;color:#fff;text-shadow:0 7px 0 rgba(43,33,64,.18);height:1.05em;line-height:1}
 .counter span{display:inline-block;animation:pop-in .35s}
 .citems{display:flex;flex-wrap:wrap;justify-content:center;gap:3.5vmin;max-width:min(94vw,1100px)}
-.citem{border:none;background:rgba(255,255,255,.45);border-radius:50%;width:clamp(84px,19vmin,190px);aspect-ratio:1;font-size:clamp(46px,11vmin,112px);line-height:1;position:relative;display:flex;align-items:center;justify-content:center;animation:bob 2.6s ease-in-out infinite;transition:background .2s,box-shadow .2s}
+.citem{border:none;background:rgba(255,255,255,.5);border-radius:50%;width:clamp(84px,22vmin,210px);aspect-ratio:1;font-size:clamp(46px,13vmin,128px);line-height:1;position:relative;display:flex;align-items:center;justify-content:center;animation:bob 2.6s ease-in-out infinite;transition:background .2s,box-shadow .2s}
 .citem.done{background:#fff;box-shadow:0 0 0 6px var(--sun)}
 .badge{position:absolute;top:-8%;right:-8%;width:44%;aspect-ratio:1;border-radius:50%;background:#ff5a5f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(22px,5vmin,48px);font-weight:700;animation:pop-in .3s;box-shadow:0 3px 0 rgba(0,0,0,.15)}
 
@@ -149,7 +149,7 @@ h1 span{display:inline-block;color:var(--c);text-shadow:0 .07em 0 rgba(43,33,64,
 .canvas-wrap{flex:1;position:relative;background:#fff;border-radius:30px;box-shadow:inset 0 0 0 6px rgba(43,33,64,.06),0 8px 0 rgba(43,33,64,.12);overflow:hidden}
 .canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .palette{display:grid;grid-template-columns:repeat(2,auto);gap:1.6vmin;align-content:center;justify-items:center}
-.swatch{width:clamp(48px,9vmin,84px);aspect-ratio:1;border-radius:50%;border:5px solid #fff;background:var(--c);box-shadow:0 5px 0 rgba(43,33,64,.16);transition:transform .15s;flex:none;padding:0}
+.swatch{width:clamp(52px,9vmin,84px);aspect-ratio:1;border-radius:50%;border:5px solid #fff;background:var(--c);box-shadow:0 5px 0 rgba(43,33,64,.16);transition:transform .15s;flex:none;padding:0}
 .swatch.on{transform:scale(1.18);box-shadow:0 0 0 5px var(--ink),0 5px 0 rgba(43,33,64,.16)}
 .swatch.rain{background:conic-gradient(#ff5a5f,#ff9f1c,#ffd93d,#4cd07d,#3aa0ff,#9b6bff,#ff7ac6,#ff5a5f)}
 .swatch.clear{background:#fff;display:flex;align-items:center;justify-content:center}
@@ -185,14 +185,14 @@ h1 span{display:inline-block;color:var(--c);text-shadow:0 .07em 0 rgba(43,33,64,
 .sorter{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:2vmin}
 .toybox{position:relative;width:min(86vw,74vmin,720px)}
 .lid{position:relative;z-index:2;display:flex;justify-content:space-around;align-items:center;background:#ffd23d;border-radius:28px;padding:2.4vmin 3vmin;box-shadow:inset 0 -10px 0 rgba(0,0,0,.1),0 8px 0 rgba(43,33,64,.14)}
-.hole{position:relative;width:clamp(76px,17vmin,170px);aspect-ratio:1;border-radius:24px;background:#f5c21c;padding:6%;box-shadow:inset 0 6px 10px rgba(0,0,0,.18)}
+.hole{position:relative;width:clamp(76px,19vmin,180px);aspect-ratio:1;border-radius:24px;background:#f5c21c;padding:6%;box-shadow:inset 0 6px 10px rgba(0,0,0,.18)}
 .hole>svg{width:100%;height:100%;display:block}
 .hole .in{position:absolute;inset:6%;animation:sink .7s ease-out}
 .hole .in svg{width:100%;height:100%}
-.boxfront{height:clamp(60px,13vmin,130px);margin:-10px 4% 0;background:#ff4d5a;border-radius:0 0 30px 30px;box-shadow:inset 0 -12px 0 rgba(0,0,0,.12),0 8px 0 rgba(43,33,64,.14);display:flex;justify-content:center;align-items:flex-end;overflow:hidden}
-.boxfront .blob{width:clamp(60px,12vmin,120px);height:auto;margin-bottom:-14%}
-.tray,.pztray{display:flex;gap:clamp(14px,4vmin,48px);justify-content:center;flex-wrap:wrap;min-height:clamp(90px,19vmin,190px);align-items:center}
-.piece{width:clamp(80px,18vmin,180px);aspect-ratio:1;touch-action:none;cursor:grab;position:relative}
+.boxfront{height:clamp(70px,14vmin,140px);margin:-10px 4% 0;padding-top:10px;background:#ff4d5a;border-radius:0 0 30px 30px;box-shadow:inset 0 -12px 0 rgba(0,0,0,.12),0 8px 0 rgba(43,33,64,.14);display:flex;justify-content:center;align-items:center}
+.boxfront .blob{height:82%;width:auto}
+.tray,.pztray{display:flex;gap:clamp(22px,5vmin,60px);justify-content:center;flex-wrap:wrap;min-height:clamp(90px,19vmin,190px);align-items:center}
+.piece{width:clamp(72px,17vmin,165px);aspect-ratio:1;touch-action:none;cursor:grab;position:relative}
 .piece svg{width:100%;height:100%;display:block;pointer-events:none}
 @keyframes sink{from{transform:scale(1.25) translateY(-30%)}to{transform:scale(1)}}
 
@@ -200,7 +200,7 @@ h1 span{display:inline-block;color:var(--c);text-shadow:0 .07em 0 rgba(43,33,64,
 .dress{display:flex;align-items:center;justify-content:center;gap:3vmin;padding:1vmin 3vmin 2vmin}
 .dress-left{display:flex;flex-direction:column;align-items:center;height:100%;min-height:0;flex:1;max-width:60vmin}
 .who{display:flex;gap:2vmin;padding-bottom:1vmin}
-.whobtn{width:clamp(52px,9vmin,80px);aspect-ratio:1;border:none;border-radius:50%;background:rgba(255,255,255,.7);padding:6px;box-shadow:0 4px 0 rgba(43,33,64,.12)}
+.whobtn{width:clamp(56px,9vmin,80px);aspect-ratio:1;border:none;border-radius:50%;background:rgba(255,255,255,.7);padding:6px;box-shadow:0 4px 0 rgba(43,33,64,.12)}
 .whobtn.on{background:#fff;box-shadow:0 0 0 5px var(--sun),0 4px 0 rgba(43,33,64,.12)}
 .whobtn svg{width:100%;height:100%}
 .body{position:relative;flex:1;min-height:0;width:100%;display:flex;justify-content:center}
@@ -210,7 +210,7 @@ h1 span{display:inline-block;color:var(--c);text-shadow:0 .07em 0 rgba(43,33,64,
 .sparks{position:absolute;left:50%;top:45%;pointer-events:none}
 .sparks i{position:absolute;width:16px;height:16px;margin:-8px;background:var(--sun);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spark .7s ease-out forwards;transform:rotate(var(--a))}
 @keyframes spark{to{transform:rotate(var(--a)) translateY(-26vmin) scale(1.6);opacity:0}}
-.wardrobe{display:grid;grid-template-columns:repeat(2,clamp(74px,14vmin,130px));gap:2vmin;align-content:center}
+.wardrobe{display:grid;grid-template-columns:repeat(2,clamp(56px,min(14vmin,19vh),130px));gap:min(2vmin,1.6vh);align-content:center}
 .garment{aspect-ratio:1;background:#fff;border-radius:24px;box-shadow:0 6px 0 rgba(43,33,64,.12);padding:10%;touch-action:none;cursor:grab;position:relative}
 .garment.on{box-shadow:0 0 0 5px var(--sun),0 6px 0 rgba(43,33,64,.12)}
 .garment svg{width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -261,12 +261,12 @@ h1 span{display:inline-block;color:var(--c);text-shadow:0 .07em 0 rgba(43,33,64,
 .toolbtn.can{left:6vmin;top:4vmin}
 .toolbtn.sunb{right:6vmin;top:4vmin;background:#fff7c8}
 .toolbtn.sunb.shining{box-shadow:0 0 0 2vmin rgba(255,217,61,.35),0 8px 0 rgba(43,33,64,.15)}
-.rain{position:absolute;inset:0;pointer-events:none}
-.rain i{position:absolute;top:18%;width:10px;height:22px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#3a9dff;animation:drop .8s ease-in forwards;opacity:0}
+.raindrops{position:absolute;inset:0;pointer-events:none}
+.raindrops i{position:absolute;top:18%;width:10px;height:22px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#3a9dff;animation:drop .8s ease-in forwards;opacity:0}
 @keyframes drop{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(40vh)}}
 .flutter{position:absolute;font-size:9vmin;left:58%;top:24%;animation:flutter 3s ease-in-out infinite}
 @keyframes flutter{0%,100%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(-14vmin,-5vmin) rotate(10deg)}}
-.growbar{position:absolute;bottom:3vmin;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+.growbar{position:absolute;top:5vmin;left:50%;transform:translateX(-50%);display:flex;gap:10px}
 .growbar i{width:clamp(16px,3vmin,28px);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.6)}
 .growbar i.on{background:#ff78c4}
 
@@ -307,9 +307,9 @@ h1 span{display:inline-block;color:var(--c);text-shadow:0 .07em 0 rgba(43,33,64,
 .daynight{background:linear-gradient(#8fd6ff,#d6f1ff 60%)}
 .nightsky{position:absolute;inset:0;background:linear-gradient(#1b1f4d,#3b3a7a 60%);opacity:0;transition:opacity 1.2s}
 .night .nightsky{opacity:1}
-.nstar{position:absolute;aspect-ratio:1;border:none;background:none;padding:0;opacity:0;transition:opacity 1s;pointer-events:none}
+.nstar{position:absolute;width:clamp(60px,10vmin,96px);aspect-ratio:1;border:none;background:none;padding:0;opacity:0;transition:opacity 1s;pointer-events:none;display:flex;align-items:center;justify-content:center}
 .night .nstar{opacity:1;pointer-events:auto;animation:pulse 2s ease-in-out infinite}
-.nstar svg{width:100%;height:100%}
+.nstar svg{width:calc(var(--k) * 100%);height:calc(var(--k) * 100%)}
 .sky-orb{position:absolute;right:6vmin;top:4vmin;width:clamp(96px,19vmin,180px);aspect-ratio:1;border:none;background:none;padding:0;z-index:3}
 .sky-orb svg{width:100%;height:100%;filter:drop-shadow(0 0 3vmin rgba(255,230,120,.6))}
 .hill{position:absolute;left:-10%;right:-10%;bottom:0;height:34%;background:#6cc24f;border-radius:50% 50% 0 0/40% 40% 0 0;transition:background 1.2s}
@@ -320,3 +320,12 @@ h1 span{display:inline-block;color:var(--c);text-shadow:0 .07em 0 rgba(43,33,64,
 .critter-emo{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(34px,7vmin,70px);line-height:1}
 .friend-out{position:absolute;left:52%;bottom:10%;width:clamp(80px,15vmin,150px)}
 .friend-out svg{width:100%;height:auto}
+
+/* hold-to-exit home button */
+.homewrap{position:relative;flex:none}
+.homebtn{position:relative;overflow:visible}
+.homebtn .ring{position:absolute;inset:-7px;width:calc(100% + 14px);height:calc(100% + 14px);transform:rotate(-90deg);pointer-events:none}
+.homebtn .ring circle{fill:none;stroke:var(--sun);stroke-width:8;stroke-linecap:round;stroke-dasharray:290;stroke-dashoffset:290;opacity:0}
+.homebtn.holding .ring circle{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .65s linear}
+.homebtn.holding{transform:scale(.94)}
+.holdhint{position:absolute;left:0;top:calc(100% + 10px);white-space:nowrap;background:var(--ink);color:#fff;font-size:15px;font-weight:600;padding:6px 14px;border-radius:999px;animation:pop-in .25s;z-index:40}

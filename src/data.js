@@ -45,6 +45,13 @@ var DATA = (function () {
   const DRESS_ANIMALS = ['bear', 'bunny', 'kitty'];
   const DRESS_ITEMS = ['crown', 'party hat', 'glasses', 'bow tie', 'scarf', 'shirt', 'boots', 'balloon'];
   const BATH_ANIMALS = ['dog', 'pig', 'cow', 'horse', 'sheep', 'cat'];
+  // Shadow Match: full-body pictures with clear outlines (round things make blobby shadows)
+  const SHADOWS = [
+    ...[['cow', '🐄'], ['pig', '🐖'], ['dog', '🐕'], ['cat', '🐈'], ['duck', '🦆'], ['sheep', '🐑'], ['chicken', '🐓'], ['horse', '🐎'],
+      ['elephant', '🐘'], ['giraffe', '🦒'], ['rabbit', '🐇'], ['turtle', '🐢'], ['snail', '🐌'], ['butterfly', '🦋'], ['dinosaur', '🦕']].map(([n, e]) => ({ n, e, cat: 'animal' })),
+    ...[['banana', '🍌'], ['carrot', '🥕'], ['broccoli', '🥦'], ['corn', '🌽'], ['pear', '🍐'], ['cherries', '🍒'], ['strawberry', '🍓']].map(([n, e]) => ({ n, e, cat: 'food' })),
+    ...[['car', '🚗'], ['train', '🚂'], ['airplane', '✈️'], ['helicopter', '🚁'], ['boat', '⛵'], ['bike', '🚲'], ['rocket', '🚀'], ['tractor', '🚜']].map(([n, e]) => ({ n, e, cat: 'vehicle' })),
+  ];
 
   const P = {
     praise: ['Yay!', 'Great job!', 'You did it!', 'Hooray!', 'Wow!', 'Super!', 'Good job!', 'So clever!'],
@@ -111,6 +118,7 @@ var DATA = (function () {
     COLORS.forEach(({ n }) => ['name', 'find', 'thatsColor', 'peek', 'hi', 'shirt', 'basket'].forEach((k) => add(L[k](n))));
     const named = [...FRUITS, ...ANIMALS, ...VEHICLES].map((x) => x.n).concat(SHAPES, DRESS_ITEMS);
     named.forEach((n) => { add(L.name(n)); add(L.itsThe(n)); });
+    SHADOWS.forEach(({ n }) => add(L.itsThe(n)));
     FRUITS.forEach(({ n }) => { add(L.want(n)); add(L.thatsThe(n)); });
     ANIMALS.forEach((a) => { add(L.says(a)); add(L.sound(a)); add(L.where(a.n)); add(L.thatsThe(a.n)); add(L.made(a.n)); });
     BATH_ANIMALS.forEach((n) => add(L.muddy(n)));
@@ -124,6 +132,6 @@ var DATA = (function () {
     return [...out];
   }
 
-  return { cap, art, COLORS, FRUITS, ANIMALS, SHAPES, NUMW, COUNT_ITEMS, PARTS, VEHICLES, FEELINGS, DRESS_ANIMALS, DRESS_ITEMS, BATH_ANIMALS, P, L, GAME_META, allLines };
+  return { cap, art, COLORS, FRUITS, ANIMALS, SHAPES, NUMW, COUNT_ITEMS, PARTS, VEHICLES, FEELINGS, DRESS_ANIMALS, DRESS_ITEMS, BATH_ANIMALS, SHADOWS, P, L, GAME_META, allLines };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
