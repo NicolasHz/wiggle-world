@@ -53,6 +53,20 @@ var DATA = (function () {
     ...[['car', '🚗'], ['train', '🚂'], ['airplane', '✈️'], ['helicopter', '🚁'], ['boat', '⛵'], ['bike', '🚲'], ['rocket', '🚀'], ['tractor', '🚜']].map(([n, e]) => ({ n, e, cat: 'vehicle' })),
   ];
 
+  // story sorting games
+  const SIZES = [{ n: 'big', s: 1 }, { n: 'middle', s: 0.74 }, { n: 'small', s: 0.52 }];
+  const FEEDERS = [{ kind: 'bunny', food: '🥕' }, { kind: 'puppy', food: '🦴' }, { kind: 'bear', food: '🍯' }, { kind: 'penguin', food: '🐟' }];
+  const EATERS = [
+    { n: 'bunny', a: '🐰', f: '🥕', fn: 'carrot' }, { n: 'dog', a: '🐶', f: '🦴', fn: 'bone' }, { n: 'monkey', a: '🐵', f: '🍌', fn: 'banana' },
+    { n: 'mouse', a: '🐭', f: '🧀', fn: 'cheese' }, { n: 'cat', a: '🐱', f: '🐟', fn: 'fish' }, { n: 'panda', a: '🐼', f: '🎋', fn: 'bamboo' },
+    { n: 'bee', a: '🐝', f: '🌼', fn: 'flower' }, { n: 'squirrel', a: '🐿️', f: '🌰', fn: 'acorn' },
+  ];
+  const TIDY = [
+    { k: 'toys', box: 'toy box', items: [['ball', '⚽'], ['teddy bear', '🧸'], ['kite', '🪁'], ['puzzle', '🧩'], ['yo-yo', '🪀'], ['drum', '🥁']] },
+    { k: 'food', box: 'basket', items: [['apple', '🍎'], ['banana', '🍌'], ['carrot', '🥕'], ['cheese', '🧀'], ['bread', '🍞'], ['grapes', '🍇']] },
+    { k: 'clothes', box: 'closet', items: [['shirt', '👕'], ['pants', '👖'], ['socks', '🧦'], ['dress', '👗'], ['shoe', '👟'], ['hat', '🧢']] },
+  ];
+
   const P = {
     praise: ['Yay!', 'Great job!', 'You did it!', 'Hooray!', 'Wow!', 'Super!', 'Good job!', 'So clever!'],
     tryAgain: 'Oops! Try again!', hello: 'Hello!', notThere: 'Not there! Try again!',
@@ -67,6 +81,13 @@ var DATA = (function () {
     water: 'Splash! Water!', sun: 'Sunshine!', grow: 'Grow, grow, grow!', flower: 'Look! A pretty flower!', another: "Let's grow another one!",
     stop: 'Red means stop!', slow: 'Yellow means slow down!', go: 'Green means go! Vroom!', beep: 'Beep beep!',
     blow: 'Blow out the candles!', wish: 'Make a wish!', hbd: 'Happy birthday!', yummyCake: 'Yummy cake!', moreCandles: 'Tap the cake to add candles!',
+    bearsIntro: 'Help the bear family! Give each bear the right bowl.', bearsIntro2: 'Now give each bear a bowl and a chair!',
+    tooBig: 'Too big!', tooSmall: 'Too small!', bearsDone: 'Just right! Thank you!',
+    trainIntro: 'All aboard! Put each friend in the car with the same color.', allAboard: 'All aboard! Choo choo!',
+    houseIntro: "Let's build a house! Put each shape in its place.", houseDone: 'What a nice house! Thank you!', otherSpot: 'Try another spot!',
+    eatIntro: 'Who eats what? Give each animal its food!', allFull: 'Everyone is full and happy!',
+    tidyIntro: "Let's tidy up! Put everything where it goes.", tidy: 'All tidy! Good job!',
+    playAgain: 'Play again!', pickGame: 'Pick a game!',
     morning: 'Good morning! The sun is up!', night: 'Good night! The moon is out. Shh!', tweet: 'Tweet tweet!', twinkleStar: 'Twinkle, twinkle!', lightsOn: 'Lights on!', lightsOff: 'Lights off!', sleeping: 'Shh! Sleeping.',
   };
 
@@ -80,6 +101,9 @@ var DATA = (function () {
     findShape: (s) => `Find the ${s}!`, aShape: (s) => `That's ${art(s)} ${s}.`, hole: (s) => `Find the ${s} hole!`,
     num: (n) => cap(NUMW[n]) + '!', counted: (n) => `You counted ${NUMW[n]}!`, countThe: (it) => `Let's count the ${it.many}!`,
     who: (f) => `Who is ${f}?`, thatsFeel: (f) => `That's ${f}.`, dress: (a) => `Let's dress the ${a}!`,
+    sizeFor: (kind, size) => `${cap(size)} ${kind} for the ${size} bear!`, car: (c) => `${cap(c)} goes in the ${c} car!`,
+    wantNum: (n) => `Can I have ${NUMW[n]}, please?`, eats: (e) => `The ${e.n} eats the ${e.fn}!`, wantsElse: (n) => `Hmm, the ${n} wants something else!`,
+    goes: (t) => `${cap(t.k)} ${t.k === 'food' ? 'goes' : 'go'} in the ${t.box}!`,
   };
 
   const GAME_META = [
@@ -108,6 +132,12 @@ var DATA = (function () {
     { id: 'traffic', name: 'Stop and Go', intro: 'Tap the lights! Red means stop. Green means go!' },
     { id: 'cake', name: 'Birthday Cake', intro: "Let's make a birthday cake! Tap the cake to add candles." },
     { id: 'daynight', name: 'Day and Night', intro: 'Tap the sun and the moon!' },
+    { id: 'bears', name: 'Bear Family' },
+    { id: 'train', name: 'Color Train' },
+    { id: 'house', name: 'Build a House' },
+    { id: 'feedn', name: 'Feed My Friend' },
+    { id: 'eats', name: 'Who Eats What' },
+    { id: 'tidy', name: 'Tidy Up' },
   ];
 
   function allLines() {
@@ -129,9 +159,14 @@ var DATA = (function () {
     VEHICLES.forEach((v) => add(v.line));
     FEELINGS.forEach((f) => { add(f.line); add(L.who(f.n)); add(L.thatsFeel(f.n)); });
     DRESS_ANIMALS.forEach((a) => add(L.dress(a)));
+    SIZES.forEach((z) => { add(L.name(z.n)); ['bowl', 'chair'].forEach((k) => add(L.sizeFor(k, z.n))); });
+    COLORS.forEach(({ n }) => add(L.car(n)));
+    for (let i = 1; i <= 5; i++) add(L.wantNum(i));
+    EATERS.forEach((e) => { add(L.eats(e)); add(L.wantsElse(e.n)); });
+    TIDY.forEach((t) => { add(L.goes(t)); t.items.forEach(([n]) => add(L.name(n))); });
     return [...out];
   }
 
-  return { cap, art, COLORS, FRUITS, ANIMALS, SHAPES, NUMW, COUNT_ITEMS, PARTS, VEHICLES, FEELINGS, DRESS_ANIMALS, DRESS_ITEMS, BATH_ANIMALS, SHADOWS, P, L, GAME_META, allLines };
+  return { cap, art, COLORS, FRUITS, ANIMALS, SHAPES, NUMW, COUNT_ITEMS, PARTS, VEHICLES, FEELINGS, DRESS_ANIMALS, DRESS_ITEMS, BATH_ANIMALS, SHADOWS, SIZES, FEEDERS, EATERS, TIDY, P, L, GAME_META, allLines };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;

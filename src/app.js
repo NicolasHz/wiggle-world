@@ -25,8 +25,8 @@ function useTimers() {
 
 /* ================= audio engine ================= */
 let actx = null, sfxBus = null, voiceBus = null;
-let muted = false;
-try { muted = localStorage.getItem('ww-muted') === '1'; } catch (e) {}
+let muted = false, voiceOn = true;
+try { muted = localStorage.getItem('ww-muted') === '1'; voiceOn = localStorage.getItem('ww-voice') !== '0'; } catch (e) {}
 function ac() {
   try {
     if (!actx) {
@@ -103,7 +103,7 @@ let voiceSrcs = [], sayTok = 0;
 function hush() { sayTok++; voiceSrcs.forEach((s) => { try { s.stop(); } catch (e) {} }); voiceSrcs = []; }
 async function say(lines, delay = 0) {
   hush(); const tok = sayTok;
-  if (muted) return;
+  if (muted || !voiceOn) return;
   if (delay) await new Promise((r) => setTimeout(r, delay));
   if (tok !== sayTok) return;
   const c = ac(); if (!c) return;
@@ -158,7 +158,7 @@ const MOVES = {
 function boop(el, kind = 'jump', ms = 480) { if (el && el.animate) el.animate(MOVES[kind], { duration: ms, easing: 'ease-out' }); }
 
 /* drag helper: tap (no move) → onTap; drop → onDrop(center) returns true to keep, false to bounce back */
-function dragStart(e, { onDrop, onTap }) {
+function dragStart(e, { onDrop, onTap, onMove }) {
   const el = e.currentTarget; e.preventDefault(); e.stopPropagation();
   try { el.setPointerCapture(e.pointerId); } catch (er) {}
   const sx = e.clientX, sy = e.clientY; let moved = false;
@@ -168,6 +168,7 @@ function dragStart(e, { onDrop, onTap }) {
     const dx = ev.clientX - sx, dy = ev.clientY - sy;
     if (Math.hypot(dx, dy) > 8) moved = true;
     el.style.transform = `translate(${dx}px,${dy}px) scale(1.1)`;
+    if (moved && onMove) onMove(center(el));
   };
   const up = (ev) => {
     if (ev.pointerId !== e.pointerId) return;
@@ -191,6 +192,8 @@ const Icon = {
   star: html`<svg viewBox="0 0 48 48"><path d="M24 4 L29.6 17.2 L44 18.4 L33 27.8 L36.4 42 L24 34.4 L11.6 42 L15 27.8 L4 18.4 L18.4 17.2Z" fill="#ffb21f" stroke="#e68a00" stroke-width="2" stroke-linejoin="round"/><circle cx="19.5" cy="24" r="2.2" fill="#2b2140"/><circle cx="28.5" cy="24" r="2.2" fill="#2b2140"/><path d="M20 29 q4 4 8 0" stroke="#2b2140" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
   trash: html`<svg viewBox="0 0 48 48"><path d="M10 14 H38" stroke="#2b2140" stroke-width="4" stroke-linecap="round"/><path d="M19 14 V9 H29 V14" fill="none" stroke="#2b2140" stroke-width="4" stroke-linejoin="round"/><path d="M13 18 L15 41 H33 L35 18Z" fill="#3a9dff"/><path d="M21 23 V36 M27 23 V36" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
   question: html`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#9d6bff"/><path d="M18 19 a6 6 0 1 1 9 5 c-2 1.4 -3 2.6 -3 5" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="35.5" r="3" fill="#fff"/></svg>`,
+  replay: html`<svg viewBox="0 0 48 48" fill="none" stroke="#2b2140" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24 a14 14 0 1 1 -5 -10.7"/><path d="M35 5 V14 H26"/></svg>`,
+  gear: html`<svg viewBox="0 0 48 48"><g fill="#8a80a6"><circle cx="24" cy="24" r="13"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => html`<rect x="20.5" y="4" width="7" height="10" rx="2.5" transform=${`rotate(${a} 24 24)`}/>`)}</g><circle cx="24" cy="24" r="5.5" fill="#fff"/></svg>`,
   wind: html`<svg viewBox="0 0 48 48" fill="none" stroke="#3a9dff" stroke-width="4.5" stroke-linecap="round"><path d="M6 18 H30 a6 6 0 1 0 -6 -6"/><path d="M6 27 H38 a6 6 0 1 1 -6 6"/><path d="M10 36 H22"/></svg>`,
   can: html`<svg viewBox="0 0 64 64"><path d="M14 26 H42 V52 a4 4 0 0 1 -4 4 H18 a4 4 0 0 1 -4 -4Z" fill="#3a9dff"/><path d="M42 32 L58 18" stroke="#3a9dff" stroke-width="6" stroke-linecap="round"/><ellipse cx="58" cy="17" rx="4" ry="6" fill="#2b7fd6" transform="rotate(-40 58 17)"/><path d="M20 26 Q28 12 36 26" fill="none" stroke="#2b7fd6" stroke-width="4"/><circle cx="24" cy="40" r="3" fill="#fff" opacity=".6"/></svg>`,
   sun: html`<svg viewBox="0 0 64 64"><g stroke="#ffb21f" stroke-width="5" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => html`<line x1="32" y1="5" x2="32" y2="12" transform=${`rotate(${a} 32 32)`}/>`)}</g><circle cx="32" cy="32" r="16" fill="#ffd23d"/><circle cx="27" cy="30" r="2" fill="#2b2140"/><circle cx="37" cy="30" r="2" fill="#2b2140"/><path d="M27 37 q5 4 10 0" stroke="#2b2140" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
@@ -281,18 +284,19 @@ function Burst({ x, y, c }) {
 function Party({ n }) { return n > 0 ? html`<${Confetti} key=${n}/>` : null; }
 
 /* ================= generic "choose the right one" ================= */
-function Choose({ make, mascot = '#9d6bff', ears = 'round' }) {
+function Choose({ make, mascot = '#9d6bff', ears = 'round', onEnd }) {
   const [round, setRound] = useState(() => make(null));
   const [right, setRight] = useState(null);
   const [party, setParty] = useState(0);
-  const lock = useRef(false); const later = useTimers();
+  const lock = useRef(false), wins = useRef(0); const later = useTimers();
   useEffect(() => { lock.current = false; say(round.prompt, 350); }, [round]);
   const choose = (o, i, e) => {
     if (lock.current) return;
     if (o.key === round.answer) {
       lock.current = true; setRight(i); sfx.yay(); round.onWin && round.onWin();
       say([praise(), ...arr(round.praise)], 250); setParty((p) => p + 1);
-      later(() => { setRight(null); setRound(make(round)); }, 3000);
+      if (++wins.current >= 5 && onEnd) later(onEnd, 2600);
+      else later(() => { setRight(null); setRound(make(round)); }, 3000);
     } else { boop(e.currentTarget, 'shake', 500); sfx.oops(); say(o.hint || P.tryAgain); }
   };
   return html`<div class="stage choose">
@@ -330,13 +334,14 @@ function makeBig(prev) {
 function makeFind(prev) {
   const ans = pickNot(ANIMALS, prev && prev.obj), opts = shuffle([ans, ...sample(ANIMALS.filter((a) => a !== ans), 2)]);
   return { id: uid(), obj: ans, answer: ans.n, prompt: L.where(ans.n), praise: L.says(ans), onWin: () => setTimeout(() => animalSound(ans), 350),
-    show: html`<span class="word">${ans.n}?</span>`,
+    show: voiceOn ? html`<span class="word">${ans.n}?</span>` : html`<span class="emo small">${ans.e}</span>`,
     options: opts.map((a) => ({ key: a.n, view: html`<span class="emo">${a.e}</span>`, hint: [L.thatsThe(a.n), L.where(ans.n)] })) };
 }
 function makeFeelings(prev) {
   const ans = pickNot(FEELINGS, prev && prev.obj), opts = shuffle([ans, ...sample(FEELINGS.filter((f) => f !== ans), 2)]);
   const cols = sample(COLORS, 3), ears = sample(EARS, 3);
-  return { id: uid(), obj: ans, answer: ans.n, prompt: L.who(ans.n), praise: ans.line, show: html`<span class="word">${ans.n}?</span>`,
+  return { id: uid(), obj: ans, answer: ans.n, prompt: L.who(ans.n), praise: ans.line,
+    show: voiceOn ? html`<span class="word">${ans.n}?</span>` : html`<div class="feelshow"><${Blob} color="#c9c1dc" mood=${ans.n}/></div>`,
     options: opts.map((f, i) => ({ key: f.n, view: html`<${Blob} color=${cols[i].c} ears=${ears[i]} mood=${f.n}/>`, hint: [L.thatsFeel(f.n), L.who(ans.n)] })) };
 }
 function makeShadow(prev) {
@@ -407,11 +412,11 @@ function Vehicles() {
 
 /* ================= counting ================= */
 function newCount(prev) { let n; do { n = randInt(1, 5); } while (prev && n === prev.n); return { id: uid(), n, item: pickNot(COUNT_ITEMS, prev && prev.item) }; }
-function Counting() {
+function Counting({ onEnd }) {
   const [r, setR] = useState(() => newCount(null));
   const [tapped, setTapped] = useState([]);
   const [party, setParty] = useState(0);
-  const later = useTimers();
+  const later = useTimers(), rounds = useRef(0);
   useEffect(() => { say([L.countThe(r.item), P.tapEach], 300); }, [r]);
   const tap = (i, e) => {
     if (tapped.includes(i) || tapped.length >= r.n) return;
@@ -419,7 +424,9 @@ function Counting() {
     setTapped([...tapped, i]); boop(e.currentTarget, 'squish'); sfx.note([523.25, 587.33, 659.25, 698.46, 783.99][k - 1]); say(L.num(k));
     if (k === r.n) {
       later(() => { sfx.yay(); setParty((p) => p + 1); say([L.counted(r.n), praise()]); }, 800);
-      later(() => { setTapped([]); setR(newCount(r)); }, 3800);
+      rounds.current++;
+      if (rounds.current >= 4 && onEnd) later(onEnd, 3200);
+      else later(() => { setTapped([]); setR(newCount(r)); }, 3800);
     }
   };
   return html`<div class="stage count">
@@ -434,7 +441,7 @@ function Counting() {
 }
 
 /* ================= hungry monster ================= */
-function Feed() {
+function Feed({ onEnd }) {
   const [want, setWant] = useState(null);
   const [opts, setOpts] = useState([]);
   const [fly, setFly] = useState(null);
@@ -457,7 +464,7 @@ function Feed() {
       sfx.whoosh();
       later(() => {
         sfx.chomp(); setMood('chew'); boop(mouth.current, 'squish', 600); say([P.yum, L.name(f.n)]);
-        setFed((n) => { const nn = n + 1; if (nn % 5 === 0) later(() => { sfx.yay(); setParty((p) => p + 1); say(P.full); }, 1500); return nn; });
+        setFed((n) => { const nn = n + 1; if (nn % 5 === 0) { later(() => { sfx.yay(); setParty((p) => p + 1); say(P.full); }, 1500); if (onEnd) later(onEnd, 4200); } return nn; });
       }, 650);
       later(() => newRound(f), 3000);
     } else { boop(e.currentTarget, 'shake'); sfx.oops(); boop(mouth.current, 'wiggle'); say([L.thatsThe(f.n), L.want(want.n)]); }
@@ -577,7 +584,7 @@ function Face() {
       ${part('nose', html`<ellipse cx="110" cy="140" rx="11" ry="8" fill="#f09a6a"/><ellipse cx="106" cy="137" rx="3.5" ry="2.2" fill="#fff" opacity=".5"/>`)}
       ${part('mouth', html`<path d="M84 160 Q110 188 136 160 Q110 170 84 160Z" fill="#c2334f"/><path d="M98 172 Q110 180 122 172 Q110 168 98 172Z" fill="#ff7f96"/>`)}
     </svg>
-    <button class="iconbtn qbtn" aria-label="Ask me" onPointerDown=${() => { sfx.tap(); ask(); }}>${Icon.question}</button>
+    ${voiceOn && html`<button class="iconbtn qbtn" aria-label="Ask me" onPointerDown=${() => { sfx.tap(); ask(); }}>${Icon.question}</button>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -637,35 +644,40 @@ function newSorter(prev) {
   const cols = sample(COLORS, 3);
   return { id: uid(), set, tray: shuffle(set).map((s, i) => ({ s, c: cols[i].c })) };
 }
-function Sorter() {
+function Sorter({ onEnd }) {
   const [r, setR] = useState(() => newSorter(null));
   const [placed, setPlaced] = useState({});
   const [party, setParty] = useState(0);
-  const holes = useRef({}), later = useTimers();
+  const holes = useRef({}), pieces = useRef({}), stage = useRef(null), placedRef = useRef({}), rounds = useRef(0), later = useTimers();
+  placedRef.current = placed;
+  const hint = useIdleHint(stage, () => { const it = r.tray.find((t) => !placedRef.current[t.s]); return it && [pieces.current[it.s], holes.current[it.s]]; }, () => Object.keys(placedRef.current).length < r.set.length);
+  useEffect(() => { if (rounds.current === 0) hint.now(3000); else hint.arm(); }, [r]);
   const drop = (item, pt) => {
     let best = null, bd = 1e9;
     r.set.forEach((s) => { const el = holes.current[s]; if (!el || placed[s]) return; const c = center(el), d = dist(pt, c); if (d < bd && d < c.w * 0.85) { bd = d; best = s; } });
     if (!best) { sfx.boing(); return false; }
-    if (best !== item.s) { sfx.oops(); boop(holes.current[item.s], 'wiggle'); say(L.hole(item.s)); return false; }
-    sfx.plunk(); say(L.name(item.s));
+    if (best !== item.s) { sfx.oops(); boop(holes.current[item.s], 'wiggle'); say(L.hole(item.s)); hint.now(1800); return false; }
+    sfx.plunk(); say(L.name(item.s)); hint.arm();
     const np = { ...placed, [item.s]: item.c }; setPlaced(np);
     if (Object.keys(np).length === r.set.length) {
       later(() => { sfx.yay(); setParty((p) => p + 1); say([praise(), P.sorterDone]); }, 900);
-      later(() => { setPlaced({}); setR(newSorter(r)); }, 4300);
+      if (++rounds.current >= 3 && onEnd) later(onEnd, 3800);
+      else later(() => { setPlaced({}); setR(newSorter(r)); }, 4300);
     }
     return true;
   };
-  return html`<div class="stage sorter">
+  return html`<div class="stage sorter" ref=${stage} onPointerDownCapture=${() => hint.arm()}>
     <div class="toybox">
       <div class="lid">${r.set.map((s) => html`<div class="hole" ref=${(el) => (holes.current[s] = el)}>
         <${Shape} type=${s} hole/>${placed[s] && html`<div class="in"><${Shape} type=${s} color=${placed[s]}/></div>`}</div>`)}</div>
       <div class="boxfront"><${Blob} color="#ffd23d" ears="round" cls="bob" mood=${Object.keys(placed).length === 3 ? 'open' : 'happy'}/></div>
     </div>
     <div class="tray" key=${r.id}>
-      ${r.tray.map((it, i) => !placed[it.s] && html`<div class="piece" style=${'animation:pop-in .45s ' + i * 0.1 + 's backwards'}
+      ${r.tray.map((it, i) => !placed[it.s] && html`<div class="piece" ref=${(el) => (pieces.current[it.s] = el)} style=${'animation:pop-in .45s ' + i * 0.1 + 's backwards'}
         onPointerDown=${(e) => dragStart(e, { onDrop: (pt) => drop(it, pt), onTap: (el) => { boop(el, 'jump'); say(L.name(it.s)); boop(holes.current[it.s], 'wiggle'); } })}>
         <${Shape} type=${it.s} color=${it.c}/></div>`)}
     </div>
+    ${hint.hint && html`<${HintHand} h=${hint.hint} key=${hint.hint.k}/>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -675,6 +687,8 @@ const DRESS_LOOK = {
   bear: { c: '#c98b55', light: '#f1d2ae', ears: 'round' },
   bunny: { c: '#f4dcef', light: '#fff6fb', ears: 'long' },
   kitty: { c: '#ffb25a', light: '#ffe5c4', ears: 'pointy' },
+  puppy: { c: '#f2c48d', light: '#fff3e0', ears: 'floppy', ear: '#b07a45' },
+  penguin: { c: '#3b4a6b', light: '#ffffff', ears: 'none', feet: '#ff9a1f' },
 };
 const ITEMS = [
   { n: 'crown', slot: 'head', box: '58 0 84 48' }, { n: 'party hat', slot: 'head', box: '68 -30 64 74' },
@@ -695,20 +709,21 @@ function itemArt(n, shirtC) {
   }
   return null;
 }
-function Critter({ kind, worn, shirtC, onPart }) {
-  const k = DRESS_LOOK[kind], ink = '#2b2140';
+function Critter({ kind, worn = {}, shirtC, onPart = () => {}, cls = '' }) {
+  const k = DRESS_LOOK[kind], ink = '#2b2140', pen = kind === 'penguin';
   const slotOrder = ['body', 'feet', 'neck', 'hand', 'eyes', 'head'];
-  return html`<svg class="critter" viewBox="0 -34 200 304">
+  return html`<svg class=${'critter ' + cls} viewBox="0 -34 200 304">
     ${k.ears === 'round' && html`<g><circle cx="52" cy="46" r="22" fill=${k.c}/><circle cx="148" cy="46" r="22" fill=${k.c}/><circle cx="52" cy="46" r="11" fill=${k.light}/><circle cx="148" cy="46" r="11" fill=${k.light}/></g>`}
     ${k.ears === 'long' && html`<g><ellipse cx="74" cy="10" rx="15" ry="44" fill=${k.c} transform="rotate(-10 74 10)"/><ellipse cx="126" cy="10" rx="15" ry="44" fill=${k.c} transform="rotate(10 126 10)"/><ellipse cx="74" cy="14" rx="7" ry="30" fill="#ffc3dc" transform="rotate(-10 74 14)"/><ellipse cx="126" cy="14" rx="7" ry="30" fill="#ffc3dc" transform="rotate(10 126 14)"/></g>`}
     ${k.ears === 'pointy' && html`<g><path d="M46 70 L52 18 L86 44Z" fill=${k.c}/><path d="M154 70 L148 18 L114 44Z" fill=${k.c}/><path d="M56 54 L58 32 L74 44Z" fill="#ffc3dc"/><path d="M144 54 L142 32 L126 44Z" fill="#ffc3dc"/></g>`}
-    <ellipse cx="72" cy="246" rx="24" ry="15" fill=${k.c}/><ellipse cx="128" cy="246" rx="24" ry="15" fill=${k.c}/>
+    <ellipse cx="72" cy="246" rx="24" ry="15" fill=${k.feet || k.c}/><ellipse cx="128" cy="246" rx="24" ry="15" fill=${k.feet || k.c}/>
     <ellipse cx="44" cy="172" rx="16" ry="34" fill=${k.c} transform="rotate(24 44 172)"/><ellipse cx="156" cy="172" rx="16" ry="34" fill=${k.c} transform="rotate(-24 156 172)"/>
     <ellipse cx="100" cy="182" rx="56" ry="62" fill=${k.c}/><ellipse cx="100" cy="192" rx="34" ry="40" fill=${k.light}/>
     <circle cx="100" cy="88" r="58" fill=${k.c}/>
-    <ellipse cx="100" cy="112" rx="25" ry="18" fill=${k.light}/>
-    <ellipse cx="100" cy="104" rx="9" ry="6.5" fill=${ink}/>
-    <path d="M100 110 V116 M90 118 Q100 126 110 118" stroke=${ink} stroke-width="3" fill="none" stroke-linecap="round"/>
+    ${k.ears === 'floppy' && html`<g><ellipse cx="46" cy="98" rx="19" ry="40" fill=${k.ear} transform="rotate(16 46 98)"/><ellipse cx="154" cy="98" rx="19" ry="40" fill=${k.ear} transform="rotate(-16 154 98)"/></g>`}
+    ${pen ? html`<g><ellipse cx="100" cy="98" rx="44" ry="40" fill="#fff"/><path d="M86 106 Q100 100 114 106 L100 122Z" fill="#ff9a1f"/></g>`
+      : html`<g><ellipse cx="100" cy="112" rx="25" ry="18" fill=${k.light}/><ellipse cx="100" cy="104" rx="9" ry="6.5" fill=${ink}/>
+    <path d="M100 110 V116 M90 118 Q100 126 110 118" stroke=${ink} stroke-width="3" fill="none" stroke-linecap="round"/></g>`}
     <g class="eyes"><circle cx="78" cy="84" r="8" fill=${ink}/><circle cx="122" cy="84" r="8" fill=${ink}/><circle cx="81" cy="81" r="2.8" fill="#fff"/><circle cx="125" cy="81" r="2.8" fill="#fff"/></g>
     <ellipse cx="62" cy="106" rx="9" ry="5" fill="#ff7fa0" opacity=".5"/><ellipse cx="138" cy="106" rx="9" ry="5" fill="#ff7fa0" opacity=".5"/>
     ${kind === 'kitty' && html`<g stroke=${ink} stroke-width="2" stroke-linecap="round"><path d="M70 112 L44 108 M70 118 L46 122"/><path d="M130 112 L156 108 M130 118 L154 122"/></g>`}
@@ -768,19 +783,24 @@ function newPuzzle(prev, n) {
 function PuzzlePic({ r }) {
   return html`<div class="pzpic" style=${'background:' + r.bg}><span>${r.a.e}</span></div>`;
 }
-function Puzzle() {
+function Puzzle({ onEnd }) {
   const round = useRef(0);
   const [r, setR] = useState(() => newPuzzle(null, 2));
   const [placed, setPlaced] = useState({});
   const [party, setParty] = useState(0);
-  const slots = useRef({}), later = useTimers();
+  const slots = useRef({}), pcs = useRef({}), stage = useRef(null), placedRef = useRef({}), later = useTimers();
+  placedRef.current = placed;
+  const hint = useIdleHint(stage, () => { const p = r.tray.find((q) => !placedRef.current[q.i]); return p && [pcs.current[p.i], slots.current[p.i]]; }, () => Object.keys(placedRef.current).length < r.pieces.length);
+  useEffect(() => { if (round.current === 0) hint.now(3000); else hint.arm(); }, [r]);
   const drop = (p, pt) => {
     const el = slots.current[p.i]; const c = center(el);
     if (dist(pt, c) < Math.min(c.w, c.h) * 0.6) {
       sfx.plunk(); const np = { ...placed, [p.i]: true }; setPlaced(np);
       if (Object.keys(np).length === r.pieces.length) {
         later(async () => { sfx.yay(); setParty((x) => x + 1); const d = await animalSound(r.a); say([L.made(r.a.n), praise()], Math.min(d, 2) * 1000 + 100); }, 500);
-        later(() => { round.current++; setPlaced({}); setR(newPuzzle(r, round.current % 4 < 2 ? 2 : 4)); }, 5200);
+        round.current++;
+        if (round.current >= 4 && onEnd) later(onEnd, 4600);
+        else later(() => { setPlaced({}); setR(newPuzzle(r, round.current % 4 < 2 ? 2 : 4)); }, 5200);
       }
       return true;
     }
@@ -790,17 +810,18 @@ function Puzzle() {
   const pieceStyle = (p) => `width:calc(var(--S) / ${r.cols});height:calc(var(--S) / ${r.rows})`;
   const innerStyle = (p) => `left:calc(var(--S) * ${-p.col / r.cols});top:calc(var(--S) * ${-p.row / r.rows})`;
   const done = Object.keys(placed).length === r.pieces.length;
-  return html`<div class="stage puzzle" key=${r.id}>
+  return html`<div class="stage puzzle" key=${r.id} ref=${stage} onPointerDownCapture=${() => hint.arm()}>
     <div class=${'pzboard' + (done ? ' done' : '')}>
       <div class="ghost"><${PuzzlePic} r=${r}/></div>
       ${r.pieces.map((p) => html`<div class="slot" ref=${(el) => (slots.current[p.i] = el)} style=${pieceStyle(p) + `;left:calc(var(--S) * ${p.col / r.cols});top:calc(var(--S) * ${p.row / r.rows})`}>
         ${placed[p.i] && html`<div class="pzin" style=${innerStyle(p)}><${PuzzlePic} r=${r}/></div>`}</div>`)}
     </div>
     <div class="pztray">
-      ${r.tray.map((p, k) => !placed[p.i] && html`<div class="pzpiece" style=${pieceStyle(p) + `;--rot:${p.rot}deg;animation:pop-in .45s ${k * 0.1}s backwards`}
+      ${r.tray.map((p, k) => !placed[p.i] && html`<div class="pzpiece" ref=${(el) => (pcs.current[p.i] = el)} style=${pieceStyle(p) + `;--rot:${p.rot}deg;animation:pop-in .45s ${k * 0.1}s backwards`}
         onPointerDown=${(e) => dragStart(e, { onDrop: (pt) => drop(p, pt), onTap: (el) => { boop(el, 'wiggle'); boop(slots.current[p.i], 'jump'); } })}>
         <div class="pzin" style=${innerStyle(p)}><${PuzzlePic} r=${r}/></div></div>`)}
     </div>
+    ${hint.hint && html`<${HintHand} h=${hint.hint} key=${hint.hint.k}/>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -821,31 +842,36 @@ function Basket({ c, n }) {
     ${n > 0 && html`<text x="80" y="92" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${n}</text>`}
   </svg>`;
 }
-function ColorSort() {
+function ColorSort({ onEnd }) {
   const [r, setR] = useState(() => newSort(null));
   const [inB, setInB] = useState({});
   const [party, setParty] = useState(0);
-  const baskets = useRef([]), later = useTimers();
+  const baskets = useRef([]), balls = useRef({}), stage = useRef(null), inRef = useRef({}), rounds = useRef(0), later = useTimers();
+  inRef.current = inB;
+  const hint = useIdleHint(stage, () => { const it = r.items.find((i) => !inRef.current[i.id]); return it && [balls.current[it.id], baskets.current[r.pair.indexOf(it.c)]]; }, () => Object.keys(inRef.current).length < r.items.length);
+  useEffect(() => { if (rounds.current === 0) hint.now(3000); else hint.arm(); }, [r]);
   const counts = r.pair.map((c) => r.items.filter((it) => inB[it.id] && it.c === c).length);
   const drop = (it, pt) => {
     const hitIdx = baskets.current.findIndex((el) => { if (!el) return false; const b = el.getBoundingClientRect(); return pt.x > b.left - 20 && pt.x < b.right + 20 && pt.y > b.top - 30 && pt.y < b.bottom + 20; });
     if (hitIdx < 0) { sfx.boing(); return false; }
-    if (r.pair[hitIdx] !== it.c) { sfx.oops(); boop(baskets.current[r.pair.indexOf(it.c)], 'wiggle'); say(L.basket(it.c.n)); return false; }
+    if (r.pair[hitIdx] !== it.c) { sfx.oops(); boop(baskets.current[r.pair.indexOf(it.c)], 'wiggle'); say(L.basket(it.c.n)); hint.now(1800); return false; }
     sfx.plunk(); boop(baskets.current[hitIdx], 'squish'); say(L.name(it.c.n));
     const nb = { ...inB, [it.id]: true }; setInB(nb);
     if (Object.keys(nb).length === r.items.length) {
       later(() => { sfx.yay(); setParty((p) => p + 1); say([P.sortDone, praise()]); }, 800);
-      later(() => { setInB({}); setR(newSort(r)); }, 4000);
+      if (++rounds.current >= 3 && onEnd) later(onEnd, 3600);
+      else later(() => { setInB({}); setR(newSort(r)); }, 4000);
     }
     return true;
   };
-  return html`<div class="stage csort" key=${r.id}>
+  return html`<div class="stage csort" key=${r.id} ref=${stage} onPointerDownCapture=${() => hint.arm()}>
     <div class="field">
-      ${r.items.map((it, k) => !inB[it.id] && html`<div class="ball" style=${`left:${it.x}%;top:${it.y}%;animation:pop-in .4s ${k * 0.06}s backwards`}
+      ${r.items.map((it, k) => !inB[it.id] && html`<div class="ball" ref=${(el) => (balls.current[it.id] = el)} style=${`left:${it.x}%;top:${it.y}%;animation:pop-in .4s ${k * 0.06}s backwards`}
         onPointerDown=${(e) => dragStart(e, { onDrop: (pt) => drop(it, pt), onTap: (el) => { boop(el, 'jump'); say(L.name(it.c.n)); } })}>
         <${Shape} type=${it.s} color=${it.c.c}/></div>`)}
     </div>
     <div class="baskets">${r.pair.map((c, i) => html`<div class="basket" ref=${(el) => (baskets.current[i] = el)}><${Basket} c=${c.c} n=${counts[i]}/></div>`)}</div>
+    ${hint.hint && html`<${HintHand} h=${hint.hint} key=${hint.hint.k}/>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -857,13 +883,13 @@ function newMud(prev) {
   const spots = Array.from({ length: 7 }, (_, i) => ({ id: i, x: rand(22, 78), y: rand(22, 78), s: rand(15, 24), r: rand(0, 360) }));
   return { id: uid(), a, spots };
 }
-function Bath() {
+function Bath({ onEnd }) {
   const [r, setR] = useState(() => newMud(null));
   const [left, setLeft] = useState(7);
   const [bubbles, setBubbles] = useState([]);
   const [sponge, setSponge] = useState(null);
   const [party, setParty] = useState(0);
-  const op = useRef({}), spotEls = useRef({}), active = useRef(false), last = useRef({ b: 0, s: 0, said: false }), later = useTimers(), done = useRef(false);
+  const op = useRef({}), spotEls = useRef({}), active = useRef(false), last = useRef({ b: 0, s: 0, said: false }), later = useTimers(), done = useRef(false), washed = useRef(0);
   useEffect(() => { op.current = {}; done.current = false; last.current.said = false; setLeft(r.spots.length); say(L.muddy(r.a.n), 350); }, [r]);
   const rub = (e) => {
     const x = e.clientX, y = e.clientY, now = performance.now(), stage = e.currentTarget.getBoundingClientRect();
@@ -889,7 +915,9 @@ function Bath() {
     if (cleaned === r.spots.length && !done.current) {
       done.current = true; active.current = false; setSponge(null);
       later(async () => { sfx.sparkle(); sfx.yay(); setParty((p) => p + 1); const d = await animalSound(r.a); say([P.clean, praise()], Math.min(d, 2) * 1000 + 100); }, 300);
-      later(() => setR(newMud(r)), 5500);
+      washed.current++;
+      if (washed.current >= 2 && onEnd) later(onEnd, 5000);
+      else later(() => setR(newMud(r)), 5500);
     }
   };
   const down = (e) => { if (done.current) return; e.preventDefault(); active.current = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} rub(e); };
@@ -1083,6 +1111,294 @@ function BlobPaths({ color }) { // sleeping blob, for inside the window
   return html`<g><path d="M50 22 C79 22 93 42 93 64 C93 85 74 95 50 95 C26 95 7 85 7 64 C7 42 21 22 50 22Z" fill=${color}/><path d="M28 56 Q36 63 44 56 M56 56 Q64 63 72 56" stroke="#2b2140" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
 }
 
+/* ================= helping hand (shows how to drag when a toddler is stuck) ================= */
+function useIdleHint(stageRef, getPair, isActive, delay = 6000) {
+  const [hint, setHint] = useState(null);
+  const timer = useRef(null), gp = useRef(getPair), act = useRef(isActive);
+  gp.current = getPair; act.current = isActive;
+  const show = () => {
+    const pair = gp.current(), st = stageRef.current;
+    if (!act.current() || !pair || !st || !pair[0] || !pair[1]) return;
+    const s = st.getBoundingClientRect(), a = center(pair[0]), b = center(pair[1]);
+    setHint({ k: uid(), fx: a.x - s.left, fy: a.y - s.top, tx: b.x - s.left, ty: b.y - s.top });
+    boop(pair[0], 'wiggle', 600);
+    timer.current = setTimeout(() => { setHint(null); arm(); }, 3700);
+  };
+  const arm = () => { clearTimeout(timer.current); setHint(null); timer.current = setTimeout(show, delay); };
+  const now = (ms = 900) => { clearTimeout(timer.current); setHint(null); timer.current = setTimeout(show, ms); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return { hint, arm, now };
+}
+function HintHand({ h }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current; if (!el || !el.animate) return;
+    const dx = h.tx - h.fx, dy = h.ty - h.fy;
+    el.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 0 }, { transform: 'translate(0,0) scale(1)', opacity: 1, offset: 0.12 },
+      { transform: 'translate(0,0) scale(.8)', opacity: 1, offset: 0.24 }, { transform: `translate(${dx}px,${dy}px) scale(.8)`, opacity: 1, offset: 0.78 },
+      { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: 1, offset: 0.88 }, { transform: `translate(${dx}px,${dy}px) scale(1)`, opacity: 0 },
+    ], { duration: 1750, iterations: 2, easing: 'ease-in-out', fill: 'forwards' });
+  }, [h.k]);
+  return html`<div class="hinthand" ref=${ref} style=${`left:${h.fx}px;top:${h.fy}px`}>
+    <svg viewBox="0 0 80 96"><path d="M30 8 a8 8 0 0 1 16 0 V40 l4 -1 a7 7 0 0 1 9 5 l1 1 a7 7 0 0 1 10 5 l0 1 a7 7 0 0 1 10 6 V70 q0 22 -24 22 H40 q-14 0 -22 -12 L6 60 a8 8 0 0 1 12 -10 l12 12Z" fill="#fff" stroke="#2b2140" stroke-width="4" stroke-linejoin="round"/></svg>
+  </div>`;
+}
+
+/* ================= story sorting engine: drag & drop + 3 levels + hints ================= */
+function DropGame({ make, Scene, cls = '', onEnd }) {
+  const [lv, setLv] = useState(0);
+  const [round, setRound] = useState(() => make(0, null));
+  const [placed, setPlaced] = useState({});
+  const [done, setDone] = useState(false);
+  const [party, setParty] = useState(0);
+  const stage = useRef(null), tRefs = useRef({}), iRefs = useRef({}), misses = useRef(0), doneRef = useRef(false), placedRef = useRef({}), later = useTimers();
+  const room = (t, pl) => t.cap == null || Object.values(pl).filter((k) => k === t.key).length < t.cap;
+  const valid = (it, pl) => round.targets.filter((t) => t.accepts(it) && room(t, pl));
+  const hint = useIdleHint(stage, () => {
+    const it = round.items.find((i) => !placedRef.current[i.id]); if (!it) return null;
+    const t = valid(it, placedRef.current)[0]; return t && [iRefs.current[it.id], tRefs.current[t.key]];
+  }, () => !doneRef.current);
+  useEffect(() => {
+    placedRef.current = {}; doneRef.current = false; misses.current = 0;
+    say(round.intro, 350);
+    if (round.firstHint) hint.now(3200); else hint.arm();
+  }, [round]);
+  const clearGlow = () => Object.values(tRefs.current).forEach((el) => el && el.classList.remove('near'));
+  const glow = (it, pt) => {
+    const t = valid(it, placedRef.current)[0]; clearGlow(); if (!t) return;
+    const el = tRefs.current[t.key]; if (!el) return; const c = center(el);
+    if (dist(pt, c) < Math.max(c.w, c.h) * 0.9) el.classList.add('near');
+  };
+  const finish = () => {
+    doneRef.current = true; setDone(true);
+    later(() => { sfx.yay(); setParty((p) => p + 1); say([praise(), ...arr(round.doneLine)]); round.onDone && round.onDone(); }, 700);
+    if (lv >= 2 && onEnd) { later(onEnd, round.finaleMs || 4200); return; }
+    later(() => { const n = Math.min(lv + 1, 2); setLv(n); setPlaced({}); setDone(false); setRound(make(n, round)); }, round.finaleMs || 4600);
+  };
+  const tryDrop = (it, pt) => {
+    clearGlow();
+    const pl = placedRef.current, ok = valid(it, pl);
+    const hits = round.targets.filter((t) => {
+      const el = tRefs.current[t.key]; if (!el) return false;
+      const r = el.getBoundingClientRect(), px = r.width * 0.18, py = r.height * 0.18;
+      return pt.x > r.left - px && pt.x < r.right + px && pt.y > r.top - py && pt.y < r.bottom + py;
+    });
+    let t = hits.find((x) => ok.includes(x));
+    if (!t && ok[0]) { const c = center(tRefs.current[ok[0].key]); if (dist(pt, c) < Math.max(c.w, c.h) * 0.85) t = ok[0]; } // magnet
+    if (!t) {
+      if (hits.length) {
+        sfx.oops(); misses.current++; if (ok[0]) boop(tRefs.current[ok[0].key], 'wiggle');
+        say(round.wrong ? round.wrong(it, hits[0]) : P.tryAgain);
+        if (misses.current >= 2) { misses.current = 0; hint.now(1600); }
+      } else sfx.boing();
+      return false;
+    }
+    misses.current = 0; hint.arm();
+    sfx.plunk(); boop(tRefs.current[t.key], 'squish');
+    const np = { ...pl, [it.id]: t.key }; placedRef.current = np; setPlaced(np);
+    const fin = round.isDone ? round.isDone(np) : round.items.every((i) => np[i.id]);
+    say(round.placed(it, t, np));
+    if (fin) finish();
+    return true;
+  };
+  return html`<div class=${'stage dgame ' + cls + (done ? ' done' : '')} ref=${stage} onPointerDownCapture=${() => { if (!doneRef.current) hint.arm(); }}>
+    <div class="levels" aria-label=${'Level ' + (lv + 1)}>${[0, 1, 2].map((i) => html`<span class=${i < lv + (done ? 1 : 0) ? 'on' : ''}>${Icon.star}</span>`)}</div>
+    <div class="dscene" key=${'s' + round.id}><${Scene} round=${round} placed=${placed} done=${done} tref=${(k) => (el) => (tRefs.current[k] = el)}/></div>
+    <div class=${'dtray ' + (round.trayCls || '')} key=${'t' + round.id}>
+      ${round.items.map((it, k) => !placed[it.id] && html`<div class="ditem" key=${it.id} ref=${(el) => (iRefs.current[it.id] = el)} aria-label=${it.label || 'item'}
+        style=${`animation:pop-in .4s ${k * 0.06}s backwards;${it.style || ''}`}
+        onPointerDown=${(e) => dragStart(e, { onDrop: (pt) => tryDrop(it, pt), onMove: (pt) => glow(it, pt), onTap: (el) => { clearGlow(); boop(el, 'jump'); if (round.tap) say(round.tap(it)); else sfx.tap(); } })}>
+        ${round.itemView(it)}</div>`)}
+    </div>
+    ${hint.hint && html`<${HintHand} h=${hint.hint} key=${hint.hint.k}/>`}
+    <${Party} n=${party}/>
+  </div>`;
+}
+const placedAt = (round, placed, key) => round.items.filter((i) => placed[i.id] === key);
+
+/* --- Bear Family (size) --- */
+const { SIZES, FEEDERS, EATERS, TIDY } = D;
+const Bowl = () => html`<svg viewBox="0 0 120 84"><path d="M40 14 q-6 -8 0 -14 M60 16 q-6 -8 0 -14 M80 14 q-6 -8 0 -14" stroke="#c9c1dc" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="34" rx="52" ry="10" fill="#fff3d6"/><path d="M8 34 H112 Q108 78 60 80 Q12 78 8 34Z" fill="#3a9dff"/><path d="M8 34 H112 Q111 46 107 54 Q60 64 13 54 Q9 46 8 34Z" fill="#fff" opacity=".18"/><circle cx="34" cy="58" r="4" fill="#fff" opacity=".7"/><circle cx="60" cy="64" r="4" fill="#fff" opacity=".7"/><circle cx="86" cy="58" r="4" fill="#fff" opacity=".7"/></svg>`;
+const Chair = () => html`<svg viewBox="0 0 100 120"><rect x="18" y="4" width="64" height="58" rx="12" fill="#c98b55"/><rect x="28" y="14" width="44" height="38" rx="8" fill="#ff78c4"/><rect x="10" y="60" width="80" height="16" rx="6" fill="#a86c3c"/><rect x="16" y="74" width="10" height="42" rx="4" fill="#8a5a2b"/><rect x="74" y="74" width="10" height="42" rx="4" fill="#8a5a2b"/></svg>`;
+function makeBears(lv, prev) {
+  const sizes = lv === 0 ? [SIZES[0], SIZES[2]] : SIZES, kinds = lv === 2 ? ['bowl', 'chair'] : ['bowl'];
+  const items = shuffle(sizes.flatMap((z) => kinds.map((k) => ({ id: uid(), size: z, kind: k, label: z.n + ' ' + k }))));
+  return {
+    id: uid(), lv, items, firstHint: !prev, intro: lv === 2 ? P.bearsIntro2 : P.bearsIntro,
+    targets: sizes.map((z) => ({ key: z.n, size: z, cap: kinds.length, accepts: (it) => it.size === z })),
+    itemView: (it) => html`<div class="bsitem" style=${`--s:${it.size.s}`}>${it.kind === 'bowl' ? Bowl() : Chair()}</div>`,
+    placed: (it) => L.sizeFor(it.kind, it.size.n), tap: (it) => L.name(it.size.n),
+    wrong: (it, t) => (it.size.s > t.size.s ? P.tooBig : P.tooSmall), doneLine: P.bearsDone,
+  };
+}
+function BearsScene({ round, placed, done, tref }) {
+  return html`<div class="bears">${round.targets.map((t) => html`<div class=${'bearcol' + (done ? ' happy' : '')} ref=${tref(t.key)} style=${`--s:${t.size.s}`}>
+    <${Critter} kind="bear"/>
+    <div class="mat">${placedAt(round, placed, t.key).map((it) => html`<div class="bsplaced">${it.kind === 'bowl' ? Bowl() : Chair()}</div>`)}</div>
+  </div>`)}</div>`;
+}
+
+/* --- Color Train (color) --- */
+function makeTrain(lv, prev) {
+  const n = lv === 0 ? 2 : 3, per = lv === 2 ? 2 : 1, cols = sample(COLORS, n);
+  const items = shuffle(cols.flatMap((c) => Array.from({ length: per }, () => ({ id: uid(), c, ears: pick(EARS), label: c.n }))));
+  return {
+    id: uid(), lv, items, firstHint: !prev, intro: P.trainIntro, finaleMs: 5600,
+    targets: cols.map((c) => ({ key: c.n, c, cap: per, accepts: (it) => it.c === c })),
+    itemView: (it) => html`<${Blob} color=${it.c.c} ears=${it.ears}/>`,
+    placed: (it) => L.name(it.c.n), tap: (it) => L.name(it.c.n), wrong: (it) => L.car(it.c.n),
+    doneLine: P.allAboard, onDone: () => vehicleSnd.train(),
+  };
+}
+function TrainScene({ round, placed, done, tref }) {
+  return html`<div class="rail"><div class=${'trainset' + (done ? ' leave' : '')}>
+    ${round.targets.map((t) => html`<div class="tcar" ref=${tref(t.key)} style=${'--c:' + t.c.c}>
+      <div class="riders">${placedAt(round, placed, t.key).map((it) => html`<div class="rider"><${Blob} color=${it.c.c} ears=${it.ears} mood=${done ? 'open' : 'happy'}/></div>`)}</div>
+      <div class="cbody"></div><i class="wh"></i><i class="wh r"></i></div>`)}
+    <div class="engine"><svg viewBox="0 0 160 120"><rect x="20" y="40" width="80" height="56" rx="10" fill="#ff4d5a"/><rect x="88" y="14" width="56" height="82" rx="10" fill="#3a9dff"/><rect x="98" y="24" width="36" height="28" rx="6" fill="#bfe9ff"/><rect x="34" y="14" width="22" height="30" rx="4" fill="#2b2140"/><rect x="28" y="8" width="34" height="10" rx="4" fill="#2b2140"/><circle cx="110" cy="38" r="3.4" fill="#2b2140"/><circle cx="124" cy="38" r="3.4" fill="#2b2140"/><path d="M110 45 q7 5 14 0" stroke="#2b2140" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M4 96 L20 76 V96Z" fill="#ffd23d"/><circle cx="46" cy="100" r="15" fill="#2b2140"/><circle cx="112" cy="100" r="15" fill="#2b2140"/><circle cx="46" cy="100" r="6" fill="#ddd"/><circle cx="112" cy="100" r="6" fill="#ddd"/></svg>
+      ${done && html`<div class="puff"></div><div class="puff p2"></div>`}</div>
+  </div><div class="track"></div></div>`;
+}
+
+/* --- Build a House (shape) --- */
+const HOUSE = [
+  { key: 'roof', s: 'triangle', c: '#ff4d5a', box: [10, 4, 80, 34], stretch: true },
+  { key: 'wall', s: 'square', c: '#ffd23d', box: [18, 37, 64, 58], stretch: true },
+  { key: 'window', s: 'circle', c: '#3a9dff', box: [27, 49, 22, 22] },
+  { key: 'star', s: 'star', c: '#ffb21f', box: [78, 0, 20, 20] },
+  { key: 'heart', s: 'heart', c: '#ff78c4', box: [55, 52, 20, 20] },
+];
+function makeHouse(lv, prev) {
+  const slots = HOUSE.slice(0, 3 + lv);
+  return {
+    id: uid(), lv, firstHint: !prev, intro: P.houseIntro, slots,
+    items: shuffle(slots.map((sl) => ({ id: uid(), sl, label: sl.s }))),
+    targets: slots.map((sl) => ({ key: sl.key, sl, cap: 1, accepts: (it) => it.sl === sl })),
+    itemView: (it) => html`<${Shape} type=${it.sl.s} color=${it.sl.c}/>`,
+    placed: (it) => L.name(it.sl.s), tap: (it) => L.name(it.sl.s), wrong: () => P.otherSpot, doneLine: P.houseDone,
+  };
+}
+function HouseScene({ round, placed, done, tref }) {
+  const filled = (key) => round.items.some((i) => placed[i.id] === key);
+  return html`<div class="houseyard"><div class="housebox">
+    ${round.slots.map((sl) => html`<div class=${'hslot ' + sl.key + (filled(sl.key) ? ' full' : '')} ref=${tref(sl.key)} style=${`left:${sl.box[0]}%;top:${sl.box[1]}%;width:${sl.box[2]}%;height:${sl.box[3]}%`}>
+      ${filled(sl.key) ? html`<${ShapeFill} sl=${sl}/>` : html`<${ShapeFill} sl=${sl} ghost/>`}</div>`)}
+    ${done && html`<div class="door"></div>`}
+  </div>${done && html`<div class="guest"><${Critter} kind="penguin"/></div>`}</div>`;
+}
+function ShapeFill({ sl, ghost }) { // stretched shape for the house parts
+  const svg = html`<${Shape} type=${sl.s} color=${sl.c} outline=${!!ghost} face=${false}/>`;
+  return html`<div class=${'sfill' + (sl.stretch ? ' stretch' : '') + (ghost ? ' ghost' : ' popin')}>${svg}</div>`;
+}
+
+/* --- Feed My Friend (how many) --- */
+function makeFeedN(lv, prev) {
+  const range = [[1, 2], [2, 3], [3, 5]][lv];
+  let n; do { n = randInt(range[0], range[1]); } while (prev && n === prev.n);
+  const f = pickNot(FEEDERS, prev && prev.f);
+  return {
+    id: uid(), lv, n, f, firstHint: !prev, intro: L.wantNum(n), trayCls: 'pile',
+    items: Array.from({ length: Math.min(6, n + 2) }, () => ({ id: uid(), label: 'food' })),
+    targets: [{ key: 'plate', cap: n, accepts: () => true }],
+    isDone: (pl) => Object.keys(pl).length >= n,
+    itemView: () => html`<span class="foodemo">${f.food}</span>`,
+    placed: (it, t, np) => L.num(Object.keys(np).length), doneLine: [L.counted(n), P.yum],
+    onDone: () => { setTimeout(sfx.chomp, 400); },
+  };
+}
+function FeedNScene({ round, placed, done, tref }) {
+  const got = Object.keys(placed).length;
+  return html`<div class="feedn">
+    <div class=${'friend' + (done ? ' eating' : '')}><${Critter} kind=${round.f.kind}/></div>
+    <div class="feedright">
+      <div class="sign"><b>${round.n}</b><div class="dots">${Array.from({ length: round.n }, (_, i) => html`<i class=${i < got ? 'on' : ''}></i>`)}</div></div>
+      <div class="plate" ref=${tref('plate')}>${Object.keys(placed).map((k, i) => html`<span class=${'foodemo onplate' + (done ? ' gone' : '')} style=${`--i:${i}`}>${round.f.food}</span>`)}</div>
+    </div>
+  </div>`;
+}
+
+/* --- Who Eats What (matching) --- */
+function makeEats(lv, prev) {
+  const pairs = sample(EATERS, [2, 3, 4][lv]);
+  return {
+    id: uid(), lv, firstHint: !prev, intro: P.eatIntro, pairs,
+    items: shuffle(pairs.map((p) => ({ id: uid(), p, label: p.fn }))),
+    targets: pairs.map((p) => ({ key: p.n, p, cap: 1, accepts: (it) => it.p === p })),
+    itemView: (it) => html`<span class="foodemo">${it.p.f}</span>`,
+    placed: (it) => L.eats(it.p), tap: (it) => L.name(it.p.fn), wrong: (it, t) => L.wantsElse(t.p.n), doneLine: P.allFull,
+  };
+}
+function EatsScene({ round, placed, tref }) {
+  return html`<div class="eaters">${round.targets.map((t) => { const got = placedAt(round, placed, t.key).length > 0;
+    return html`<div class=${'eater' + (got ? ' fed' : '')} ref=${tref(t.key)}><span class="eatemo">${t.p.a}</span>${got && html`<span class="foodemo ate">${t.p.f}</span>`}</div>`; })}</div>`;
+}
+
+/* --- Tidy Up (categories) --- */
+const ToyBox = () => html`<svg viewBox="0 0 160 130"><path d="M14 30 L146 30 L136 4 L24 4Z" fill="#ff7a6e"/><rect x="10" y="40" width="140" height="86" rx="14" fill="#ff4d5a"/><rect x="10" y="40" width="140" height="18" rx="8" fill="#ffd23d"/><circle cx="40" cy="96" r="7" fill="#fff" opacity=".5"/><circle cx="120" cy="96" r="7" fill="#fff" opacity=".5"/></svg>`;
+const Closet = () => html`<svg viewBox="0 0 160 130"><rect x="22" y="2" width="116" height="122" rx="12" fill="#9d6bff"/><rect x="30" y="10" width="48" height="106" rx="7" fill="#b593ff"/><rect x="82" y="10" width="48" height="106" rx="7" fill="#b593ff"/><circle cx="72" cy="64" r="4" fill="#ffd23d"/><circle cx="88" cy="64" r="4" fill="#ffd23d"/></svg>`;
+function makeTidy(lv, prev) {
+  const cats = lv < 2 ? TIDY.slice(0, 2) : TIDY, count = [4, 6, 6][lv];
+  const per = Math.ceil(count / cats.length);
+  const items = shuffle(cats.flatMap((t) => sample(t.items, per).map(([n, e]) => ({ id: uid(), t, n, e, label: n })))).slice(0, count);
+  return {
+    id: uid(), lv, items, firstHint: !prev, intro: P.tidyIntro,
+    targets: cats.map((t) => ({ key: t.k, t, accepts: (it) => it.t === t })),
+    itemView: (it) => html`<span class="foodemo">${it.e}</span>`,
+    placed: (it) => L.name(it.n), tap: (it) => L.name(it.n), wrong: (it) => L.goes(it.t), doneLine: P.tidy,
+  };
+}
+function TidyScene({ round, placed, tref }) {
+  return html`<div class="bins">${round.targets.map((tg) => html`<div class="bin" ref=${tref(tg.key)}>
+    <div class="binitems">${placedAt(round, placed, tg.key).map((it) => html`<span class="popin">${it.e}</span>`)}</div>
+    ${tg.key === 'toys' ? ToyBox() : tg.key === 'food' ? html`<${Basket} c="#3fca74" n=${0}/>` : Closet()}
+    <span class="binlabel">${tg.t.items[0][1]}</span>
+  </div>`)}
+  <div class="helper"><${Critter} kind="puppy"/></div></div>`;
+}
+const Story = (make, Scene, cls) => (p) => html`<${DropGame} make=${make} Scene=${Scene} cls=${cls} onEnd=${p.onEnd}/>`;
+
+/* ================= "what's next" card: replay, home, or jump to another game ================= */
+function EndCard({ game, onReplay, onHome, onOpen }) {
+  const next = useMemo(() => sample(GAMES.filter((x) => x.id !== game.id), 3), [game.id]);
+  useEffect(() => { const t = setTimeout(() => say(P.pickGame), 900); return () => clearTimeout(t); }, []);
+  return html`<div class="endcard">
+    <div class="endbox">
+      <div class="endtop"><${Blob} color="#ff78c4" ears="bunny" mood="open" cls="bob"/><div class="endstars">${[0, 1, 2].map((i) => html`<span style=${`animation-delay:${i * 0.15}s`}>${Icon.star}</span>`)}</div></div>
+      <div class="endbtns">
+        <button class="bigbtn again" aria-label="Play again" onClick=${onReplay}>${Icon.replay}</button>
+        <button class="bigbtn home" aria-label="Home" onClick=${onHome}>${Icon.home}</button>
+      </div>
+      <div class="endnext">${next.map((g) => html`<button class="tile mini" style=${'--c:' + g.tile} aria-label=${g.name} onClick=${() => onOpen(g)}><div class="ico">${g.icon}</div></button>`)}</div>
+    </div>
+  </div>`;
+}
+
+/* ================= grown-ups gear (hold to open): sound, voice, full screen ================= */
+function ParentGear({ isMuted, toggleMute, voice, toggleVoice }) {
+  const [open, setOpen] = useState(false), [holding, setHolding] = useState(false);
+  const t = useRef(null);
+  const down = (e) => { e.preventDefault(); setHolding(true); clearTimeout(t.current); t.current = setTimeout(() => { setHolding(false); setOpen(true); sfx.tap(); }, 900); };
+  const cancel = () => { clearTimeout(t.current); setHolding(false); };
+  useEffect(() => () => clearTimeout(t.current), []);
+  const full = () => { try { const d = document.documentElement; if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d); else document.exitFullscreen(); } catch (e) {} };
+  return html`<div class="gearwrap">
+    <button class=${'iconbtn gear homebtn' + (holding ? ' holding' : '')} aria-label="Grown-ups: press and hold"
+      onPointerDown=${down} onPointerUp=${cancel} onPointerLeave=${cancel} onPointerCancel=${cancel} onContextMenu=${(e) => e.preventDefault()}
+      onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') setOpen(true); }}>
+      ${Icon.gear}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></button>
+    ${open && html`<div class="panelwrap" onClick=${(e) => { if (e.target === e.currentTarget) setOpen(false); }}><div class="panel" role="dialog" aria-label="Grown-up settings">
+      <h2>For grown-ups</h2>
+      <button class="prow" onClick=${toggleMute}><span>Sound</span><b class=${isMuted ? '' : 'on'}>${isMuted ? 'Off' : 'On'}</b></button>
+      <button class="prow" onClick=${toggleVoice}><span>Talking voice</span><b class=${voice ? 'on' : ''}>${voice ? 'On' : 'Off'}</b></button>
+      ${CAN_FULL && html`<button class="prow" onClick=${full}><span>Full screen</span><b>Toggle</b></button>`}
+      <p>Turn the iPad's silent switch off for sound. Settings → Accessibility → Guided Access keeps your toddler inside the app.</p>
+      <p class="credits">Voice: Kokoro TTS (Apache-2.0). Farm animal sounds: GCompris, © Bruno Coudoin (GPL-3.0).</p>
+      <button class="prow done" onClick=${() => setOpen(false)}><span>Done</span></button>
+    </div></div>`}
+  </div>`;
+}
+
 /* ================= games list ================= */
 const mini = {
   bars: html`<svg viewBox="0 0 100 100">${BAR_COLORS.slice(0, 5).map((c, i) => html`<rect x=${4 + i * 19.5} y=${8 + i * 8} width="15" height=${84 - i * 16} rx="6" fill=${c} stroke="#fff" stroke-width="2.5"/>`)}</svg>`,
@@ -1101,14 +1417,14 @@ const COMP = {
   balloons: { bg: 'linear-gradient(#7fcfff,#d9f2ff)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`, comp: () => html`<${Floaters} kind="balloon"/>` },
   animals: { bg: 'linear-gradient(#b6e86b,#7ccf55)', tile: '#3fca74', icon: '🐮', comp: Animals },
   count: { bg: 'linear-gradient(#ffb36b,#ff8a8a)', tile: '#ff9a1f', icon: Icon.star, comp: Counting },
-  shapes: { bg: 'linear-gradient(#c7a8ff,#8f7cff)', tile: '#9d6bff', icon: html`<${Shape} type="triangle" color="#ffd23d"/>`, comp: () => html`<${Choose} make=${makeShapes} mascot="#3a9dff" ears="cat"/>` },
-  colors: { bg: 'linear-gradient(#fff1a8,#ffc56b)', tile: '#ff78c4', icon: html`<${Blob} color="#ffd23d" ears="antenna"/>`, comp: () => html`<${Choose} make=${makeColors} mascot="#ff78c4" ears="bunny"/>` },
+  shapes: { bg: 'linear-gradient(#c7a8ff,#8f7cff)', tile: '#9d6bff', icon: html`<${Shape} type="triangle" color="#ffd23d"/>`, comp: (p) => html`<${Choose} onEnd=${p.onEnd} make=${makeShapes} mascot="#3a9dff" ears="cat"/>` },
+  colors: { bg: 'linear-gradient(#fff1a8,#ffc56b)', tile: '#ff78c4', icon: html`<${Blob} color="#ffd23d" ears="antenna"/>`, comp: (p) => html`<${Choose} onEnd=${p.onEnd} make=${makeColors} mascot="#ff78c4" ears="bunny"/>` },
   feed: { bg: 'linear-gradient(#a8f0e0,#58c9c0)', tile: '#2ec4c4', icon: html`<${Blob} color="#3fca74" ears="horns" mood="open"/>`, comp: Feed },
   music: { bg: 'linear-gradient(#ffd6ec,#c9b6ff)', tile: '#ff4d5a', icon: mini.bars, comp: Music },
   peek: { bg: 'linear-gradient(#9fdcff 0,#d6f1ff 62%,#7ccf55 62%,#5cb847 100%)', tile: '#5cb847', icon: mini.peek, comp: Peekaboo },
   bubbles: { bg: 'linear-gradient(#4fb8ff,#1f6fd1)', tile: '#1f8ae0', icon: '🍓', comp: () => html`<${Floaters} kind="bubble"/>` },
-  find: { bg: 'linear-gradient(#ffe39a,#ffb36b)', tile: '#ffb21f', icon: '🐶', comp: () => html`<${Choose} make=${makeFind} mascot="#ff9a1f" ears="round"/>` },
-  big: { bg: 'linear-gradient(#bdf0ff,#7fd0ff)', tile: '#7c5cff', icon: mini.big, comp: () => html`<${Choose} make=${makeBig} mascot="#3fca74" ears="antenna"/>` },
+  find: { bg: 'linear-gradient(#ffe39a,#ffb36b)', tile: '#ffb21f', icon: '🐶', comp: (p) => html`<${Choose} onEnd=${p.onEnd} make=${makeFind} mascot="#ff9a1f" ears="round"/>` },
+  big: { bg: 'linear-gradient(#bdf0ff,#7fd0ff)', tile: '#7c5cff', icon: mini.big, comp: (p) => html`<${Choose} onEnd=${p.onEnd} make=${makeBig} mascot="#3fca74" ears="antenna"/>` },
   face: { bg: 'linear-gradient(#ffe0ec,#ffb3cf)', tile: '#ff6fa0', icon: mini.face, comp: Face },
   paint: { bg: 'linear-gradient(#e6f7ff,#c9e9ff)', tile: '#ff7a3d', icon: mini.paint, comp: Paint },
   sorter: { bg: 'linear-gradient(#d8f3ff,#9fdcff)', tile: '#e8453c', icon: mini.sorter, comp: Sorter },
@@ -1117,82 +1433,73 @@ const COMP = {
   sort: { bg: 'linear-gradient(#fff5d1,#ffe19a)', tile: '#ffb21f', icon: mini.sort, comp: ColorSort },
   bath: { bg: 'linear-gradient(#e2f6ff,#a9dcff)', tile: '#55b8f0', icon: '🛁', comp: Bath },
   vehicles: { bg: 'linear-gradient(#cfefff,#9fd7a0)', tile: '#ff7a3d', icon: '🚂', comp: Vehicles },
-  feelings: { bg: 'linear-gradient(#ffe6f2,#d8c8ff)', tile: '#ff78c4', icon: html`<${Blob} color="#9d6bff" ears="cat" mood="silly"/>`, comp: () => html`<${Choose} make=${makeFeelings} mascot="#ffd23d" ears="round"/>` },
-  shadow: { bg: 'linear-gradient(#fff7e0,#ffd7a8)', tile: '#5a4d7a', icon: html`<span class="shadowtile">🐰</span>`, comp: () => html`<${Choose} make=${makeShadow} mascot="#9d6bff" ears="bunny"/>` },
+  feelings: { bg: 'linear-gradient(#ffe6f2,#d8c8ff)', tile: '#ff78c4', icon: html`<${Blob} color="#9d6bff" ears="cat" mood="silly"/>`, comp: (p) => html`<${Choose} onEnd=${p.onEnd} make=${makeFeelings} mascot="#ffd23d" ears="round"/>` },
+  shadow: { bg: 'linear-gradient(#fff7e0,#ffd7a8)', tile: '#5a4d7a', icon: html`<span class="shadowtile">🐰</span>`, comp: (p) => html`<${Choose} onEnd=${p.onEnd} make=${makeShadow} mascot="#9d6bff" ears="bunny"/>` },
   flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: '🌻', comp: Flower },
   traffic: { bg: '#bfe9ff', tile: '#3fca74', icon: mini.traffic, comp: Traffic },
   cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: '🎂', comp: Cake },
   daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: mini.daynight, comp: DayNight },
+  bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: html`<svg viewBox="0 -40 200 200"><${CritterHead} kind="bear"/></svg>`, comp: Story(makeBears, BearsScene, 'bearsg') },
+  train: { bg: 'linear-gradient(#bfe9ff,#e8f7ff 62%,#9fdc82 62%)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 160 100"><rect x="4" y="30" width="44" height="40" rx="8" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="54" y="30" width="44" height="40" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><rect x="104" y="14" width="50" height="56" rx="8" fill="#3fca74" stroke="#fff" stroke-width="4"/><circle cx="26" cy="78" r="9" fill="#2b2140"/><circle cx="76" cy="78" r="9" fill="#2b2140"/><circle cx="128" cy="78" r="9" fill="#2b2140"/></svg>`, comp: Story(makeTrain, TrainScene, 'traing') },
+  house: { bg: 'linear-gradient(#cdeeff,#eef9ff 70%,#8fd66b 70%)', tile: '#ff4d5a', icon: html`<svg viewBox="0 0 100 100"><path d="M8 46 L50 8 L92 46Z" fill="#ff4d5a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><rect x="20" y="44" width="60" height="48" rx="4" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="38" cy="62" r="9" fill="#3a9dff"/><path d="M64 76 c-6-5-8-8-5-11 2-2 4-1 5 1 1-2 3-3 5-1 3 3 1 6-5 11z" fill="#ff78c4"/></svg>`, comp: Story(makeHouse, HouseScene, 'houseg') },
+  feedn: { bg: 'linear-gradient(#e6ffe9,#b8f0c4)', tile: '#ff9a1f', icon: html`<div class="stackico"><svg viewBox="0 -40 200 200"><${CritterHead} kind="bunny"/></svg><span>🥕</span></div>`, comp: Story(makeFeedN, FeedNScene, 'feedng') },
+  eats: { bg: 'linear-gradient(#fff6d8,#ffe08a)', tile: '#8a5a2b', icon: html`<div class="stackico"><span class="big">🐵</span><span>🍌</span></div>`, comp: Story(makeEats, EatsScene, 'eatsg') },
+  tidy: { bg: 'linear-gradient(#f3ecff,#dccbff)', tile: '#9d6bff', icon: html`<svg viewBox="0 0 160 130">${ToyBox()}</svg>`, comp: Story(makeTidy, TidyScene, 'tidyg') },
 };
-const GAMES = D.GAME_META.map((m) => ({ ...m, ...COMP[m.id] }));
+const ORDER = ['balloons', 'animals', 'bears', 'train', 'house', 'feedn', 'eats', 'tidy'];
+const GAMES = D.GAME_META.map((m) => ({ ...m, ...COMP[m.id] })).sort((a, b) => {
+  const ia = ORDER.indexOf(a.id), ib = ORDER.indexOf(b.id);
+  return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+});
 
 /* ================= app shell ================= */
-function HomeButton({ onHome }) { // press and hold, so little hands don't exit by accident
-  const [holding, setHolding] = useState(false);
-  const [hint, setHint] = useState(false);
-  const t = useRef(null), hintT = useRef(null);
-  useEffect(() => () => { clearTimeout(t.current); clearTimeout(hintT.current); }, []);
-  const down = (e) => {
-    e.preventDefault(); setHint(false); setHolding(true);
-    clearTimeout(t.current); t.current = setTimeout(() => { t.current = null; setHolding(false); onHome(); }, 650);
-  };
-  const cancel = () => {
-    if (!t.current) return;
-    clearTimeout(t.current); t.current = null; setHolding(false); setHint(true);
-    clearTimeout(hintT.current); hintT.current = setTimeout(() => setHint(false), 2400);
-  };
-  return html`<div class="homewrap">
-    <button class=${'iconbtn homebtn' + (holding ? ' holding' : '')} aria-label="Home (press and hold)"
-      onPointerDown=${down} onPointerUp=${cancel} onPointerLeave=${cancel} onPointerCancel=${cancel}
-      onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') onHome(); }} onContextMenu=${(e) => e.preventDefault()}>
-      ${Icon.home}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg>
-    </button>
-    ${hint && html`<span class="holdhint">Hold to go home</span>`}
-  </div>`;
-}
 const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const CAN_FULL = !STANDALONE && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-function Home({ open, isMuted, toggleMute, scrollRef }) {
+function Home({ open, scrollRef, gear }) {
   const el = useRef(null);
   useEffect(() => { if (el.current) el.current.scrollTop = scrollRef.current || 0; }, []);
-  const full = () => { try { const d = document.documentElement; if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d); else document.exitFullscreen(); } catch (e) {} };
   return html`<div class="screen home" ref=${el} onScroll=${(e) => { scrollRef.current = e.currentTarget.scrollTop; }}>
-    <div class="corner">
-      <button class="iconbtn" aria-label=${isMuted ? 'Sound on' : 'Sound off'} onClick=${toggleMute}>${isMuted ? Icon.soundOff : Icon.soundOn}</button>
-      ${CAN_FULL && html`<button class="iconbtn" aria-label="Full screen" onClick=${full}>${Icon.full}</button>`}
-    </div>
+    <div class="corner">${gear}</div>
     <div class="home-head">
       <${Blob} color="#ff78c4" ears="bunny" cls="bob"/>
-      <h1 aria-label="Wiggle World">${'Wiggle World'.split('').map((ch, i) => html`<span style=${`--c:${BAR_COLORS[i % 8]};animation-delay:${i * 0.12}s`}>${ch === ' ' ? ' ' : ch}</span>`)}</h1>
+      <h1 aria-label="Wiggle World">${'Wiggle World'.split('').map((ch, i) => html`<span style=${`--c:${BAR_COLORS[i % 8]};animation-delay:${i * 0.12}s`}>${ch === ' ' ? '\u00a0' : ch}</span>`)}</h1>
       <${Blob} color="#3a9dff" ears="cat" cls="bob" look=${-2}/>
     </div>
-    <p class="sub">${GAMES.length} little games for little hands</p>
     <div class="grid">
-      ${GAMES.map((g, i) => html`<button class="tile" style=${`--c:${g.tile};animation-delay:${Math.min(i, 14) * 0.035}s`} onClick=${() => open(g)}>
+      ${GAMES.map((g, i) => html`<button class="tile" aria-label=${g.name} style=${`--c:${g.tile};animation-delay:${Math.min(i, 12) * 0.035}s`} onClick=${() => open(g)}>
         <div class="ico">${g.icon}</div><b>${g.name}</b></button>`)}
     </div>
-    <p class="parent-note">For grown-ups: turn the sound up (and the silent switch off), tap full screen, and hand it over. Made for ages 2 to 2½.<br/>
-      Voice: Kokoro TTS (Apache-2.0). Farm animal sounds: GCompris, © Bruno Coudoin (GPL-3.0).</p>
   </div>`;
 }
 function App() {
   const [scr, setScr] = useState(null);
+  const [ended, setEnded] = useState(false);
+  const [run, setRun] = useState(0);
   const [isMuted, setMuted] = useState(muted);
+  const [voice, setVoice] = useState(voiceOn);
   const homeScroll = useRef(0);
   const g = GAMES.find((x) => x.id === scr);
-  useEffect(() => { if (g && g.intro) say([g.name + '!', g.intro], 150); }, [scr]);
-  const open = (game) => { unlock(); sfx.tap(); setScr(game.id); };
-  const home = () => { hush(); sfx.boing(); setScr(null); };
+  useEffect(() => { if (g && g.intro) say([g.name + '!', g.intro], 150); }, [scr, run]);
+  const open = (game) => { unlock(); sfx.tap(); hush(); setEnded(false); setRun((r) => r + 1); setScr(game.id); };
+  const home = () => { hush(); sfx.boing(); setEnded(false); setScr(null); };
+  const replay = () => { hush(); sfx.tap(); setEnded(false); setRun((r) => r + 1); };
   const toggleMute = () => {
     muted = !muted; setMuted(muted);
     try { localStorage.setItem('ww-muted', muted ? '1' : '0'); } catch (e) {}
     if (!muted) { unlock(); sfx.yay(); say(P.hello); } else hush();
   };
-  if (!g) return html`<${Home} open=${open} isMuted=${isMuted} toggleMute=${toggleMute} scrollRef=${homeScroll}/>`;
+  const toggleVoice = () => {
+    voiceOn = !voiceOn; setVoice(voiceOn);
+    try { localStorage.setItem('ww-voice', voiceOn ? '1' : '0'); } catch (e) {}
+    if (voiceOn) say(P.hello); else hush();
+  };
+  const gear = html`<${ParentGear} isMuted=${isMuted} toggleMute=${toggleMute} voice=${voice} toggleVoice=${toggleVoice}/>`;
+  if (!g) return html`<${Home} open=${open} scrollRef=${homeScroll} gear=${gear}/>`;
   const C = g.comp;
   return html`<div class="screen game" style=${'--bg:' + g.bg}>
-    <div class="topbar"><${HomeButton} onHome=${home}/><div class="gtitle">${g.name}</div></div>
-    <div class="stage-wrap"><${C} key=${g.id}/></div>
+    <div class="topbar"><button class="iconbtn backbtn" aria-label="Home" onClick=${home}>${Icon.home}</button><div class="gtitle">${g.name}</div></div>
+    <div class="stage-wrap"><${C} key=${g.id + run} onEnd=${() => setEnded(true)}/></div>
+    ${ended && html`<${EndCard} game=${g} onReplay=${replay} onHome=${home} onOpen=${open}/>`}
   </div>`;
 }
 
