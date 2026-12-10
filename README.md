@@ -1,22 +1,20 @@
 # Wiggle World 🐻
 
-25 tiny, wordless, educational games for toddlers aged **2 to 2½**: big touch targets, friendly characters, a warm recorded voice, and no way to "fail". It runs as an installable web app (PWA) that works offline on iPad, iPhone and Android.
+31 tiny, wordless, educational games for toddlers aged **2 to 2½**: big touch targets, friendly characters, happy sounds and wiggles instead of talking, and no way to "fail". A toddler can find games, go back home and pick the next one alone. It runs as an installable web app (PWA) that works offline on iPad, iPhone and Android.
 
 **Play:** https://nicolashz.github.io/wiggle-world/
 
 ## Games
 
-| | | |
-|---|---|---|
-| Balloon Pop: colors | Animal Sounds: real recordings | Let's Count: 1–5 |
-| Shapes | Colors | Hungry Monster: food words |
-| Music Bars: xylophone + "Twinkle Twinkle" | Peekaboo | Fruit Bubbles |
-| Find the Animal | Big and Small | My Face: body parts + quiz |
-| Finger Paint | **Shape Sorter**: drag shapes into holes | **Dress Up**: bear, bunny or kitty |
-| **Puzzles**: 2 and 4 pieces | **Color Sort**: drag into baskets | **Bath Time**: scrub the mud off |
-| **Things That Go**: vehicles | **Feelings**: happy, sad, sleepy… | **Shadow Match** |
-| **Grow a Flower**: water + sun | **Stop and Go**: traffic light | **Birthday Cake**: count candles, blow |
-| **Day and Night** | | |
+**Help a friend (3 levels each):** Bear Family (sizes) · Color Train (colors) · Build a House (shapes) · Feed My Friend (counting) · Who Eats What (matching) · Tidy Up (sorting)
+
+**Drag & sort:** Shape Sorter · Color Sort · Puzzles · Dress Up · Bath Time
+
+**Pick the right one:** Shapes · Colors · Find the Animal · Big and Small · Feelings · Shadow Match · Hungry Monster · Let's Count
+
+**Tap & play:** Balloon Pop · Fruit Bubbles · Animal Sounds (real recordings) · Things That Go · Music Bars · Peekaboo · My Face · Finger Paint · Grow a Flower · Stop and Go · Birthday Cake · Day and Night
+
+**Made for toddlers:** a one-tap home button, picture tiles, a "what's next" screen after each game, a helping hand that shows how to drag when your toddler is stuck, and grown-up settings behind a gear you press and hold.
 
 ## Put it on an iPad
 
@@ -41,9 +39,9 @@ npm run serve               # http://localhost:8080
 - `assets/voice/`: pre-rendered voice clips, one MP3 per line (file name = md5 of the text).
 - `assets/animals/`: real animal recordings.
 
-### Adding or changing spoken lines
+### Talking voice (off)
 
-Edit the text in `src/data.js`, then run `python3 tools/gen_voice.py`. It renders only the lines that don't have a clip yet, using [Kokoro TTS](https://github.com/thewh1teagle/kokoro-onnx) with the `af_heart` voice; setup steps are at the top of the script. Then rebuild.
+The games explain themselves with pictures, a helping hand and wiggles, so the build ships **no voice**. The spoken lines are still in `src/data.js`; to bring them back, render them with `python3 tools/gen_voice.py` (Kokoro TTS) and build with `WW_VOICE=1 python3 tools/build.py`.
 
 ## Publishing (GitHub Pages)
 
@@ -51,7 +49,6 @@ In the repo, go to **Settings → Pages → Build and deployment → Deploy from
 
 ## Credits
 
-- Voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache-2.0.
 - Farm animal recordings (cow, pig, dog, cat, duck, sheep, chicken, horse, owl): [GCompris](https://gcompris.net) © Bruno Coudoin, **GPL-3.0**.
 - UI: [Preact](https://preactjs.com) (MIT) and [htm](https://github.com/developit/htm) (Apache-2.0).
 - Font: [Fredoka](https://fonts.google.com/specimen/Fredoka) (OFL).

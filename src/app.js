@@ -25,8 +25,9 @@ function useTimers() {
 
 /* ================= audio engine ================= */
 let actx = null, sfxBus = null, voiceBus = null;
-let muted = false, voiceOn = true;
-try { muted = localStorage.getItem('ww-muted') === '1'; voiceOn = localStorage.getItem('ww-voice') !== '0'; } catch (e) {}
+let muted = false;
+const voiceOn = !!(window.VOICE && Object.keys(window.VOICE).length); // the build ships no voice: games explain themselves with pictures and wiggles
+try { muted = localStorage.getItem('ww-muted') === '1'; } catch (e) {}
 function ac() {
   try {
     if (!actx) {
@@ -80,6 +81,11 @@ const sfx = {
   whoosh() { noise(0.35, 0.14, 0, 1400); },
   plunk() { tone(700, 0.25, 'sine', 0.25, 0, 180); noise(0.06, 0.12, 0.05, 500); },
   water() { noise(0.7, 0.1, 0, 3500); for (let i = 0; i < 6; i++) tone(rand(900, 1600), 0.08, 'sine', 0.06, i * 0.1); },
+  giggle() { [1568, 1397, 1175, 1319, 1047].forEach((f, i) => tone(f, 0.09, 'sine', 0.11, i * 0.085, f * 1.25)); },
+  wiggle() { const c = ac(); if (muted || !c) return; const t = c.currentTime, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.value = 520; lfo.frequency.value = 14; lg.gain.value = 70; lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    o.connect(g); g.connect(sfxBus); o.start(t); lfo.start(t); o.stop(t + 0.5); lfo.stop(t + 0.5); },
   note(f) { tone(f, 1.1, 'sine', 0.26); tone(f * 2, 0.45, 'sine', 0.07); tone(f * 3.98, 0.12, 'triangle', 0.035); },
 };
 
@@ -273,6 +279,10 @@ function Bush() {
   </svg>`;
 }
 function Confetti() {
+  useEffect(() => {
+    setTimeout(sfx.giggle, 450);
+    document.querySelectorAll('.stage .blob, .stage .critter').forEach((el, i) => setTimeout(() => boop(el, 'wiggle', 700), 300 + i * 60));
+  }, []);
   const bits = useMemo(() => Array.from({ length: 48 }, (_, i) => ({ x: rand(-55, 55), y: rand(-60, -25), r: rand(-720, 720), c: pick(COLORS).c, d: rand(0, 0.25), s: rand(0.7, 1.4), round: i % 3 === 0 })), []);
   return html`<div class="confetti">
     ${bits.map((b) => html`<i style=${`--x:${b.x}vw;--y:${b.y}vh;--r:${b.r}deg;--s:${b.s};background:${b.c};animation-delay:${b.d}s;border-radius:${b.round ? '50%' : '4px'}`}></i>`)}
@@ -285,27 +295,31 @@ function Party({ n }) { return n > 0 ? html`<${Confetti} key=${n}/>` : null; }
 
 /* ================= generic "choose the right one" ================= */
 function Choose({ make, mascot = '#9d6bff', ears = 'round', onEnd }) {
-  const [round, setRound] = useState(() => make(null));
+  const [round, setRound] = useState(() => make(null, 0));
   const [right, setRight] = useState(null);
   const [party, setParty] = useState(0);
-  const lock = useRef(false), wins = useRef(0); const later = useTimers();
-  useEffect(() => { lock.current = false; say(round.prompt, 350); }, [round]);
+  const lock = useRef(false), wins = useRef(0), optEls = useRef([]), nudge = useRef(null); const later = useTimers();
+  const armNudge = () => { // stuck? the right answer gives a little wiggle
+    clearInterval(nudge.current);
+    nudge.current = setInterval(() => { if (lock.current) return; const i = round.options.findIndex((o) => o.key === round.answer); boop(optEls.current[i], 'wiggle', 700); sfx.wiggle(); }, 7000);
+  };
+  useEffect(() => { lock.current = false; say(round.prompt, 350); armNudge(); return () => clearInterval(nudge.current); }, [round]);
   const choose = (o, i, e) => {
-    if (lock.current) return;
+    if (lock.current) return; armNudge();
     if (o.key === round.answer) {
       lock.current = true; setRight(i); sfx.yay(); round.onWin && round.onWin();
       say([praise(), ...arr(round.praise)], 250); setParty((p) => p + 1);
       if (++wins.current >= 5 && onEnd) later(onEnd, 2600);
-      else later(() => { setRight(null); setRound(make(round)); }, 3000);
+      else later(() => { setRight(null); setRound(make(round, wins.current)); }, 3000);
     } else { boop(e.currentTarget, 'shake', 500); sfx.oops(); say(o.hint || P.tryAgain); }
   };
   return html`<div class="stage choose">
     <button class="prompt" aria-label="Hear it again" onPointerDown=${() => { sfx.tap(); say(round.prompt); }}>
       <${Blob} color=${mascot} ears=${ears} cls="bob" mood=${right !== null ? 'open' : 'happy'}/>
-      <div class="bubble">${round.show}<span class="ear">${Icon.ear}</span></div>
+      <div class="bubble">${round.show}${voiceOn && html`<span class="ear">${Icon.ear}</span>`}</div>
     </button>
     <div class="options">
-      ${round.options.map((o, i) => html`<button key=${round.id + '-' + i} aria-label=${o.key}
+      ${round.options.map((o, i) => html`<button key=${round.id + '-' + i} aria-label=${o.key} ref=${(el) => (optEls.current[i] = el)}
         class=${'opt' + (right === i ? ' win' : '') + (right !== null && right !== i ? ' fade' : '')}
         style=${'animation:pop-in .45s ' + i * 0.08 + 's backwards'} onPointerDown=${(e) => choose(o, i, e)}>${o.view}</button>`)}
     </div>
@@ -313,14 +327,18 @@ function Choose({ make, mascot = '#9d6bff', ears = 'round', onEnd }) {
   </div>`;
 }
 const EARS = ['bunny', 'cat', 'antenna', 'round', 'horns'];
-function makeColors(prev) {
-  const ans = pickNot(COLORS, prev && prev.obj), opts = shuffle([ans, ...sample(COLORS.filter((c) => c !== ans), 2)]), ears = sample(EARS, 3);
+const COLOR_BASICS = COLORS.filter((c) => ['red', 'blue', 'yellow', 'green'].includes(c.n));
+const ck = (step) => (step < 2 ? 2 : 3); // Bimi Boo-style ramp: 2 choices first, then 3
+function makeColors(prev, step = 9) {
+  const pool = step < 2 ? COLOR_BASICS : COLORS;
+  const ans = pickNot(pool, prev && prev.obj), opts = shuffle([ans, ...sample(pool.filter((c) => c !== ans), ck(step) - 1)]), ears = sample(EARS, 3);
   return { id: uid(), obj: ans, answer: ans.n, prompt: L.find(ans.n), praise: L.thatsColor(ans.n),
     show: html`<div class="splat" style=${'background:' + ans.c}></div>`,
     options: opts.map((c, i) => ({ key: c.n, view: html`<${Blob} color=${c.c} ears=${ears[i]} look=${i - 1}/>`, hint: [L.thatsColor(c.n), L.find(ans.n)] })) };
 }
-function makeShapes(prev) {
-  const ans = pickNot(SHAPES, prev && prev.answer), opts = shuffle([ans, ...sample(SHAPES.filter((s) => s !== ans), 2)]), cols = sample(COLORS, 3);
+function makeShapes(prev, step = 9) {
+  const pool = step < 3 ? ['circle', 'square', 'triangle'] : SHAPES;
+  const ans = pickNot(pool, prev && prev.answer), opts = shuffle([ans, ...sample(pool.filter((s) => s !== ans), ck(step) - 1)]), cols = sample(COLORS, 3);
   return { id: uid(), answer: ans, prompt: L.findShape(ans), praise: L.name(ans), show: html`<${Shape} type=${ans} outline/>`,
     options: opts.map((s, i) => ({ key: s, view: html`<${Shape} type=${s} color=${cols[i].c}/>`, hint: [L.aShape(s), L.findShape(ans)] })) };
 }
@@ -328,25 +346,29 @@ function makeBig(prev) {
   const it = pick([...FRUITS, ...ANIMALS]);
   const want = prev ? (Math.random() < 0.65 ? (prev.answer === 'big' ? 'small' : 'big') : prev.answer) : pick(['big', 'small']);
   return { id: uid(), answer: want, prompt: want === 'big' ? P.bigQ : P.smallQ, praise: want === 'big' ? P.bigYes : P.smallYes,
-    show: html`<span class=${'bsword ' + want}>${want === 'big' ? 'BIG' : 'small'}</span>`,
+    show: html`<span class=${'bs ' + want + ' inbubble'}>${it.e}</span>`,
     options: shuffle(['big', 'small']).map((s) => ({ key: s, view: html`<span class=${'bs ' + s}>${it.e}</span>`, hint: [s === 'big' ? P.bigThat : P.smallThat, want === 'big' ? P.findBig : P.findSmall] })) };
 }
-function makeFind(prev) {
-  const ans = pickNot(ANIMALS, prev && prev.obj), opts = shuffle([ans, ...sample(ANIMALS.filter((a) => a !== ans), 2)]);
+const FARM = ANIMALS.filter((a) => ['cow', 'pig', 'dog', 'cat', 'duck'].includes(a.n));
+function makeFind(prev, step = 9) {
+  const pool = step < 2 ? FARM : ANIMALS;
+  const ans = pickNot(pool, prev && prev.obj), opts = shuffle([ans, ...sample(pool.filter((a) => a !== ans), ck(step) - 1)]);
   return { id: uid(), obj: ans, answer: ans.n, prompt: L.where(ans.n), praise: L.says(ans), onWin: () => setTimeout(() => animalSound(ans), 350),
     show: voiceOn ? html`<span class="word">${ans.n}?</span>` : html`<span class="emo small">${ans.e}</span>`,
     options: opts.map((a) => ({ key: a.n, view: html`<span class="emo">${a.e}</span>`, hint: [L.thatsThe(a.n), L.where(ans.n)] })) };
 }
-function makeFeelings(prev) {
-  const ans = pickNot(FEELINGS, prev && prev.obj), opts = shuffle([ans, ...sample(FEELINGS.filter((f) => f !== ans), 2)]);
+function makeFeelings(prev, step = 9) {
+  const pool = step < 2 ? FEELINGS.filter((f) => f.n === 'happy' || f.n === 'sad') : FEELINGS;
+  const ans = pickNot(pool, prev && prev.obj);
+  const opts = shuffle([ans, ...sample(pool.filter((f) => f !== ans), ck(step) - 1)]);
   const cols = sample(COLORS, 3), ears = sample(EARS, 3);
   return { id: uid(), obj: ans, answer: ans.n, prompt: L.who(ans.n), praise: ans.line,
     show: voiceOn ? html`<span class="word">${ans.n}?</span>` : html`<div class="feelshow"><${Blob} color="#c9c1dc" mood=${ans.n}/></div>`,
     options: opts.map((f, i) => ({ key: f.n, view: html`<${Blob} color=${cols[i].c} ears=${ears[i]} mood=${f.n}/>`, hint: [L.thatsFeel(f.n), L.who(ans.n)] })) };
 }
-function makeShadow(prev) {
+function makeShadow(prev, step = 9) {
   const ans = pickNot(SHADOWS, prev && prev.obj);
-  const others = ['animal', 'food', 'vehicle'].filter((c) => c !== ans.cat).map((c) => pick(SHADOWS.filter((x) => x.cat === c)));
+  const others = shuffle(['animal', 'food', 'vehicle'].filter((c) => c !== ans.cat)).slice(0, ck(step) - 1).map((c) => pick(SHADOWS.filter((x) => x.cat === c)));
   const opts = shuffle([ans, ...others]);
   return { id: uid(), obj: ans, answer: ans.n, prompt: P.shadowQ, praise: L.itsThe(ans.n), show: html`<span class="emo shadow">${ans.e}</span>`,
     options: opts.map((a) => ({ key: a.n, view: html`<span class="emo">${a.e}</span>`, hint: P.shadowHint })) };
@@ -411,7 +433,8 @@ function Vehicles() {
 }
 
 /* ================= counting ================= */
-function newCount(prev) { let n; do { n = randInt(1, 5); } while (prev && n === prev.n); return { id: uid(), n, item: pickNot(COUNT_ITEMS, prev && prev.item) }; }
+const COUNT_RAMP = [[1, 2], [2, 3], [2, 3], [3, 4]];
+function newCount(prev, rnd = 0) { const [a, b] = COUNT_RAMP[Math.min(rnd, 3)]; let n; do { n = randInt(a, b); } while (prev && n === prev.n && a !== b); return { id: uid(), n, item: pickNot(COUNT_ITEMS, prev && prev.item) }; }
 function Counting({ onEnd }) {
   const [r, setR] = useState(() => newCount(null));
   const [tapped, setTapped] = useState([]);
@@ -426,7 +449,7 @@ function Counting({ onEnd }) {
       later(() => { sfx.yay(); setParty((p) => p + 1); say([L.counted(r.n), praise()]); }, 800);
       rounds.current++;
       if (rounds.current >= 4 && onEnd) later(onEnd, 3200);
-      else later(() => { setTapped([]); setR(newCount(r)); }, 3800);
+      else later(() => { setTapped([]); setR(newCount(r, rounds.current)); }, 3800);
     }
   };
   return html`<div class="stage count">
@@ -448,17 +471,17 @@ function Feed({ onEnd }) {
   const [mood, setMood] = useState('open');
   const [fed, setFed] = useState(0);
   const [party, setParty] = useState(0);
-  const mouth = useRef(null), lock = useRef(false), later = useTimers();
+  const mouth = useRef(null), lock = useRef(false), meals = useRef(0), later = useTimers();
   const newRound = (prev) => {
     const w = pickNot(FRUITS, prev);
-    setWant(w); setOpts(shuffle([w, ...sample(FRUITS.filter((f) => f !== w), 2)])); setMood('open'); setFly(null); lock.current = false;
+    setWant(w); setOpts(shuffle([w, ...sample(FRUITS.filter((f) => f !== w), meals.current < 2 ? 1 : 2)])); setMood('open'); setFly(null); lock.current = false;
     say([P.hungry, L.want(w.n)], 350);
   };
   useEffect(() => { newRound(null); }, []);
   const tap = (f, i, e) => {
     if (lock.current) return;
     if (f === want) {
-      lock.current = true;
+      lock.current = true; meals.current++;
       const a = e.currentTarget.getBoundingClientRect(), m = mouth.current.getBoundingClientRect();
       setFly({ i, dx: m.left + m.width / 2 - (a.left + a.width / 2), dy: m.top + m.height * 0.74 - (a.top + a.height / 2) });
       sfx.whoosh();
@@ -639,8 +662,11 @@ function Paint() {
 }
 
 /* ================= NEW: shape sorter (drag) ================= */
-function newSorter(prev) {
-  let set; do { set = sample(SHAPES, 3); } while (prev && set.slice().sort().join() === prev.set.slice().sort().join());
+function newSorter(prev, rnd = 0) {
+  let set;
+  if (rnd === 0) set = shuffle(['circle', 'square']);
+  else if (rnd === 1) set = shuffle(['circle', 'square', 'triangle']);
+  else set = shuffle([pick(['star', 'heart']), ...sample(['circle', 'square', 'triangle'], 2)]);
   const cols = sample(COLORS, 3);
   return { id: uid(), set, tray: shuffle(set).map((s, i) => ({ s, c: cols[i].c })) };
 }
@@ -662,7 +688,7 @@ function Sorter({ onEnd }) {
     if (Object.keys(np).length === r.set.length) {
       later(() => { sfx.yay(); setParty((p) => p + 1); say([praise(), P.sorterDone]); }, 900);
       if (++rounds.current >= 3 && onEnd) later(onEnd, 3800);
-      else later(() => { setPlaced({}); setR(newSorter(r)); }, 4300);
+      else later(() => { setPlaced({}); setR(newSorter(r, rounds.current)); }, 4300);
     }
     return true;
   };
@@ -670,7 +696,7 @@ function Sorter({ onEnd }) {
     <div class="toybox">
       <div class="lid">${r.set.map((s) => html`<div class="hole" ref=${(el) => (holes.current[s] = el)}>
         <${Shape} type=${s} hole/>${placed[s] && html`<div class="in"><${Shape} type=${s} color=${placed[s]}/></div>`}</div>`)}</div>
-      <div class="boxfront"><${Blob} color="#ffd23d" ears="round" cls="bob" mood=${Object.keys(placed).length === 3 ? 'open' : 'happy'}/></div>
+      <div class="boxfront"><${Blob} color="#ffd23d" ears="round" cls="bob" mood=${Object.keys(placed).length === r.set.length ? 'open' : 'happy'}/></div>
     </div>
     <div class="tray" key=${r.id}>
       ${r.tray.map((it, i) => !placed[it.s] && html`<div class="piece" ref=${(el) => (pieces.current[it.s] = el)} style=${'animation:pop-in .45s ' + i * 0.1 + 's backwards'}
@@ -827,9 +853,10 @@ function Puzzle({ onEnd }) {
 }
 
 /* ================= NEW: color sort (drag) ================= */
-function newSort(prev) {
-  let pair; do { pair = sample(COLORS, 2); } while (prev && pair.some((c) => prev.pair.includes(c)) && Math.random() < 0.7);
-  const items = shuffle([0, 0, 0, 1, 1, 1]).map((k, i) => ({ id: uid(), c: pair[k], s: pick(SHAPES), x: 6 + (i % 3) * 31 + rand(0, 10), y: 6 + Math.floor(i / 3) * 44 + rand(0, 10) }));
+function newSort(prev, rnd = 0) {
+  const nc = rnd < 2 ? 2 : 3, per = rnd === 0 ? 2 : rnd === 1 ? 3 : 2;
+  let pair; do { pair = sample(rnd === 0 ? COLOR_BASICS : COLORS, nc); } while (prev && pair.some((c) => prev.pair.includes(c)) && Math.random() < 0.7);
+  const items = shuffle(pair.flatMap((_, k) => Array(per).fill(k))).map((k, i) => ({ id: uid(), c: pair[k], s: pick(SHAPES), x: 6 + (i % 3) * 31 + rand(0, 10), y: 6 + Math.floor(i / 3) * 44 + rand(0, 10) }));
   return { id: uid(), pair, items };
 }
 function Basket({ c, n }) {
@@ -860,7 +887,7 @@ function ColorSort({ onEnd }) {
     if (Object.keys(nb).length === r.items.length) {
       later(() => { sfx.yay(); setParty((p) => p + 1); say([P.sortDone, praise()]); }, 800);
       if (++rounds.current >= 3 && onEnd) later(onEnd, 3600);
-      else later(() => { setInB({}); setR(newSort(r)); }, 4000);
+      else later(() => { setInB({}); setR(newSort(r, rounds.current)); }, 4000);
     }
     return true;
   };
@@ -1222,7 +1249,7 @@ const { SIZES, FEEDERS, EATERS, TIDY } = D;
 const Bowl = () => html`<svg viewBox="0 0 120 84"><path d="M40 14 q-6 -8 0 -14 M60 16 q-6 -8 0 -14 M80 14 q-6 -8 0 -14" stroke="#c9c1dc" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="34" rx="52" ry="10" fill="#fff3d6"/><path d="M8 34 H112 Q108 78 60 80 Q12 78 8 34Z" fill="#3a9dff"/><path d="M8 34 H112 Q111 46 107 54 Q60 64 13 54 Q9 46 8 34Z" fill="#fff" opacity=".18"/><circle cx="34" cy="58" r="4" fill="#fff" opacity=".7"/><circle cx="60" cy="64" r="4" fill="#fff" opacity=".7"/><circle cx="86" cy="58" r="4" fill="#fff" opacity=".7"/></svg>`;
 const Chair = () => html`<svg viewBox="0 0 100 120"><rect x="18" y="4" width="64" height="58" rx="12" fill="#c98b55"/><rect x="28" y="14" width="44" height="38" rx="8" fill="#ff78c4"/><rect x="10" y="60" width="80" height="16" rx="6" fill="#a86c3c"/><rect x="16" y="74" width="10" height="42" rx="4" fill="#8a5a2b"/><rect x="74" y="74" width="10" height="42" rx="4" fill="#8a5a2b"/></svg>`;
 function makeBears(lv, prev) {
-  const sizes = lv === 0 ? [SIZES[0], SIZES[2]] : SIZES, kinds = lv === 2 ? ['bowl', 'chair'] : ['bowl'];
+  const sizes = lv === 0 ? [SIZES[0], SIZES[2]] : SIZES, kinds = lv === 1 ? ['bowl'] : ['bowl', 'chair'];
   const items = shuffle(sizes.flatMap((z) => kinds.map((k) => ({ id: uid(), size: z, kind: k, label: z.n + ' ' + k }))));
   return {
     id: uid(), lv, items, firstHint: !prev, intro: lv === 2 ? P.bearsIntro2 : P.bearsIntro,
@@ -1241,7 +1268,11 @@ function BearsScene({ round, placed, done, tref }) {
 
 /* --- Color Train (color) --- */
 function makeTrain(lv, prev) {
-  const n = lv === 0 ? 2 : 3, per = lv === 2 ? 2 : 1, cols = sample(COLORS, n);
+  const byN = (n) => COLORS.find((c) => c.n === n), per = 2;
+  let cols;
+  if (lv === 0) cols = sample(COLOR_BASICS, 2);
+  else if (lv === 1) cols = sample(COLOR_BASICS, 3);
+  else { const pair = pick([['red', 'pink'], ['blue', 'purple'], ['orange', 'yellow']]).map(byN); cols = shuffle([...pair, pick(COLORS.filter((c) => !pair.includes(c) && c.n !== 'orange'))]); }
   const items = shuffle(cols.flatMap((c) => Array.from({ length: per }, () => ({ id: uid(), c, ears: pick(EARS), label: c.n }))));
   return {
     id: uid(), lv, items, firstHint: !prev, intro: P.trainIntro, finaleMs: 5600,
@@ -1294,7 +1325,7 @@ function ShapeFill({ sl, ghost }) { // stretched shape for the house parts
 
 /* --- Feed My Friend (how many) --- */
 function makeFeedN(lv, prev) {
-  const range = [[1, 2], [2, 3], [3, 5]][lv];
+  const range = [[1, 2], [2, 3], [3, 4]][lv];
   let n; do { n = randInt(range[0], range[1]); } while (prev && n === prev.n);
   const f = pickNot(FEEDERS, prev && prev.f);
   return {
@@ -1320,7 +1351,8 @@ function FeedNScene({ round, placed, done, tref }) {
 
 /* --- Who Eats What (matching) --- */
 function makeEats(lv, prev) {
-  const pairs = sample(EATERS, [2, 3, 4][lv]);
+  const familiar = EATERS.slice(0, 5), newer = EATERS.slice(5);
+  const pairs = lv < 2 ? sample(familiar, lv + 2) : shuffle([...sample(familiar, 3), pick(newer)]);
   return {
     id: uid(), lv, firstHint: !prev, intro: P.eatIntro, pairs,
     items: shuffle(pairs.map((p) => ({ id: uid(), p, label: p.fn }))),
@@ -1375,7 +1407,7 @@ function EndCard({ game, onReplay, onHome, onOpen }) {
 }
 
 /* ================= grown-ups gear (hold to open): sound, voice, full screen ================= */
-function ParentGear({ isMuted, toggleMute, voice, toggleVoice }) {
+function ParentGear({ isMuted, toggleMute }) {
   const [open, setOpen] = useState(false), [holding, setHolding] = useState(false);
   const t = useRef(null);
   const down = (e) => { e.preventDefault(); setHolding(true); clearTimeout(t.current); t.current = setTimeout(() => { setHolding(false); setOpen(true); sfx.tap(); }, 900); };
@@ -1390,10 +1422,9 @@ function ParentGear({ isMuted, toggleMute, voice, toggleVoice }) {
     ${open && html`<div class="panelwrap" onClick=${(e) => { if (e.target === e.currentTarget) setOpen(false); }}><div class="panel" role="dialog" aria-label="Grown-up settings">
       <h2>For grown-ups</h2>
       <button class="prow" onClick=${toggleMute}><span>Sound</span><b class=${isMuted ? '' : 'on'}>${isMuted ? 'Off' : 'On'}</b></button>
-      <button class="prow" onClick=${toggleVoice}><span>Talking voice</span><b class=${voice ? 'on' : ''}>${voice ? 'On' : 'Off'}</b></button>
       ${CAN_FULL && html`<button class="prow" onClick=${full}><span>Full screen</span><b>Toggle</b></button>`}
       <p>Turn the iPad's silent switch off for sound. Settings → Accessibility → Guided Access keeps your toddler inside the app.</p>
-      <p class="credits">Voice: Kokoro TTS (Apache-2.0). Farm animal sounds: GCompris, © Bruno Coudoin (GPL-3.0).</p>
+      <p class="credits">Farm animal sounds: GCompris, © Bruno Coudoin (GPL-3.0).</p>
       <button class="prow done" onClick=${() => setOpen(false)}><span>Done</span></button>
     </div></div>`}
   </div>`;
@@ -1476,24 +1507,18 @@ function App() {
   const [ended, setEnded] = useState(false);
   const [run, setRun] = useState(0);
   const [isMuted, setMuted] = useState(muted);
-  const [voice, setVoice] = useState(voiceOn);
   const homeScroll = useRef(0);
   const g = GAMES.find((x) => x.id === scr);
   useEffect(() => { if (g && g.intro) say([g.name + '!', g.intro], 150); }, [scr, run]);
-  const open = (game) => { unlock(); sfx.tap(); hush(); setEnded(false); setRun((r) => r + 1); setScr(game.id); };
+  const open = (game) => { unlock(); sfx.wiggle(); hush(); setEnded(false); setRun((r) => r + 1); setScr(game.id); };
   const home = () => { hush(); sfx.boing(); setEnded(false); setScr(null); };
   const replay = () => { hush(); sfx.tap(); setEnded(false); setRun((r) => r + 1); };
   const toggleMute = () => {
     muted = !muted; setMuted(muted);
     try { localStorage.setItem('ww-muted', muted ? '1' : '0'); } catch (e) {}
-    if (!muted) { unlock(); sfx.yay(); say(P.hello); } else hush();
+    if (!muted) { unlock(); sfx.yay(); } else hush();
   };
-  const toggleVoice = () => {
-    voiceOn = !voiceOn; setVoice(voiceOn);
-    try { localStorage.setItem('ww-voice', voiceOn ? '1' : '0'); } catch (e) {}
-    if (voiceOn) say(P.hello); else hush();
-  };
-  const gear = html`<${ParentGear} isMuted=${isMuted} toggleMute=${toggleMute} voice=${voice} toggleVoice=${toggleVoice}/>`;
+  const gear = html`<${ParentGear} isMuted=${isMuted} toggleMute=${toggleMute}/>`;
   if (!g) return html`<${Home} open=${open} scrollRef=${homeScroll} gear=${gear}/>`;
   const C = g.comp;
   return html`<div class="screen game" style=${'--bg:' + g.bg}>

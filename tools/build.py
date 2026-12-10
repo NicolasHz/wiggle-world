@@ -7,8 +7,9 @@ os.makedirs(OUT, exist_ok=True)
 def lib(p): return re.sub(r'//# sourceMappingURL=.*', '', open(f'{ROOT}/node_modules/{p}').read())
 def key(t): return hashlib.md5(t.encode()).hexdigest()[:12]
 lines = json.loads(subprocess.check_output(['node', '-e', "process.stdout.write(JSON.stringify(require('./src/data.js').allLines()))"], cwd=ROOT))
+EMBED_VOICE = os.environ.get('WW_VOICE') == '1'  # talking is off: games explain themselves with pictures and wiggles
 voice, miss = {}, []
-for t in lines:
+for t in (lines if EMBED_VOICE else []):
     p = f'{ROOT}/assets/voice/{key(t)}.mp3'
     if os.path.exists(p): voice[t] = base64.b64encode(open(p, 'rb').read()).decode()
     else: miss.append(t)
