@@ -138,6 +138,7 @@ var DATA = (function () {
     { id: 'feedn', name: 'Feed My Friend' },
     { id: 'eats', name: 'Who Eats What' },
     { id: 'tidy', name: 'Tidy Up' },
+    { id: 'shapehunt', name: 'Shape Hunt' },
   ];
 
   function allLines() {

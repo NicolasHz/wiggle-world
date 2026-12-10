@@ -13,6 +13,7 @@ for t in (lines if EMBED_VOICE else []):
     p = f'{ROOT}/assets/voice/{key(t)}.mp3'
     if os.path.exists(p): voice[t] = base64.b64encode(open(p, 'rb').read()).decode()
     else: miss.append(t)
+sfx = {n[:-4]: base64.b64encode(open(f'{ROOT}/assets/sfx/{n}', 'rb').read()).decode() for n in sorted(os.listdir(f'{ROOT}/assets/sfx')) if n.endswith('.mp3')}
 recs = {n[:-4]: base64.b64encode(open(f'{ROOT}/assets/animals/{n}', 'rb').read()).decode() for n in sorted(os.listdir(f'{ROOT}/assets/animals')) if n.endswith('.mp3')}
 css, js, data = (open(f'{SRC}/{f}').read() for f in ('style.css', 'app.js', 'data.js'))
 ver = hashlib.md5((css + js + data + str(sorted(voice))).encode()).hexdigest()[:8]
@@ -27,7 +28,7 @@ page = f'''<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>{css}</style></head><body><div id="app"></div>
-<script>window.VOICE={json.dumps(voice, separators=(',', ':'))};window.RECS={json.dumps(recs, separators=(',', ':'))};</script>
+<script>window.VOICE={json.dumps(voice, separators=(',', ':'))};window.RECS={json.dumps(recs, separators=(',', ':'))};window.SFX={json.dumps(sfx, separators=(',', ':'))};</script>
 <script>{lib('preact/dist/preact.min.umd.js')}</script>
 <script>{lib('preact/hooks/dist/hooks.umd.js')}</script>
 <script>{lib('htm/dist/htm.umd.js')}</script>
@@ -50,5 +51,5 @@ self.addEventListener('fetch',e=>{{
 }});
 ''')
 open(f'{OUT}/.nojekyll', 'w').write('')
-print(f'built docs/ v{ver}: {len(page)/1e6:.2f} MB, {len(voice)} voice clips, {len(recs)} animal sounds, {len(miss)} missing')
+print(f'built docs/ v{ver}: {len(page)/1e6:.2f} MB, {len(voice)} voice clips, {len(recs)} animal sounds, {len(sfx)} sound effects, {len(miss)} missing')
 if miss: print('missing (run tools/gen_voice.py):', miss[:8])

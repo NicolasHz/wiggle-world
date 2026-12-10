@@ -1,12 +1,12 @@
 # Wiggle World 🐻
 
-31 tiny, wordless, educational games for toddlers aged **2 to 2½**: big touch targets, friendly characters, happy sounds and wiggles instead of talking, and no way to "fail". A toddler can find games, go back home and pick the next one alone. It runs as an installable web app (PWA) that works offline on iPad, iPhone and Android.
+32 tiny, wordless, educational games for toddlers aged **2 to 2½**: big touch targets, friendly characters, happy sounds and wiggles instead of talking, and no way to "fail". A toddler can find games, go back home and pick the next one alone. It runs as an installable web app (PWA) that works offline on iPad, iPhone and Android.
 
 **Play:** https://nicolashz.github.io/wiggle-world/
 
 ## Games
 
-**Help a friend (3 levels each):** Bear Family (sizes) · Color Train (colors) · Build a House (shapes) · Feed My Friend (counting) · Who Eats What (matching) · Tidy Up (sorting)
+**Help a friend (3 levels each):** Shape Hunt (everyday things into shape outlines) · Bear Family (sizes) · Color Train (colors) · Build a House (shapes) · Feed My Friend (counting) · Who Eats What (matching) · Tidy Up (sorting)
 
 **Drag & sort:** Shape Sorter · Color Sort · Puzzles · Dress Up · Bath Time
 
@@ -14,7 +14,7 @@
 
 **Tap & play:** Balloon Pop · Fruit Bubbles · Animal Sounds (real recordings) · Things That Go · Music Bars · Peekaboo · My Face · Finger Paint · Grow a Flower · Stop and Go · Birthday Cake · Day and Night
 
-**Made for toddlers:** a one-tap home button, picture tiles, a "what's next" screen after each game, a helping hand that shows how to drag when your toddler is stuck, and grown-up settings behind a gear you press and hold.
+**Made for toddlers:** a swipeable map of islands (one per game, no reading), illustrated scenes, real recorded sounds, a one-tap home button, a "what's next" screen after each game, a helping hand that shows how to drag when your toddler is stuck, and grown-up settings behind a gear you press and hold.
 
 ## Put it on an iPad
 
@@ -50,5 +50,6 @@ In the repo, go to **Settings → Pages → Build and deployment → Deploy from
 ## Credits
 
 - Farm animal recordings (cow, pig, dog, cat, duck, sheep, chicken, horse, owl): [GCompris](https://gcompris.net) © Bruno Coudoin, **GPL-3.0**.
+- Sound effects: GCompris and TuxPaint recordings (GPL) plus instrument sounds made for Wiggle World; details in `assets/sfx/README.md`.
 - UI: [Preact](https://preactjs.com) (MIT) and [htm](https://github.com/developit/htm) (Apache-2.0).
 - Font: [Fredoka](https://fonts.google.com/specimen/Fredoka) (OFL).
