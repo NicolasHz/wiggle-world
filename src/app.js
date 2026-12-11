@@ -247,7 +247,7 @@ const vehicleSnd = {
 
 const MOVES = {
   jump: [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-16%) scale(1.08,.94)' }, { transform: 'translateY(0) scale(.94,1.06)' }, { transform: 'translateY(0) scale(1)' }],
-  press: [{ transform: 'scale(1)' }, { transform: 'scale(.93,1.04) translateY(3%)', filter: 'brightness(1.3)' }, { transform: 'scale(1)' }],
+  press: [{ transform: 'scale(1)' }, { transform: 'scale(.93,1.04) translateY(3%)' }, { transform: 'scale(1)' }],
   shake: [{ transform: 'translateX(0)' }, { transform: 'translateX(-9%) rotate(-4deg)' }, { transform: 'translateX(8%) rotate(4deg)' }, { transform: 'translateX(-5%)' }, { transform: 'translateX(0)' }],
   wiggle: [{ transform: 'rotate(0)' }, { transform: 'rotate(-12deg) scale(1.1)' }, { transform: 'rotate(10deg) scale(1.1)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(0)' }],
   squish: [{ transform: 'scale(1)' }, { transform: 'scale(1.25,.8)' }, { transform: 'scale(.9,1.12)' }, { transform: 'scale(1)' }],
@@ -1328,7 +1328,8 @@ function useLadder(stageRef, run) {
      isDone?(placed) -> bool                          default: every item placed
      trayMax?, trayCls?                               items on screen at once (default 3); extra class on the tray
      onPlace?(item, target, placed)                   reaction when an item lands (host hops, a note plays...)
-     onWrong?(item, target, tries) -> answer?         reaction to a wrong drop (the animal sniffs and turns away).
+     onWrong?(item, target, tries, el) -> answer?     reaction to a wrong drop (the animal sniffs and turns away). el is the dragged element.
+                                                      Return { holdMs } (alone or with rest) to start the ladder's wiggle and hand later.
                                                       Return nothing to spring back, or a dragStart answer such as
                                                       { rest: {x, y} } (slide to the board edge) or 'stay'.
      tapTo?: key | (item) -> key                      a tap gives the item to that target (give-by-tap games)
@@ -1410,7 +1411,7 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     const g = G(); if (g.done) return false;
     const ok = valid(it, g.placed), hits = g.r.targets.filter((t) => hitTarget(tRefs.current[t.key], pt));
     let t = hits.find((x) => ok.includes(x));
-    if (!t && ok[0]) { const c = center(tRefs.current[ok[0].key]); if (dist(pt, c) < Math.max(c.w, c.h) * 0.85) t = ok[0]; } // magnet
+    if (!t && !hits.length && ok[0]) { const c = center(tRefs.current[ok[0].key]); if (dist(pt, c) < Math.max(c.w, c.h) * 0.85) t = ok[0]; } // magnet: open scene only, a drop on another target is a wrong try
     if (t) { // right: glide in, squash, refill the tray
       g.taps = 0; g.placed = { ...g.placed, [it.id]: t.key }; sfx.plunk(); setHand(null);
       const fin = g.r.isDone ? g.r.isDone(g.placed) : g.r.items.every((i) => g.placed[i.id]);
@@ -1433,10 +1434,12 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     if (hits.length) { // wrong target: the ladder (educator.md 4)
       run.wrong(); const n = (g.wrongs[it.id] || 0) + 1; g.wrongs[it.id] = n; trace('wrong' + n);
       sfx.oops(); say(g.r.wrong ? g.r.wrong(it, hits[0]) : P.tryAgain);
-      const right = targetEl(it); later(() => boop(right, 'wiggle', 480), 150);   // 1: back it goes, the right one wiggles
-      if (n === 2) later(() => showHand(it, 1), 650);                            // 2: the hand shows the move once
-      if (n >= 3) g.r.targets.forEach((x) => { const el = tRefs.current[x.key]; if (el && !x.accepts(it)) el.setAttribute('data-faded', ''); }); // 3: wrong ones fade
-      const own = g.r.onWrong ? g.r.onWrong(it, hits[0], n) : undefined;
+      let own = g.r.onWrong ? g.r.onWrong(it, hits[0], n, iRefs.current[it.id]) : undefined;
+      let hold = 0; // onWrong may return { holdMs } so its own reaction (a try-on) finishes before the ladder starts
+      if (own && typeof own === 'object' && 'holdMs' in own) { const { holdMs, ...rest } = own; hold = +holdMs || 0; own = Object.keys(rest).length ? rest : undefined; }
+      const right = targetEl(it); later(() => boop(right, 'wiggle', 480), 150 + hold);   // 1: back it goes, the right one wiggles
+      if (n === 2) later(() => showHand(it, 1), 650 + hold);                            // 2: the hand shows the move once
+      if (n >= 3) later(() => g.r.targets.forEach((x) => { const el = tRefs.current[x.key]; if (el && !x.accepts(it)) el.setAttribute('data-faded', ''); }), hold); // 3: wrong ones fade
       return own === undefined ? false : own;
     }
     return 'stay'; // dropped on the scene: it stays where it was put
@@ -1865,7 +1868,7 @@ function registerGame(def) {
   const g = { name: def.id, bg: '#bfe9ff', land: 'grass', tier: 0, ...def, order: orderOf(def.order) };
   const i = REGISTRY.findIndex((x) => x.id === g.id);
   if (i >= 0) REGISTRY.splice(i, 1, g); else REGISTRY.push(g);
-  const gone = new Set(REGISTRY.flatMap((x) => x.replaces || []));
+  const gone = new Set(REGISTRY.filter((x) => !x.hidden).flatMap((x) => x.replaces || [])); // a hidden game replaces nothing yet
   GAMES = REGISTRY.filter((x) => !x.hidden && !gone.has(x.id)).sort((a, b) => a.tier - b.tier || a.order - b.order);
   MAP_ORDER = GAMES.map((x) => x.id);
   return g;

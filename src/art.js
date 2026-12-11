@@ -1805,22 +1805,30 @@ var ART = (function () {
     <g class="near"><rect y="680" width="1600" height="320" fill="#ecc79a"/><g stroke="#e3b982" stroke-width="6">${[740, 820, 910].map((y) => html`<line x1="0" y1=${y} x2="1600" y2=${y}/>`)}</g>
       <rect y="672" width="1600" height="16" fill="#e3b982"/></g>`;
 
+  // Day palettes for the bedroom's rooms, so indoor games don't all share one room: wall, stripes, curtains, rug (, rug opacity).
+  const ROOMS = {
+    peach: ['#fff0e2', '#fde4cf', '#ffc9d6', '#ffd3e2'],
+    mint: ['#ebf7f0', '#d9f0e3', '#bfe6cf', '#c6ebd6'],
+    sky: ['#eaf3fc', '#d8e8f8', '#bcd7f2', '#c9def7', 0.95],
+    lemon: ['#fff8de', '#fcefc4', '#ffd98c', '#ffe3a3'],
+    lilac: ['#f4ebfa', '#e9ddf5', '#dcc6ef', '#e9cdef'],
+  };
   SCN.bedroom = (o = {}) => {
-    const night = !!o.night, wall = night ? '#ece2f4' : '#fff0e2';
+    const night = !!o.night, R = ROOMS[o.room] || ROOMS.peach, wall = night ? '#ece2f4' : R[0];
     return html`
     <g class="far"><rect width="1600" height="1000" fill=${wall}/>
-      <g fill=${night ? '#e2d6ee' : '#fde4cf'}>${Array.from({ length: 17 }, (_, i) => html`<rect x=${i * 100 + 30} y="0" width="40" height="640" rx="20"/>`)}</g>
+      <g fill=${night ? '#e2d6ee' : R[1]}>${Array.from({ length: 17 }, (_, i) => html`<rect x=${i * 100 + 30} y="0" width="40" height="640" rx="20"/>`)}</g>
       <g transform="translate(900 110)"><rect width="330" height="300" rx="24" fill="#fffaf4"/><rect x="22" y="22" width="286" height="256" rx="14" fill=${night ? '#55609e' : '#cdeeff'}/>
         ${night ? html`<path d="M220 70A40 40 0 1 0 250 130A34 34 0 1 1 220 70Z" fill="#fff3c2"/><g fill="#fff3c2">${[[70, 80], [120, 150], [80, 210], [250, 210], [170, 60]].map(([x, y]) => html`<circle cx=${x} cy=${y} r="5"/>`)}</g>` : cloudS(150, 160, 0.5, 0.95)}
         <rect x="156" y="22" width="18" height="256" fill="#fffaf4"/><rect x="22" y="140" width="286" height="16" fill="#fffaf4"/></g>
-      <path d="M860 90H920V450Q880 470 860 450Z" fill="#ffc9d6"/><path d="M1270 90H1210V450Q1250 470 1270 450Z" fill="#ffc9d6"/><rect x="840" y="78" width="450" height="20" rx="10" fill="#e8c8a8"/></g>
+      <path d="M860 90H920V450Q880 470 860 450Z" fill=${night ? '#ffc9d6' : R[2]}/><path d="M1270 90H1210V450Q1250 470 1270 450Z" fill=${night ? '#ffc9d6' : R[2]}/><rect x="840" y="78" width="450" height="20" rx="10" fill="#e8c8a8"/></g>
     <g class="mid">
       <g transform="translate(1300 470)"><rect width="230" height="170" rx="14" fill="#f2d4b4"/><rect x="20" y="20" width="190" height="56" rx="10" fill="#f7e0c6"/><rect x="20" y="92" width="190" height="56" rx="10" fill="#f7e0c6"/><rect x="95" y="44" width="40" height="10" rx="5" fill="#e2bd98"/><rect x="95" y="116" width="40" height="10" rx="5" fill="#e2bd98"/></g>
       <g transform="translate(90 400)"><rect width="300" height="250" rx="16" fill="#f2d4b4"/>${[30, 110, 190].map((y) => html`<rect x="24" y=${y} width="252" height="62" rx="10" fill="#f7e0c6"/><rect x="130" y=${y + 26} width="40" height="10" rx="5" fill="#e2bd98"/>`)}</g>
       <g transform="translate(192 254)"><rect x="40" y="0" width="16" height="130" fill="#e8c8a8"/><path d="M-10 0L48 -70L106 0Z" fill=${night ? '#ffe8a3' : '#ffd8b8'}/>${night && html`<circle cx="48" cy="-20" r="110" fill="#fff3c2" opacity=".35"/>`}<rect x="-6" y="126" width="108" height="20" rx="8" fill="#e8c8a8"/></g>
       <rect x="0" y="640" width="1600" height="22" fill="#f2d4b4"/></g>
     <g class="near"><rect y="660" width="1600" height="340" fill="#ecc79a"/><g stroke="#e3b982" stroke-width="6">${[720, 800, 890].map((y) => html`<line x1="0" y1=${y} x2="1600" y2=${y}/>`)}</g>
-      <ellipse cx="800" cy="860" rx="560" ry="88" fill=${night ? '#e3c6e0' : '#ffd3e2'} opacity=".75"/></g>`;
+      <ellipse cx="800" cy="860" rx="560" ry="88" fill=${night ? '#e3c6e0' : R[3]} opacity=${night ? 0.75 : R[4] || 0.75}/></g>`;
   };
 
   SCN.bathroom = () => html`
@@ -1883,6 +1891,11 @@ var ART = (function () {
   SCN.pond = () => html`${SCN.meadow()}<g class="near"><ellipse cx="800" cy="850" rx="560" ry="120" fill="#cbeaf5"/><ellipse cx="800" cy="840" rx="500" ry="96" fill="#bfe4f2"/><g stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".7"><path d="M520 820q30 -12 60 0t60 0"/><path d="M900 880q30 -12 60 0t60 0"/></g>
     <g fill="#b6df9c">${[[260, 790], [1330, 800], [300, 880], [1290, 890]].map(([x, y]) => html`<path d=${`M${x} ${y}q-6 -60 6 -90q4 40 4 90Z M${x + 16} ${y}q4 -50 18 -70q-6 40 -8 70Z`}/>`)}</g></g>`;
   SCN.playroom = (o = {}) => SCN.bedroom({ night: o.night != null ? o.night : true });
+  // the same room in other colours (lead, Dec 11): nursery mint, hall sky blue, studio lemon, kidsroom lilac
+  SCN.nursery = (o = {}) => SCN.bedroom({ ...o, room: 'mint' });
+  SCN.hall = (o = {}) => SCN.bedroom({ ...o, room: 'sky' });
+  SCN.studio = (o = {}) => SCN.bedroom({ ...o, room: 'lemon' });
+  SCN.kidsroom = (o = {}) => SCN.bedroom({ ...o, room: 'lilac' });
 
   const SCENE_LIST = Object.keys(SCN);
   function scene(kind, o = {}) { return svgScene(kind, (SCN[kind] || SCN.meadow)(o)); }

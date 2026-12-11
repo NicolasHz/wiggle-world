@@ -1,0 +1,30 @@
+/* src/games/musicbars.css: Music Bars. Bars are drawn in the art set's style: ink outline, flat fill, one shade plane,
+   one white highlight, two nails resting on wooden rails. Landscape: bars side by side (low note on the left), Bunny at
+   the left. Portrait: bars stacked (low note at the bottom, so high notes are up), Bunny above. No filters anywhere. */
+.mb{display:flex;align-items:flex-end;justify-content:center;gap:3vmin;padding:0 4vmin 48px 3vmin}
+.mb-bunny{flex:none;height:min(46vmin,60vh);aspect-ratio:200/304;position:relative;z-index:2;touch-action:none;transform-origin:50% 100%}
+.mb-bunny .critter{width:100%;height:100%;display:block;overflow:visible}
+.mb-xylo{position:relative;flex:1;max-width:min(980px,76vw);height:calc(100% - max(116px,21vmin));display:flex;align-items:center;gap:clamp(6px,1.5vmin,16px);touch-action:none}
+.mb-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+.mb-frame.port{display:none}
+.mb-bar{position:relative;z-index:1;flex:1;height:calc(100% - var(--i) * 6%);background:var(--c);border:4px solid var(--ink);border-radius:clamp(12px,2.4vmin,22px);
+  box-shadow:inset 0 calc(-1 * clamp(8px,1.6vmin,14px)) 0 var(--d),0 6px 0 rgba(43,33,64,.16);transition:box-shadow .2s;touch-action:none}
+.mb-bar::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#fff;opacity:0;transition:opacity .25s;pointer-events:none}
+.mb-bar.on::after,.mb-bar.lit::after{opacity:.32;transition:none}
+.mb-bar.lit{box-shadow:0 0 0 5px #fff,0 0 0 10px rgba(255,210,61,.95),inset 0 calc(-1 * clamp(8px,1.6vmin,14px)) 0 var(--d)}
+.mb-hl{position:absolute;left:14%;top:9%;width:15%;height:28%;border-radius:99px;background:#fff;opacity:.38;pointer-events:none}
+.mb-nail{position:absolute;left:50%;top:18%;width:clamp(10px,2.2vmin,18px);aspect-ratio:1;border-radius:50%;background:#fff3dc;border:3px solid var(--ink);transform:translate(-50%,-50%);pointer-events:none}
+.mb-nail.b{top:82%}
+.mb-star{position:absolute;z-index:3;top:max(24px,3vmin);right:max(24px,4vmin);width:clamp(88px,15vmin,132px);aspect-ratio:1;border-radius:50%;background:#fff;border:4px solid var(--ink);
+  box-shadow:0 6px 0 rgba(43,33,64,.18);padding:clamp(12px,2.2vmin,20px);display:flex;align-items:center;justify-content:center;touch-action:none}
+.mb-star svg{width:100%;height:100%;display:block;pointer-events:none}
+.mb-star.on{background:#fff6c9;animation:pulse 1s ease-in-out infinite}
+@media (orientation:portrait){
+  .mb{flex-direction:column;align-items:center;justify-content:flex-end;gap:2.5vh;padding:max(116px,11vh) 5vw 48px}
+  .mb-bunny{height:min(30vh,44vmin)}
+  .mb-xylo{flex:1;width:100%;max-width:700px;height:auto;max-height:820px;flex-direction:column-reverse;justify-content:center;gap:clamp(6px,1.2vh,14px)}
+  .mb-frame.land{display:none}.mb-frame.port{display:block}
+  .mb-bar{flex:1;height:auto;width:calc(100% - var(--i) * 6%)}
+  .mb-hl{left:8%;top:14%;width:28%;height:20%}
+  .mb-nail{left:18%;top:50%}.mb-nail.b{left:82%;top:50%}
+}

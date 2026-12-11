@@ -1,0 +1,40 @@
+/* src/games/fingerpaint.css: Finger Paint. A big easel (art set) whose page is the canvas; in landscape the pots stand
+   in a column at the right and the bin at the bottom left; in portrait the pots stand in a row at the bottom and the
+   bin at the top right. The page is kept clear of the back-button corner and 72 px above the bottom edge. No filters. */
+.fp{--pot:clamp(64px,15vmin,124px)}
+.fp-easel{position:absolute;left:50%;width:var(--eb);height:var(--eb);transform:translateX(-50%);pointer-events:none}
+.fp-easel-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fp-page{position:absolute;left:17%;top:13%;width:66%;height:50%;pointer-events:auto;overflow:hidden;border-radius:4px}
+.fp-page canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.fp-a,.fp-b{position:absolute;width:2px;height:2px;pointer-events:none}
+.fp-a{left:22%;top:64%}.fp-b{left:74%;top:34%}
+.fp-pots{position:absolute;display:flex;gap:clamp(8px,2vmin,18px);z-index:2}
+.fp-pot,.fp-bin{position:relative;width:var(--pot);height:var(--pot);flex:none;border:none;background:none;padding:clamp(4px,1vmin,10px);border-radius:28%;touch-action:none;transition:transform .15s,background .15s,box-shadow .15s}
+.fp-pot svg,.fp-bin svg{width:100%;height:100%;display:block;pointer-events:none}
+.fp-pot.on{background:rgba(255,255,255,.8);box-shadow:0 0 0 4px var(--ink),0 6px 0 4px rgba(43,33,64,.16);transform:translateY(-8%) scale(1.08)}
+.fp-bin{position:absolute;z-index:2}
+.fp-bin.armed{background:rgba(255,255,255,.6)}
+@media (orientation:landscape){
+  .fp{--eb:min(calc((100vh - 96px) / .63),calc((100vw - 2 * var(--pot) - 110px) / .74))}
+  .fp-easel{top:calc(100% - 72px - .63 * var(--eb))}
+  .fp-pots{right:max(24px,3vmin);top:50%;transform:translateY(-50%);flex-direction:column}
+  .fp-bin{left:max(24px,3vmin);bottom:max(56px,6vmin)}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .fp{--pot:clamp(64px,19vmin,96px)}
+  .fp-pots{display:grid;grid-template-columns:repeat(2,var(--pot));top:calc(50% - 20px)}
+}
+@media (orientation:portrait){
+  .fp{--eb:calc((100vw - 24px) / .74)}
+  .fp-easel{top:calc((130px + 100% - 72px - var(--pot)) / 2 - .38 * var(--eb))}
+  .fp-pots{left:50%;bottom:48px;transform:translateX(-50%);flex-direction:row}
+  .fp-bin{right:max(16px,3vmin);top:max(16px,3vmin)}
+}
+/* the easel is drawn far bigger than the art's usual size: keep its outline at the art set's on-screen weight
+   (outlines are the art's 3.5-unit strokes; the legs are drawn as wide strokes 12/5 and 11/4 units) */
+.fp-easel-art path{vector-effect:non-scaling-stroke}
+.fp-easel-art path[stroke-width="3.5"]{stroke-width:6px}
+.fp-easel-art path[stroke-width="12"]{stroke-width:calc(var(--eb) * .05 + 12px)}
+.fp-easel-art path[stroke-width="5"]{stroke-width:calc(var(--eb) * .05)}
+.fp-easel-art path[stroke-width="11"]{stroke-width:calc(var(--eb) * .04 + 12px)}
+.fp-easel-art path[stroke-width="4"]{stroke-width:calc(var(--eb) * .04)}
