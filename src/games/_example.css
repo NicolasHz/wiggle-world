@@ -1,0 +1,6 @@
+/* src/games/_example.css: per-game styles are appended to the page. Prefix every class with your game. */
+.ex-holes{display:flex;gap:max(32px,5vmin);align-items:center;justify-content:center}
+.ex-hole{position:relative;width:var(--slot);height:var(--slot);padding:7%;border-radius:22%;background:#f5c21c;border:4px solid var(--ink);box-shadow:inset 0 8px 12px rgba(0,0,0,.18)}
+.ex-hole>svg{width:100%;height:100%;display:block}
+.ex-in{position:absolute;inset:10%;animation:pop-in .4s}
+.ex-in svg{width:100%;height:100%}

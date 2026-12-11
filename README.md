@@ -1,20 +1,20 @@
 # Wiggle World 🐻
 
-32 tiny, wordless, educational games for toddlers aged **2 to 2½**: big touch targets, friendly characters, happy sounds and wiggles instead of talking, and no way to "fail". A toddler can find games, go back home and pick the next one alone. It runs as an installable web app (PWA) that works offline on iPad, iPhone and Android.
+Tiny, wordless, educational games for toddlers aged **2 to 2½**: big touch targets, friendly characters, happy sounds and wiggles instead of talking, and no way to "fail". A toddler can find games, go back home and pick the next one alone. It runs as an installable web app (PWA) that works offline on iPad, iPhone and Android.
 
 **Play:** https://nicolashz.github.io/wiggle-world/
 
 ## Games
 
-**Help a friend (3 levels each):** Shape Hunt (everyday things into shape outlines) · Bear Family (sizes) · Color Train (colors) · Build a House (shapes) · Feed My Friend (counting) · Who Eats What (matching) · Tidy Up (sorting)
+**Help a friend (each game remembers your child's level):** Shape Hunt (everyday things into shape outlines) · Bear Family (sizes) · Color Train (colors) · Build a House (shapes) · Feed My Friend (counting) · Who Eats What (matching) · Tidy Up (sorting)
 
 **Drag & sort:** Shape Sorter · Color Sort · Puzzles · Dress Up · Bath Time
 
-**Pick the right one:** Shapes · Colors · Find the Animal · Big and Small · Feelings · Shadow Match · Hungry Monster · Let's Count
+**Pick the right one:** Find the Animal · Shadow Match · Hungry Monster · Let's Count
 
-**Tap & play:** Balloon Pop · Fruit Bubbles · Animal Sounds (real recordings) · Things That Go · Music Bars · Peekaboo · My Face · Finger Paint · Grow a Flower · Stop and Go · Birthday Cake · Day and Night
+**Tap & play:** Balloon Pop · Fruit Bubbles · Animal Sounds (real recordings) · Things That Go · Music Bars · Peekaboo · My Face · Finger Paint · Grow a Flower · Birthday Cake · Day and Night
 
-**Made for toddlers:** a swipeable map of islands (one per game, no reading), illustrated scenes, real recorded sounds, a one-tap home button, a "what's next" screen after each game, a helping hand that shows how to drag when your toddler is stuck, and grown-up settings behind a gear you press and hold.
+**Made for toddlers:** a swipeable map of islands (one per game, no reading), illustrated scenes, real recorded sounds, one back button, a short celebration and an automatic return to the map with the next island highlighted, levels that move up as your child masters a game, a helping hand that shows the move when your toddler is stuck, and grown-up settings behind a gear you press and hold for 3 seconds.
 
 ## Put it on an iPad
 
@@ -33,9 +33,13 @@ python3 tools/build.py      # → docs/index.html (single self-contained file) +
 npm run serve               # http://localhost:8080
 ```
 
-- `src/data.js`: all content (colors, animals, shapes…) and **every spoken line**.
-- `src/app.js`: the games (Preact + htm, no bundler).
+- `src/app.js`: the engine (drag, hints, saved levels, layout template), the app shell and the built-in games (Preact + htm, no bundler). Exposes everything a game needs as `window.WW`.
+- `src/games/*.js` (+ optional `.css`): one file per game, registered with `WW.registerGame(...)`; inlined after `app.js`, sorted by name. `src/games/_example.js` is the template.
+- `src/boot.js`: renders the app after every game file has registered.
+- `src/art.js`: the art set (`window.ART`); names and options are listed in the art manifest that ships with it.
+- `src/data.js`: content (colors, animals, shapes…) and the spoken lines (unused while voice is off).
 - `src/style.css`: styles.
+- Open `docs/index.html#play=<id>` to jump straight into one game while developing.
 - `assets/voice/`: pre-rendered voice clips, one MP3 per line (file name = md5 of the text).
 - `assets/animals/`: real animal recordings.
 
