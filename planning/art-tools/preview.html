@@ -1,0 +1,130 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Wiggle World art preview</title>
+<style>
+  body { margin: 0; font: 12px/1.2 system-ui, sans-serif; background: #f3eee8; color: #2b2140; }
+  h2 { margin: 0; padding: 14px 16px 6px; font-size: 18px; }
+  section { padding: 0 8px 12px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 8px; }
+  .cell { display: flex; flex-direction: column; align-items: center; background: #fff0e2; border-radius: 8px; padding: 4px; }
+  .cell.alt { background: #bfe8a6; }
+  .cell span { margin-top: 2px; max-width: 180px; text-align: center; }
+  .s96 svg { width: 96px; height: 96px; display: block; }
+  .s180 svg { width: 180px; height: 180px; display: block; }
+  .s48 svg { width: 48px; height: 48px; display: block; }
+  .crit svg { width: 132px; height: 200px; display: block; }
+  .crit.big svg { width: 160px; height: 243px; }
+  .crit .pair svg { width: 100%; height: auto; }
+  .veh svg { width: 300px; display: block; }
+  .veh .pt svg { width: 110px; height: 90px; }
+  .scene { width: 800px; height: 500px; position: relative; overflow: hidden; border-radius: 8px; }
+  .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .scene.port { width: 375px; height: 520px; }
+  .scene .guide { position: absolute; left: 15%; right: 15%; top: 64%; bottom: 5%; border: 2px dashed rgba(43,33,64,.35); border-radius: 8px; }
+  #errors { color: #b00020; font-weight: 700; padding: 8px 16px; white-space: pre-wrap; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; padding: 6px 8px; }
+</style></head>
+<body>
+<div id="errors"></div>
+<div id="app"></div>
+<script src="file://node_modules/preact/dist/preact.min.umd.js"></script>
+<script src="file://node_modules/preact/hooks/dist/hooks.umd.js"></script>
+<script src="file://node_modules/htm/dist/htm.umd.js"></script>
+<script src="file://src/art.js"></script>
+<script>
+(function () {
+  const errs = [];
+  window.onerror = (m, s, l, c, e) => { errs.push('window.onerror: ' + m + ' @' + l + ':' + c); show(); };
+  function show() { document.getElementById('errors').textContent = errs.join('\n'); }
+  const html = htm.bind(preact.h);
+  const safe = (label, fn) => { try { const v = fn(); if (!v) errs.push('empty: ' + label); return v; } catch (e) { errs.push(label + ': ' + e.message); return html`<b style="color:red">ERR</b>`; } };
+  const q = new URLSearchParams(location.search), only = q.get('sec');
+  const COLS = ['#ff4d5a', '#ff9a1f', '#ffd23d', '#3fca74', '#3a9dff', '#9d6bff', '#ff78c4'];
+  const A = window.ART;
+  const names = A.list;
+  const byCat = A.cats;
+  const want = (s) => !only || only.split(',').includes(s);
+  const secs = [];
+  if (want('obj96')) secs.push(html`<section id="obj96"><h2>Objects at 96 px (${names.length})</h2>${Object.keys(byCat).map((cat) => html`<h2 style="font-size:14px">${cat}</h2><div class="grid s96">${byCat[cat].map((n) => html`<div class="cell"><div>${safe(n, () => A.obj[n]())}</div><span>${n}</span></div>`)}</div>`)}</section>`);
+  if (want('obj180')) secs.push(html`<section id="obj180"><h2>Objects at 180 px</h2><div class="grid s180">${names.map((n) => html`<div class="cell"><div>${safe(n, () => A.obj[n]())}</div><span>${n}</span></div>`)}</div></section>`);
+  if (want('obj48')) secs.push(html`<section id="obj48"><h2>Objects at 48 px (legibility check) on grass</h2><div class="grid s48">${names.map((n) => html`<div class="cell alt"><div>${safe(n, () => A.obj[n]())}</div></div>`)}</div></section>`);
+  if (want('shadow')) secs.push(html`<section id="shadow"><h2>Silhouettes (shadow: true) and ghost</h2><div class="grid s96">${names.map((n) => html`<div class="cell"><div>${safe(n + ' shadow', () => A.obj[n]({ shadow: true }))}</div><span>${n}</span></div>`)}</div></section>`);
+  if (want('colours')) {
+    const colourable = names.filter((n) => A.meta[n].props && A.meta[n].props.c);
+    secs.push(html`<section id="colours"><h2>Colour prop (${colourable.length} colourable)</h2>${colourable.map((n) => html`<div class="grid s48" style="align-items:center"><b style="width:90px">${n}</b>${COLS.map((c) => html`<div class="cell"><div>${safe(n + ' ' + c, () => A.obj[n]({ c }))}</div></div>`)}</div>`)}</section>`);
+  }
+  if (want('patterns')) {
+    const pat = names.filter((n) => A.meta[n].props && A.meta[n].props.pat);
+    secs.push(html`<section id="patterns"><h2>Patterns, sizes and modes</h2>${pat.map((n) => html`<div class="grid s96" style="align-items:center"><b style="width:90px">${n}</b>${['plain', 'dots', 'stripes'].map((pt) => html`<div class="cell"><div>${safe(n + pt, () => A.obj[n]({ c: '#3a9dff', c2: '#ffd23d', pat: pt }))}</div><span>${pt}</span></div>`)}<div class="cell"><div>${safe(n + ' little', () => A.obj[n]({ c: '#ff4d5a', size: 'little' }))}</div><span>size little</span></div><div class="cell"><div>${safe(n + ' ghost', () => A.obj[n]({ ghost: true }))}</div><span>ghost</span></div><div class="cell"><div>${safe(n + ' grey', () => A.obj[n]({ grey: true, c: '#ff4d5a' }))}</div><span>grey</span></div></div>`)}</section>`);
+  }
+  if (want('critters') && A.kinds.length) {
+    const kinds = q.get('kinds') ? q.get('kinds').split(',') : A.kinds;
+    secs.push(html`<section id="critters"><h2>Critters: ${A.kinds.length} kinds x moods ${A.moods.join(', ')}</h2>${kinds.map((k) => html`<div class="row crit"><b style="width:70px">${k}</b>${A.moods.map((m) => html`<div class="cell"><div>${safe(k + ' ' + m, () => A.critter(k, { mood: m }))}</div><span>${m}</span></div>`)}<div class="cell"><div class="pair" style="display:flex;align-items:flex-end;gap:4px"><div style="width:120px">${safe(k + ' big', () => A.critter(k, { size: 'big' }))}</div><div style="width:82px">${safe(k + ' little', () => A.critter(k, { size: 'little', mood: 'open' }))}</div></div><span>big + little (0.68)</span></div></div>`)}</section>`);
+  }
+  if (want('worn') && A.kinds.length) {
+    const outfits = [
+      { head: { n: 'hat', c: '#ff4d5a' }, neck: { n: 'scarf', c: '#3a9dff' }, feet: { n: 'boots', c: '#ffd23d' } },
+      { head: 'sunhat', body: { n: 'shirt', c: '#3fca74' }, feet: { n: 'sandals', c: '#ff9a1f' }, eyes: { n: 'glasses', dark: true } },
+      { head: 'crown', neck: { n: 'bowtie', c: '#9d6bff' }, body: { n: 'dress', c: '#ff78c4', pat: 'dots' }, feet: { n: 'shoes', c: '#3a9dff' } },
+      { head: { n: 'beanie', c: '#3fca74' }, body: { n: 'coat', c: '#ff9a1f' }, hands: { n: 'mittens', c: '#ff4d5a' }, legs: { n: 'pants', c: '#3a9dff' }, feet: { n: 'boots', c: '#9d6bff' } },
+      { head: { n: 'partyhat' }, body: { n: 'shirt', c: '#3a9dff', pat: 'stripes', c2: '#fff3dc' }, legs: { n: 'pants', c: '#ff4d5a' }, feet: { n: 'socks', c: '#ffd23d' } },
+    ];
+    const ks = A.kinds.slice(0, 8);
+    secs.push(html`<section id="worn"><h2>Worn items (Dress Up, Big and Little)</h2>${outfits.map((w, i) => html`<div class="row crit">${ks.map((k, j) => html`<div class="cell"><div>${safe(k + ' worn' + i, () => A.critter(k, { worn: w, mood: ['happy', 'open', 'waiting', 'eating'][(i + j) % 4], size: j % 3 === 2 ? 'little' : j % 3 === 1 ? 'big' : undefined }))}</div><span>${k}</span></div>`)}</div>`)}
+      <div class="row crit">${['bear', 'bunny'].map((k) => [0.6, 1, 1.5].map((fit) => html`<div class="cell"><div>${safe(k + 'fit', () => A.critter(k, { worn: { head: { n: 'hat', c: '#ff4d5a', fit } }, size: k === 'bear' ? 'big' : 'little' }))}</div><span>${k} hat fit ${fit}</span></div>`))}</div></section>`);
+  }
+  if (want('vehicles') && Object.keys(A.vehicles).length) {
+    secs.push(html`<section id="vehicles"><h2>Vehicles: whole, exploded parts, build state</h2>${Object.keys(A.vehicles).map((v) => { const V = A.vehicles[v]; return html`<div class="row veh"><b style="width:60px">${v}</b>
+      <div class="cell"><div>${safe(v + ' whole', () => V.whole())}</div><span>whole</span></div>
+      <div class="cell"><div>${safe(v + ' build', () => V.build([V.parts[0].id]))}</div><span>build([${V.parts[0].id}])</span></div>
+      <div class="cell"><div>${safe(v + ' ghost', () => V.build([]))}</div><span>build([]) all ghosts</span></div>
+      ${V.parts.map((pt) => html`<div class="cell"><div class="pt">${safe(v + ' ' + pt.id, () => V.part(pt.id))}</div><span>${pt.id} [${pt.box.map(Math.round).join(',')}]</span></div>`)}
+      <div class="cell"><div>${safe(v + ' boxes', () => html`<svg viewBox=${V.viewBox} style="width:300px">${V.whole({ inner: true })}${V.parts.map((pt) => html`<rect x=${pt.box[0]} y=${pt.box[1]} width=${pt.box[2]} height=${pt.box[3]} fill="none" stroke="#ff00aa" stroke-width="2" stroke-dasharray="6 4"/>`)}</svg>`)}</div><span>part boxes</span></div>
+      </div>`; })}</section>`);
+  }
+  if (want('scenes') && A.scenes.length) {
+    const list = q.get('scenes') ? q.get('scenes').split(',') : A.scenes;
+    secs.push(html`<section id="scenes"><h2>Scenes (dashed box = central play area, 64% down)</h2><div class="grid">${list.map((s) => html`<div class="cell"><div class="scene">${safe(s, () => A.scene(s))}<div class="guide"></div></div><span>${s}</span></div>`)}</div>
+      <h2>Portrait crop (xMidYMax slice)</h2><div class="grid">${list.map((s) => html`<div class="cell"><div class="scene port">${safe(s + ' port', () => A.scene(s))}</div><span>${s}</span></div>`)}</div></section>`);
+  }
+  if (want('variants')) {
+    const V = [['carrot', { grow: true }], ['radish', { grow: true }], ['beet', { grow: true }], ['turnip', { grow: true }], ['carrot', { grow: 0.6 }], ['turnip', {}],
+      ['toyBox', {}], ['toyBox', { open: true }], ['toyBox', { lid: false }], ['toyBoxLid', {}], ['window', { weather: 'sun' }], ['window', { weather: 'snow' }], ['window', { weather: 'night' }],
+      ['paintPot', { c: 'rainbow' }], ['paintPot', { c: '#3fca74' }], ['domino', { n: 1 }], ['domino', { n: 2 }], ['domino', { n: 3 }], ['parachute', { rider: '#3a9dff', ears: 'bunny' }], ['parachute', {}],
+      ['nest', { eggs: 2, hollows: 3 }], ['nest', { hollows: 1 }], ['fishBowl', { fish: 2 }], ['basket', { fill: 'apples' }], ['plate', { view: 'side' }], ['glasses', { dark: true }], ['balloon', { face: true, c: '#9d6bff' }], ['thoughtBubble', { tail: 'right' }],
+      ['shapePiece', { type: 'circle' }], ['shapePiece', { type: 'square', c: '#ff4d5a' }], ['shapePiece', { type: 'triangle', c: '#ffd23d' }], ['shapePiece', { type: 'star', c: '#3fca74' }], ['shapePiece', { type: 'heart', c: '#ff78c4' }], ['easel', {}], ['xylophone', {}], ['basket', { fill: 'strawberries' }], ['basket', { fill: 'carrot' }], ['toyBox', { open: true, fill: 'teddy' }], ['cup', { shadow: true }], ['cup', { ghost: true }], ['book', { grey: true }], ['rainbow', { grey: true }], ['teddy', { shadow: '#5a4d7a' }], ['tshirt', { size: 'big' }], ['tshirt', { size: 'little' }], ['beanie', { size: 'little', c: '#3fca74' }], ['hat', {}], ['sunhat', {}], ['bowtie', {}], ['car', { c: '#9d6bff' }], ['wardrobe', {}]];
+    secs.push(html`<section id="variants"><h2>Variants and props</h2><div class="grid s96">${V.map(([n, p]) => html`<div class="cell"><div>${safe(n + JSON.stringify(p), () => A.obj[n] ? A.obj[n](p) : null)}</div><span>${n} ${JSON.stringify(p).replace(/[{}"]/g, '')}</span></div>`)}</div>
+      ${A.shelf && html`<h2>ART.shelf()</h2><div class="row">${[['circle', 'square'], ['circle', 'square', 'triangle'], ['circle', 'square', 'triangle', 'star']].map((sh) => { const S = A.shelf(sh); return html`<div class="cell"><div style=${'width:' + sh.length * 130 + 'px'}>${safe('shelf', () => S.whole({ glow: [sh[1]] }))}</div><span>${sh.join(', ')} (glow ${sh[1]})</span></div>`; })}
+      ${(() => { const S = A.shelf(); return html`<div class="cell"><svg viewBox=${S.viewBox} style="width:520px">${S.whole()}${S.slots.map((sl, i) => html`<svg x=${sl.box[0]} y=${sl.box[1]} width="100" height="100" viewBox="0 0 100 100">${A.g(['ball', 'gift', 'pizza', 'starfish'][i])}</svg>`)}</svg><span>objects placed on slot boxes</span></div>`; })()}</div>`}
+      ${A.shapeBox && html`<h2>ART.shapeBox()</h2><div class="row">${[[['circle', 'square'], {}], [['circle', 'square', 'triangle'], { glow: ['triangle'] }], [['circle', 'square', 'triangle', 'star'], { open: true }]].map(([sh, op]) => { const B = A.shapeBox(sh, { c: sh.length === 4 ? '#3a9dff' : undefined }); return html`<div class="cell"><div style=${'width:' + (sh.length * 112 + 56) * 0.9 + 'px'}>${safe('shapebox', () => B.whole(op))}</div><span>${sh.join(', ')} ${JSON.stringify(op)}</span></div>`; })}
+      ${(() => { const B = A.shapeBox(['circle', 'square', 'triangle', 'heart']); return html`<div class="cell"><svg viewBox=${B.viewBox} style="width:420px">${B.whole({ lid: false })}${B.slots.map((sl, i) => html`<svg x=${sl.box[0]} y=${sl.box[1]} width="100" height="100" viewBox="0 0 100 100">${A.g('shapePiece', { type: sl.id, c: ['#ffd23d', '#3fca74', '#ff9a1f', '#ff78c4'][i] })}</svg>`)}<g transform="translate(0 -40) rotate(-12 60 40)">${B.lid.view()}</g></svg><span>pieces on slot boxes, lid lifted separately</span></div>`; })()}</div>`}
+      <h2>worn ghost items (faint outline where it goes)</h2><div class="row crit">${[['bear', 'big', [{ n: 'beanie', ghost: true }, { n: 'scarf', ghost: true }, { n: 'boots', ghost: true }]], ['bunny', 'little', [{ n: 'beanie', c: '#3fca74' }, { n: 'scarf', ghost: true }, { n: 'boots', ghost: true }]], ['kitty', null, [{ n: 'sunHat', ghost: true }, { n: 'tshirt', ghost: true }, { n: 'shoes', ghost: true }]]].map(([k, sz, w]) => html`<div class="cell"><div>${safe('ghostworn', () => A.critter(k, { size: sz || undefined, worn: w }))}</div><span>${k}</span></div>`)}
+        <div class="cell"><div>${safe('critter shadow', () => A.critter('lion', { shadow: true }))}</div><span>critter shadow</span></div><div class="cell"><div>${safe('critter grey', () => A.critter('fox', { grey: true, worn: ['crown'] }))}</div><span>critter grey</span></div></div>
+      <h2>worn arrays with size (big item on little critter, little item on big critter)</h2><div class="row crit">
+      ${[['bear', 'big', [{ n: 'beanie', c: '#ff4d5a', size: 'big' }, { n: 'scarf', size: 'big' }, { n: 'boots', size: 'big' }]], ['bunny', 'little', [{ n: 'beanie', c: '#ff4d5a', size: 'little' }, { n: 'scarf', size: 'little', c: '#9d6bff' }, { n: 'boots', size: 'little', c: '#3fca74' }]],
+        ['bunny', 'little', [{ n: 'beanie', c: '#ff4d5a', size: 'big' }]], ['bear', 'big', [{ n: 'beanie', c: '#ff4d5a', size: 'little' }]], ['puppy', null, ['cap', 'shirt', 'pants', 'shoes']], ['kitty', null, ['partyHat', 'bowTie', 'tshirt', 'socks']], ['lion', 'big', ['sunHat', 'sunglasses', 'tshirt', 'sandals']], ['fox', 'little', ['crown', 'coat', 'mittens', 'boots']], ['bear', null, { head: 'party hat', neck: 'bow tie', body: 'shirt', hand: 'balloon', eyes: 'glasses', feet: 'boots' }], ['penguin', 'little', { head: 'crown', hand: { n: 'balloon', c: '#3fca74' } }]].map(([k, sz, w]) => html`<div class="cell"><div>${safe('wornarr', () => A.critter(k, { size: sz || undefined, worn: w }))}</div><span>${k} ${sz || ''}</span></div>`)}</div>
+      <h2>Wiggles</h2><div class="grid s96">${['happy', 'open', 'waiting', 'eating', 'sleepy', 'silly', 'wow', 'sad'].map((m, i) => html`<div class="cell"><div>${safe('wiggle', () => A.wiggle(COLS[i % 7], { ears: ['bunny', 'cat', 'antenna', 'round', 'horns', null, 'bunny', 'cat'][i], mood: m }))}</div><span>${m}</span></div>`)}</div>
+    </section>`);
+  }
+  if (want('iter')) {
+    const N = ['banana', 'bird', 'towel', 'rug', 'nest', 'coatRack', 'hay', 'yoyo', 'toolbox', 'window', 'pondNet', 'flower', 'wand', 'glasses', 'mittens', 'kite'];
+    secs.push(html`<section id="iter"><h2>Iterated drawings (colour, 96px, silhouette)</h2><div class="grid s96">${N.map((n) => html`<div class="cell"><div>${safe(n, () => A.obj[n]())}</div><span>${n}</span></div>`)}</div>
+      <div class="grid s48">${N.map((n) => html`<div class="cell alt"><div>${safe(n, () => A.obj[n]())}</div></div>`)}</div>
+      <div class="grid s96">${N.map((n) => html`<div class="cell"><div>${safe(n, () => A.obj[n]({ shadow: true }))}</div></div>`)}</div>
+      <div class="row crit">${['chicken', 'owl', 'duck'].map((k) => html`<div class="cell"><div>${safe(k, () => A.critter(k, { mood: 'happy' }))}</div></div>`)}<div class="cell"><div class="scene" style="width:600px;height:375px">${safe('kitchen', () => A.scene('kitchen'))}</div></div></div></section>`);
+  }
+  if (want('wiggles') && A.wiggle) {
+    secs.push(html`<section id="wiggles"><h2>Wiggles</h2><div class="grid s96">${COLS.map((c, i) => html`<div class="cell"><div>${safe('wiggle', () => A.wiggle(c, { ears: ['bunny', 'cat', 'antenna', 'round', 'horns', null, 'bunny'][i], mood: A.moods[i % A.moods.length] }))}</div></div>`)}</div></section>`);
+  }
+  if (want('compose') && A.kinds.length && A.scenes.length) {
+    secs.push(html`<section id="compose"><h2>In context</h2><div class="grid">${q.get('ctx') !== null || true ? [['meadow', 'bunny', ['carrot', 'banana', 'apple']], ['kitchen', 'puppy', ['plate', 'cup', 'spoon']], ['bedroom', 'kitty', ['ball', 'clock', 'gift']], ['farm', 'cow', ['hay', 'apple', 'bucket']]].map(([s, k, items]) => html`<div class="cell"><div class="scene">${safe(s, () => A.scene(s))}
+      <div style="position:absolute;left:18%;bottom:6%;width:22%">${safe(k, () => A.critter(k, { mood: 'waiting' }))}</div>
+      <div style="position:absolute;left:46%;bottom:9%;display:flex;gap:18px">${items.map((n) => html`<div style="width:90px">${safe(n, () => A.obj[n] ? A.obj[n]() : null)}</div>`)}</div></div></div>`) : null}</div></section>`);
+  }
+  try { preact.render(html`<div>${secs}</div>`, document.getElementById('app')); } catch (e) { errs.push('render: ' + e.message + '\n' + e.stack); }
+  // count drawn elements to catch silent failures
+  document.querySelectorAll('svg').forEach((s) => { if (!s.childElementCount && s.closest('.cell')) errs.push('blank svg in ' + (s.closest('.cell').textContent || '?')); });
+  window.__errs = errs; show();
+  document.title = 'done';
+})();
+</script>
+</body></html>
