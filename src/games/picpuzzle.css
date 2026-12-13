@@ -1,0 +1,28 @@
+/* src/games/picpuzzle.css: Picture Puzzle on the `assemble` layout. The easel (art set) stands in the meadow; the
+   puzzle board is the easel's page (4:3). Pieces lie in the bottom band, three at a time, each keeping its shape.
+   The easel's legs run behind the band. On short landscape screens the easel frame may run past the edges so the
+   board itself stays big. No filters: the slot pulse is a crisp ring and a scale. */
+.pz .lay-targets{overflow:visible}
+.pz-room{width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative}
+.pz-easel-wrap{position:relative;flex:none;aspect-ratio:82/68;height:min(calc(100% - 28px),calc((100vw - 40px) * .829))}
+.pz-easel{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.pz-board{position:absolute;left:9.756%;top:11.765%;width:80.488%;height:73.529%}
+.pz-pic{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.pz-slot{position:absolute;border-radius:8px}
+.pz-slot.pulse{box-shadow:inset 0 0 0 5px rgba(255,210,61,.95),inset 0 0 0 9px rgba(255,255,255,.8);animation:pz-pulse .42s ease-in-out 3}
+@keyframes pz-pulse{50%{transform:scale(1.05)}}
+.pz-board.done .pz-act{animation:pz-hop .5s ease-in-out 4;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes pz-hop{0%,100%{transform:none}40%{transform:translateY(-9%) scale(1.04,.96)}70%{transform:scale(.98,1.02)}}
+.pz .ditem::after{display:none}
+.pz .ditem svg.pz-piece{width:100%;height:100%;display:block;overflow:visible}
+@media (orientation:landscape) and (max-height:520px){.pz-easel-wrap{height:min(calc((100% - 8px) / .735),calc((100vw - 40px) * .829))}}
+/* portrait: the board takes the screen width (the easel's frame runs off the sides), so the pieces' slots stay big */
+@media (orientation:portrait){.pz-easel-wrap{height:min(calc(100% - 28px),calc((100vw - 32px) * 1.03))}}
+@media (prefers-reduced-motion:reduce){.pz-board.done .pz-act{animation-iteration-count:1}}
+/* the easel is drawn bigger than the art's usual size: keep its outline at the art set's on-screen weight */
+.pz-easel path{vector-effect:non-scaling-stroke}
+.pz-easel path[stroke-width="3.5"]{stroke-width:5px}
+.pz-easel path[stroke-width="12"]{stroke-width:calc(3.2vmin + 10px)}
+.pz-easel path[stroke-width="5"]{stroke-width:3.2vmin}
+.pz-easel path[stroke-width="11"]{stroke-width:calc(2.6vmin + 10px)}
+.pz-easel path[stroke-width="4"]{stroke-width:2.6vmin}

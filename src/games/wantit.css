@@ -1,0 +1,58 @@
+/* src/games/wantit.css: What Do I Want? Every class starts with want-. Moving things animate transform and opacity only (no filter). */
+/* the scene fills the target zone above the tray; only the friend (the target) takes touches */
+.want-scene{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.want-who{position:relative;display:flex;align-items:flex-start;height:min(50vmin,94%);margin-bottom:1vmin;pointer-events:auto;border-radius:28px}
+.want-who[data-faded]{opacity:1} /* DropGame's third-try fade would dim the friend; here the wrong choices fade instead */
+.want-critter{position:relative;flex:none;height:100%;aspect-ratio:200/304;animation:want-enter .6s cubic-bezier(.2,.8,.3,1) backwards}
+.want-body{width:100%;height:100%;transform-origin:50% 92%;transition:transform .25s ease-out}
+.want-body>svg{width:100%;height:100%;display:block;overflow:visible}
+.want-who.huh .want-body{transform:rotate(-8deg)}
+/* the thought bubble at the friend's head; the wish sits in the bubble's item area [22, 16, 60, 50] */
+.want-bubble{position:relative;flex:none;width:clamp(120px,30vmin,280px);aspect-ratio:1;margin:-2vmin 0 0 -3vmin;transform-origin:14% 90%;animation:want-pop .45s ease-out .45s backwards}
+.want-bubble>svg{width:100%;height:100%;display:block;overflow:visible}
+.want-wish{position:absolute;left:22%;top:16%;width:60%;height:50%;display:flex;align-items:center;justify-content:center}
+.want-wish svg{height:100%;width:auto;max-width:100%;display:block;overflow:visible}
+/* the door the friends go out of (landscape only; portrait has no room beside the friend) */
+.want-door{position:absolute;right:3%;bottom:0;height:min(44vmin,90%);aspect-ratio:1}
+.want-door svg{width:100%;height:100%;display:block}
+@media (orientation:portrait){.want-door{display:none}
+  /* portrait has height to spare: a taller friend, and a bigger bubble above and to the right of its head */
+  .want-scene:not(.want-garden) .want-who{flex-direction:column;align-items:flex-start;height:auto;max-height:96%}
+  .want-scene:not(.want-garden) .want-critter{height:min(56vmin,52vh)}
+  .want-scene:not(.want-garden) .want-bubble{order:-1;align-self:flex-end;width:clamp(150px,40vmin,330px);margin:0 -16vmin -7vmin 0}}
+/* payoff: the thing in use for about 1.3 s, then the friend walks out (all inside the 2.5 s round pause) */
+.want-use{position:absolute;aspect-ratio:1;pointer-events:none}
+.want-use svg{width:100%;height:100%;display:block;overflow:visible}
+.want-use.want-eat{left:33%;top:36%;width:34%;animation:want-bite 1.25s steps(1,end) .45s forwards}
+.want-use.want-bounce{left:56%;top:60%;width:38%;animation:want-bounce .4s ease-in-out 4 alternate}
+.want-use.want-hug{left:26%;top:50%;width:48%;animation:want-hug .5s ease-in-out 3 alternate}
+.want-use.want-hold{left:16%;top:-24%;width:78%}
+.want-who.done .want-bubble{animation:want-out .3s ease-in forwards}
+.want-who.done .want-critter{animation:want-hop .5s ease-out 2,want-walk .95s ease-in 1.3s forwards}
+@keyframes want-enter{from{transform:translateX(-45vw)}}
+@keyframes want-pop{from{transform:scale(0)}70%{transform:scale(1.1)}to{transform:scale(1)}}
+@keyframes want-out{to{transform:scale(0);opacity:0}}
+@keyframes want-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-9%)}}
+@keyframes want-walk{0%{transform:translateX(0)}25%{transform:translateX(7vw) translateY(-3%)}50%{transform:translateX(16vw)}75%{transform:translateX(28vw) translateY(-3%)}100%{transform:translateX(46vw);opacity:0}}
+@keyframes want-bite{0%{transform:scale(1)}33%{transform:scale(.74)}66%{transform:scale(.46)}100%{transform:scale(0)}}
+@keyframes want-bounce{from{transform:translateY(0)}to{transform:translateY(-55%)}}
+@keyframes want-hug{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+/* garden rounds: Bunny and the basket (the target); the plants stand in a soil bed that hides their lower half */
+.want-garden .want-bg{position:fixed;inset:0;z-index:-1}
+.want-bg svg{position:absolute;inset:0;width:100%;height:100%}
+.want-garden .want-who{align-items:flex-end;height:min(46vmin,94%)}
+.want-basket{position:relative;flex:none;height:60%;aspect-ratio:1;margin-left:-3vmin;transform-origin:50% 90%}
+.want-basket>svg{width:100%;height:100%;display:block;overflow:visible}
+.want-got{position:absolute;left:40%;top:-8%;width:44%;aspect-ratio:1;animation:want-pop .3s ease-out}
+.want-got svg{width:100%;height:100%;display:block;overflow:visible}
+.want-garden .want-who.done{animation:want-walk .95s ease-in 1.3s forwards}
+.want-garden .want-who.done .want-critter{animation:want-hop .5s ease-out 2}
+.lay.give .lay-items.want-soil{background:none;border:0;min-width:0}
+/* the soil bed: a mound in front of each plant; the tray's gap is twice its side padding, so the plants sit at 1/6, 1/2, 5/6 */
+.want-soil::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(48px + var(--item) * .5);z-index:1;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V46Q14 34 30 32Q48 4 100 4Q152 4 170 32Q200 38 230 32Q248 4 300 4Q352 4 370 32Q400 38 430 32Q448 4 500 4Q552 4 570 32Q586 34 600 46V100Z' fill='%23c08a58'/%3E%3Cpath d='M30 32Q48 4 100 4Q152 4 170 32M230 32Q248 4 300 4Q352 4 370 32M430 32Q448 4 500 4Q552 4 570 32' fill='none' stroke='%23a8743f' stroke-width='5'/%3E%3Cg fill='%23a8743f'%3E%3Ccircle cx='70' cy='50' r='5'/%3E%3Ccircle cx='140' cy='72' r='4'/%3E%3Ccircle cx='270' cy='46' r='5'/%3E%3Ccircle cx='338' cy='76' r='4'/%3E%3Ccircle cx='470' cy='54' r='5'/%3E%3Ccircle cx='536' cy='74' r='4'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.want-veg{width:100%;height:100%}
+.want-veg svg,.want-it svg{width:100%;height:100%;display:block;overflow:visible}
+.want-it{width:100%;height:100%}
+.want-carrot svg{transform:rotate(-38deg)} /* the carrot is drawn lying diagonally: stand it up like the others */
+@media (prefers-reduced-motion:reduce){.want-use{animation:none}}

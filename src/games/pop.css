@@ -1,0 +1,43 @@
+/* src/games/pop.css: Pop! Every class starts with pop-. Moving things animate transform and opacity only (no filter, no blur). */
+.pop{cursor:pointer;--hh:clamp(120px,26%,280px)}
+/* balloons and bubbles: start hidden half-way up the hill, rise to off the top; .lift takes hops, .pop-sway the sway */
+.pop-f{position:absolute;top:calc(100% - var(--hh) * .5);z-index:2;animation:pop-rise var(--dur) linear forwards;touch-action:none}
+.pop-f>.lift{width:100%;height:100%}
+.pop-sway{width:100%;height:100%;transform-origin:50% 90%;animation:pop-sway 2.6s ease-in-out infinite alternate}
+.pop-sway svg{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+.pop-f.pop-away{opacity:0;transition:opacity .45s ease-out;pointer-events:none}
+@keyframes pop-rise{from{transform:translateY(0)}to{transform:translateY(calc(-100vh - 100%))}}
+@keyframes pop-sway{from{transform:rotate(-5deg) translateX(-5%)}to{transform:rotate(5deg) translateX(5%)}}
+/* the hill the balloons rise from behind; taps on it are misses (ripple) */
+.pop-hill{position:absolute;left:-2%;right:-2%;bottom:0;height:var(--hh);z-index:3}
+.pop-hill svg{width:100%;height:100%;display:block}
+/* freed Wiggles: .pop-w is a zero-size anchor at the feet; .pop-mv falls from the pop to the anchor; .pop-swing sways */
+.pop-w{position:absolute;width:0;height:0;pointer-events:none}
+.pop-mv,.pop-swing{position:absolute;left:0;top:0;width:0;height:0}
+.pop-swing{transform-origin:0 calc(var(--r) * -.76 - var(--p) * .5);animation:pop-swing 1.3s ease-in-out infinite alternate}
+.pop-w.landed .pop-swing{animation:none}
+.pop-canopy{position:absolute;left:calc(var(--p) * -.5);top:calc(var(--r) * -.76 - var(--p) * .74);width:var(--p);height:var(--p);transform-origin:50% 74%;animation:pop-open .32s ease-out backwards}
+.pop-w.landed .pop-canopy{transform:scale(.3,.08);opacity:0;transition:transform .28s ease-in,opacity .28s ease-in}
+.pop-rider{position:absolute;left:calc(var(--r) * -.5);top:calc(var(--r) * -1);width:var(--r);height:var(--r)}
+.pop-w.landed .pop-rider{pointer-events:auto;cursor:pointer}
+.pop-canopy svg,.pop-rider svg{width:100%;height:100%;display:block;overflow:visible}
+.pop-shadow{position:absolute;left:calc(var(--r) * -.36);top:calc(var(--r) * -.08);width:calc(var(--r) * .72);height:calc(var(--r) * .14);border-radius:50%;background:rgba(43,33,64,.18);opacity:0;transition:opacity .2s}
+.pop-w.landed .pop-shadow{opacity:1}
+.pop-w.cheer .pop-rider{animation:pop-hop .6s ease-in-out var(--d) infinite}
+@keyframes pop-open{from{transform:scale(.2)}70%{transform:scale(1.08)}to{transform:scale(1)}}
+@keyframes pop-swing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes pop-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-38%) scale(1.04,.96)}}
+/* the basket on the hill (levels 3 and 4): fruit peeks out behind its front */
+.pop-basket{--bs:clamp(96px,19vmin,180px);position:absolute;left:max(16px,3%);bottom:50px;width:var(--bs);height:var(--bs);z-index:5;pointer-events:none}
+.pop-basket::after{content:"";position:absolute;left:10%;right:10%;bottom:2%;height:10%;border-radius:50%;background:rgba(43,33,64,.18);z-index:-1}
+.pop-bk{position:absolute;inset:0}
+.pop-in{position:absolute;width:36%;height:36%;top:12%;animation:pop-open .3s ease-out backwards}
+.pop-in0{left:15%}.pop-in1{left:32%;top:5%}.pop-in2{left:49%}
+.pop-bk svg,.pop-in svg{width:100%;height:100%;display:block;overflow:visible}
+.pop-fly{position:absolute;width:0;height:0;z-index:6;pointer-events:none}
+.pop-fly>div{position:absolute;left:calc(var(--s) * -.5);top:calc(var(--s) * -.5);width:var(--s);height:var(--s)}
+.pop-fly svg{width:100%;height:100%;display:block;overflow:visible}
+/* a tap on the sky or the hill: a small ripple, nothing else */
+.pop-rip{--rs:clamp(56px,11vmin,104px);position:absolute;width:var(--rs);height:var(--rs);margin:calc(var(--rs) * -.5) 0 0 calc(var(--rs) * -.5);border-radius:50%;border:4px solid rgba(255,255,255,.95);box-shadow:0 0 0 3px rgba(58,157,255,.22);pointer-events:none;z-index:8;animation:pop-rip .35s ease-out forwards}
+@keyframes pop-rip{from{transform:scale(.25);opacity:1}to{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pop-sway,.pop-swing{animation:none}.pop-w.cheer .pop-rider{animation:none}}

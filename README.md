@@ -4,6 +4,8 @@ Tiny, wordless, educational games for toddlers aged **2 to 2½**: big touch targ
 
 **Play:** https://nicolashz.github.io/wiggle-world/
 
+> **Rebuild in progress on this branch (`rebuild`):** a new engine, an original art set and 16 new games (Release 1). The live site above still runs the old version from `main`. Start with **[HANDOFF.md](HANDOFF.md)** for the status, the plan (`planning/`), and how to build and test (`tests/`).
+
 ## Games
 
 **Help a friend (each game remembers your child's level):** Shape Hunt (everyday things into shape outlines) · Bear Family (sizes) · Color Train (colors) · Build a House (shapes) · Feed My Friend (counting) · Who Eats What (matching) · Tidy Up (sorting)
