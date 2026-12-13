@@ -28,6 +28,7 @@ Wiggle World is a wordless, offline web app of small games for toddlers aged 2 t
 | `assets/` | Sound samples, animal recordings, (unused) voice clips |
 | `planning/` | Plans, reviews, specs, progress notes; table below |
 | `planning/pictures/` | `art/` (final art sheets), `games/` (new games' screenshots), `engine/` (engine and layout audits), `ux-review/` and `old-version/` (the old version, as reviewed) |
+| `planning/pictures.zip` | The same 620 pictures in one file (23 MB), to download or upload in one go. Unzip inside `planning/` |
 | `tests/` | `engine/` (engine, registry, smoke, play-through, hooks, audit), `games/` (`ww_test.py` harness + one test per game), `run_all.sh` |
 
 ### Planning documents (read in this order)
