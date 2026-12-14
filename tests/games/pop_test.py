@@ -24,7 +24,7 @@ STATE = """() => { const st = document.querySelector('.pop'); const fl = [...doc
     hand: document.querySelectorAll('.hinthand').length, ripples: document.querySelectorAll('.pop-rip').length }; }"""
 LAYOUT = """() => { const H = innerHeight, out = [];
   document.querySelectorAll('.pop-f').forEach((e) => { const b = e.getBoundingClientRect();
-    if (b.left < 112) out.push('balloon in the back-button column'); if (b.width < 88) out.push('balloon under 88 px'); });
+    if (b.left < 112) out.push('balloon in the back-button column'); if (b.width < 96) out.push('balloon under 96 px'); });
   document.querySelectorAll('.pop-w.landed .pop-rider').forEach((e) => { const b = e.getBoundingClientRect();
     if (b.bottom > H - 48 + 1) out.push('Wiggle within 48 px of the bottom'); });
   return [...new Set(out)]; }"""
@@ -96,7 +96,12 @@ with Session() as s:
     # a missed tap only ripples; idle help: a balloon waits and the hand taps it (counted, so that run is not clean)
     pg = s.open(GAME, VIEWPORTS['ipadL'], level=0, wait=600)
     pg.wait_for_timeout(2600)
-    before = st(pg)['pops']; pg.mouse.click(1180 * 0.5, 820 * 0.08); pg.wait_for_timeout(90); a = st(pg)
+    # tap a spot in the sky that no balloon is near (a fixed spot hit a rising balloon about one run in four)
+    spot = pg.evaluate("""() => { const fl = [...document.querySelectorAll('.pop-f')].map((e) => e.getBoundingClientRect()), y = innerHeight * 0.08;
+      for (const fx of [0.5, 0.3, 0.7, 0.2, 0.8, 0.4, 0.6, 0.9]) { const x = innerWidth * fx;
+        if (fl.every((b) => x < b.left - 30 || x > b.right + 30 || y < b.top - 30 || y > b.bottom + 30)) return [x, y]; }
+      return [innerWidth * 0.5, y]; }""")
+    before = st(pg)['pops']; pg.mouse.click(*spot); pg.wait_for_timeout(90); a = st(pg)
     check('missed tap ripples, no pop', a['ripples'] >= 1 and a['pops'] == before, f'{a}')
     pg.wait_for_timeout(10400)          # 10 s untouched after the miss
     b = st(pg); paused = pg.evaluate("() => [...document.querySelectorAll('.pop-f')].some((e) => e.style.animationPlayState === 'paused')")

@@ -22,6 +22,7 @@
   // where a tap takes a worn thing off: [left, top, width, height] in % of the friend's box
   const ZONE = { head: [16, 0, 68, 27], eyes: [24, 29, 52, 13], neck: [28, 47, 44, 10], body: [20, 57, 60, 20], legs: [26, 76, 48, 11], feet: [18, 87, 64, 13] };
   const ARCH = 'M18 92V42Q18 8 50 8Q82 8 82 42V92Z'; // the door's opening (art door, 100 box), cut at the sill
+  const FLAKES = [[30, 26, 3.6], [52, 18, 3], [68, 34, 3.8], [40, 48, 3], [60, 58, 3.6], [28, 66, 3.2], [72, 76, 3], [48, 80, 3.4]]; // big snowflakes in the door view: the sky alone was too pale a cue
   const LEVELS = 5, FREE = 4, NEED = ['head', 'eyes', 'neck', 'body', 'feet'];
   const bus = {};                                    // round hooks -> the mounted scene (one game on screen at a time)
   let lastWho = null;
@@ -79,11 +80,12 @@
   function Door({ open, view }) {
     const cid = useMemo(() => 'druarch' + uid(), []);
     const out = useMemo(() => { const s = artScene(view); return s && s.props ? s.props.children : null; }, [view]);
-    if (!open) return html`<svg class="dru-doorsvg" viewBox="0 0 100 100">${artG('door', { c: '#3fca74', c2: '#ffd23d' })}</svg>`;
+    if (!open) return html`<svg class="dru-doorsvg" viewBox="0 0 100 100">${artG('door', { c: '#f3d9b8', c2: '#ffd23d' })}</svg>`;
     return html`<svg class="dru-doorsvg" viewBox="0 0 100 100">
       <defs><clipPath id=${cid}><path d=${ARCH}/></clipPath></defs>
-      ${artG('door', { c: '#3fca74', c2: '#ffd23d', open: true })}
-      <g clip-path=${`url(#${cid})`}>${h('svg', { x: 18, y: 8, width: 64, height: 84, viewBox: '420 240 760 760', preserveAspectRatio: 'xMidYMax slice' }, out)}</g>
+      ${artG('door', { c: '#f3d9b8', c2: '#ffd23d', open: true })}
+      <g clip-path=${`url(#${cid})`}>${h('svg', { x: 18, y: 8, width: 64, height: 84, viewBox: '420 240 760 760', preserveAspectRatio: 'xMidYMax slice' }, out)}
+        ${view === 'snowy' && FLAKES.map(([x, y, r]) => html`<circle cx=${x} cy=${y} r=${r} fill="#fff" stroke="#aebbe0" stroke-width="1.2"/>`)}</g>
       <path d=${ARCH} fill="none" stroke="#2b2140" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
   }
 

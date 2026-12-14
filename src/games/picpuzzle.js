@@ -32,18 +32,20 @@
   // L2 and L5: standing critters (grown-up proportions: head, body and legs are about a third each).
   // Critter units map to the picture with y - 8, so the cuts sit at the neck (136 -> 128) and the hips (235 -> 227).
   const CRIT = [['bear'], ['puppy', 'dog'], ['penguin'], ['monkey'], ['pig', 'pig'], ['kitty', 'cat'], ['mouse'], ['owl', 'owl'], ['lion']];
+  const ALIKE = [['kitty', 'lion', 'puppy', 'monkey', 'bear'], ['mouse', 'owl', 'penguin']]; // warm brown or orange coats; grey or dark ones: two of a kind give look-alike strips (qa-r1 E20)
   const CUTS = [0, 128, 227, 300];
   const critterAt = (kind, x0, mood) => { const A = ART(); return A && A.critterG ? html`<g transform=${`translate(${x0} -8)`}>${A.critterG(kind, { size: 'big', mood })}</g>` : obj(kind, x0 + 100, 150, 220); };
   const critterPic = (kinds, done) => () => html`${bgOf('meadow')}${kinds.map((k, i) => act(critterAt(k, kinds.length === 1 ? 100 : i * 200, done ? 'open' : 'happy')))}`;
 
   // L4: one big object on paper; the board shows its dark silhouette. Objects that fill a 4:3 frame (so every quarter
   // holds a real part of it), with their drawn box in the 100 box measured from the art (x, y, w, h; strokes excluded).
-  const OBJECTS = [['bus', 'bus', [5, 22, 90, 64]], ['toyTrain', 'train', [3.8, 41.8, 93.4, 54.6]], ['toyCar', 'car', [4, 48, 90.8, 47.5]], ['toyTruck', 'car', [3.6, 46.2, 91.1, 48.8]],
+  // The bus and the car are out: their front and back halves look alike, so the quarters were matched by luck (qa-r1 E19).
+  const OBJECTS = [['toyTrain', 'train', [3.8, 41.8, 93.4, 54.6]], ['toyTruck', 'car', [3.6, 46.2, 91.1, 48.8]],
     ['teddy', null, [7.5, 6, 85, 90]], ['duckToy', null, [5, 14, 85.6, 72]], ['cake', null, [4, 2, 92, 94]]]; // (the boat left a near-empty quarter)
   const fitted = ([name, , [bx, by, bw, bh]], props) => { // the object's own box centred in the frame, 20 units clear of the edges
     const k = Math.min((W - 40) / bw, (H - 40) / bh);
     return html`<g transform=${`translate(${W / 2 - (bx + bw / 2) * k} ${H / 2 - (by + bh / 2) * k}) scale(${k})`}>${artG(name, props)}</g>`; };
-  const objectPic = (O, shadow) => () => html`<rect width=${W} height=${H} fill=${PAPER}/>${shadow ? fitted(O, { shadow: true }) : act(fitted(O, {}))}`;
+  const objectPic = (O, shadow) => () => html`<rect width=${W} height=${H} fill=${PAPER}/>${shadow ? fitted(O, { shadow: '#5a4d7a' }) : act(fitted(O, {}))}`;
 
   const QUARTERS = [['tl', 0, 0], ['tr', 200, 0], ['bl', 0, 150], ['br', 200, 150]].map(([key, x, y]) => ({ key, box: [x, y, 200, 150] }));
   const STRIPS = (cols) => cols.flatMap((x, c) => ['head', 'body', 'legs'].map((part, j) => ({ key: part + c, box: [x, CUTS[j], 200, CUTS[j + 1] - CUTS[j]] })));
@@ -56,7 +58,9 @@
       slots = level === 0 ? [{ key: 'left', box: [0, 0, 200, 300] }, { key: 'right', box: [200, 0, 200, 300] }] : QUARTERS;
     } else if (level === 1 || level === 4) {
       const n = level === 1 ? 1 : 2, used = prev && prev.src ? [].concat(prev.src) : [];
-      const picks = shuffle(CRIT.filter((c) => !used.includes(c))).slice(0, n); src = picks;
+      let picks = shuffle(CRIT.filter((c) => !used.includes(c))).slice(0, n);
+      if (n === 2 && ALIKE.some((a) => a.includes(picks[0][0]) && a.includes(picks[1][0]))) picks = [picks[0], CRIT.find((c) => !used.includes(c) && c !== picks[0] && !ALIKE.some((a) => a.includes(picks[0][0]) && a.includes(c[0])))];
+      src = picks;
       pic = critterPic(picks.map((c) => c[0]), false);
       const rec = (picks.find((c) => c[1]) || [])[1]; call = () => (rec ? playRec(rec) : sfx.boing());
       slots = STRIPS(n === 1 ? [100] : [0, 200]);

@@ -23,7 +23,7 @@
 .tdy-murk{position:fixed;z-index:-1;--u:max(calc(100vw / 1600),calc(100vh / 1000));left:calc(50vw - 560 * var(--u));width:calc(1120 * var(--u));bottom:calc(30 * var(--u));height:calc(240 * var(--u));
   border-radius:50%;background:rgba(126,140,70,.34);transition:opacity .7s}
 .tdy-murk.clear{opacity:0}
-.tdy-net{position:absolute;left:62%;top:46%;width:60%;aspect-ratio:1;transform:rotate(-8deg)}
+.tdy-net{position:absolute;left:-20%;top:44%;width:58%;aspect-ratio:1;transform:scaleX(-1) rotate(-8deg)}
 .tdy-float{width:100%;height:100%;animation:tdy-bob 2.3s ease-in-out infinite}
 @keyframes tdy-bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5%) rotate(2deg)}}
 .tdy.done .tdy-float{animation:none}

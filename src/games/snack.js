@@ -15,7 +15,7 @@
   const NOTES = [523.25, 587.33, 659.25];        // do, re, mi
   const SPOT_X = [[50], [33, 67], [21, 50, 79]];  // where the pieces sit across the plate (% of its width)
   const LEVELS = 4, HINT_MS = 5000;
-  const SPOT = '#d6cfe3';                         // an empty spot: the food's outline as a pale flat shape on the dish
+  const SPOT = '#b9aed0';                         // an empty spot: the food's outline as a pale flat shape on the dish
 
   function make(level, prev) {
     const n = pickNot(level <= 0 ? [1, 2] : [1, 2, 3], prev && prev.n);   // a new number every round

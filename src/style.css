@@ -39,8 +39,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 .bob{animation:bob 2.4s ease-in-out infinite}
 .part{transform-box:fill-box;transform-origin:center;cursor:pointer}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
-.confetti i{position:absolute;left:50%;top:55%;width:16px;height:20px;animation:conf 1.8s cubic-bezier(.15,.7,.4,1) forwards}
-.bigstar{position:absolute;left:50%;top:45%;width:38vmin;height:38vmin;margin:-19vmin 0 0 -19vmin;animation:starpop 1.6s ease forwards}
+.confetti i{position:absolute;left:50%;top:16%;width:16px;height:20px;animation:conf 1.8s cubic-bezier(.15,.7,.4,1) forwards}
+/* the round-complete star sits in the top band, small: the middle of the screen belongs to the game's own payoff (qa-r1 U1) */
+.bigstar{position:absolute;left:50%;top:max(15%,13vmin);width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;animation:starpop 1.6s ease forwards}
 .burst{position:fixed;width:0;height:0;pointer-events:none;z-index:40}
 .burst i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--c);animation:burst .6s ease-out forwards;transform:rotate(var(--a)) translateX(0)}
 

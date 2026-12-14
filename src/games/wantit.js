@@ -100,7 +100,7 @@
     const worn = got && use === 'wear' ? [{ n: got.name, ...propsOf(got) }] : [];
     const mood = !got ? 'waiting' : use === 'eat' ? 'eating' : use === 'hug' ? 'happy' : 'open';
     return html`<div class=${'want-scene' + (done ? ' done' : '')}>
-      <div class="want-door" aria-hidden="true">${art('door', { c: '#3fca74', c2: '#ffd23d', open })}</div>
+      <div class="want-door" aria-hidden="true">${art('door', { c: '#f3d9b8', c2: '#ffd23d', open })}</div>
       <div class=${'want-who' + (huh ? ' huh' : '') + (done ? ' done' : '')} ref=${whoRef}>
         <div class="want-critter">
           <div class="want-body">${critter(r.friend, { mood, worn, look: huh ? 1 : 0 })}</div>
@@ -113,7 +113,7 @@
   }
 
   /* island: Puppy by the hall door, thinking of a ball */
-  const mini = () => Mini([[50, 0, 74, art('door', { c: '#3fca74', c2: '#ffd23d' })], [0, 0, 92, critter('puppy', { mood: 'waiting' })],
+  const mini = () => Mini([[50, 0, 74, art('door', { c: '#f3d9b8', c2: '#ffd23d' })], [0, 0, 92, critter('puppy', { mood: 'waiting' })],
     [34, 50, 52, html`<svg viewBox="0 0 100 100" aria-hidden="true">${artG('thoughtBubble')}<g transform="translate(27 13) scale(.52)">${artG('ball', { c: '#ff4d5a' })}</g></svg>`]]);
 
   registerGame({

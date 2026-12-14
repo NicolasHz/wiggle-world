@@ -12,7 +12,7 @@
 
   const PLATE = { puppy: '#3a9dff', kitty: '#ff78c4' }, CUP = { puppy: '#3a9dff', kitty: '#ff4d5a' };
   const SPOT_X = [[50], [33, 67], [21, 50, 79]];  // where the strawberries sit across a plate (% of its width)
-  const SPOT = '#d6cfe3';                         // an empty spot: a pale strawberry shape on the dish
+  const SPOT = '#b9aed0';                         // an empty spot: a pale strawberry shape on the dish
   const LEVELS = 5;
   const other = (k) => (k === 'puppy' ? 'kitty' : 'puppy');
 
@@ -31,7 +31,7 @@
         const a = document.querySelector(`[data-target="${t.key}"]`), b = document.querySelector(`[data-target="${other(t.key)}"]`);
         if (!a || !b) return undefined;
         const ca = center(a), cb = center(b);
-        return { rest: { x: (ca.x + cb.x) / 2, y: Math.min(ca.y, cb.y) - ca.h * 0.15 }, quiet: true };   // no "oops": nothing was wrong with the strawberry
+        return { rest: { x: (ca.x + cb.x) / 2, y: Math.min(ca.y, cb.y) - ca.h * 1.25 }, quiet: true };   // no "oops": nothing was wrong with the strawberry
       },
     };
     return r;
