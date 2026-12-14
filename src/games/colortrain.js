@@ -47,7 +47,8 @@
         let s = Math.min(30 * vm, (0.94 * W) / T, 0.7 * H);
         if (s < 26 * vm) s = Math.min(26 * vm, (W - 4 * vm) / n);       // the wagons stay big; the engine may run off the edge
         const left = s * T <= W ? (W - s * T) / 2 : 2 * vm;
-        const track = H - Math.max(14, 3 * vm);                           // the rails, just above the riders on the grass
+        const rise = H > W ? Math.min(0.1 * H, 11 * vm) : 0;             // portrait: the sky above is empty, so the train rides higher on the hills
+        const track = H - Math.max(14, 3 * vm) - rise;                    // the rails, just above the riders on the grass
         setG((o) => (o && o.s === s && o.left === left && o.track === track ? o : { s, left, track }));
       };
       fit();

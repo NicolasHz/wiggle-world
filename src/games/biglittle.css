@@ -19,6 +19,16 @@
 .bl-rk.mid{flex:1;min-height:0;height:auto}
 .bl-rk.foot{aspect-ratio:100/24}
 .bl .lay-items{z-index:3}
-@media (max-height:520px){.bl .lay-items{gap:10px;padding-top:12px;padding-bottom:48px}}
+@media (max-height:520px){.bl .lay-items{gap:8px;padding-top:12px;padding-bottom:48px}}
 @media (orientation:portrait){.bl{--big:min(56vmin,44vh)}}
+/* small screens (item at its 96 px floor): the clothes are drawn bigger inside their box so the little one is not a speck
+   (about 57-65 px). Both sizes scale together, the big-to-little ratio is unchanged; the touch box stays 96 px.
+   Level 4 already has closer sizes (72%), so it needs less. */
+.bl-z{display:contents}
+@media (max-width:480px),(max-height:480px){
+  .bl-z>svg{transform:scale(1.5)}.bl-z.near>svg{transform:scale(1.2)}
+  /* the bigger drawings need room at the right edge: the rack and its column of clothes move 28 px left together */
+  .bl.lay.pair .lay-items{padding-right:calc(3vmin + 28px)}
+  .bl .bl-rack{right:calc(6vmin + var(--item) / 2 - var(--rack) / 2 + 28px)}
+}
 .bl .dtray .ditem::after{display:none} /* the clothes hang on the rack: no floor shadow under them */

@@ -13,7 +13,11 @@
 @keyframes shf-drop{from{transform:scale(1.18)}60%{transform:scale(.94)}to{transform:scale(1)}}
 /* Kitty's bed (top level): the place for the thing that fits no cubby */
 .shf-bed{pointer-events:auto;border-radius:24px}
-.shf-bed>svg{width:100%;height:100%;display:block}
+.shf-bed::before{content:"";position:absolute;left:-6%;right:-6%;bottom:-2%;height:20%;border-radius:50%;background:rgba(255,255,255,.55)} /* a soft mat marks the spot */
+/* while the teddy is carried the bed breathes (transform only) */
+.stage:has(.ditem.dragging[aria-label="teddy"]) .shf-bed{animation:shf-bedpulse .9s ease-in-out infinite}
+@keyframes shf-bedpulse{50%{transform:scale(1.06)}}
+.shf-bed>svg{position:relative;width:100%;height:100%;display:block}
 .shf-teddy{position:absolute;left:34%;top:6%;width:52%;aspect-ratio:1;animation:shf-drop .32s ease-out backwards}
 .shf-teddy svg{width:100%;height:100%;display:block}
 /* Kitty; payoff (inside the 2.5 s round pause): she hops down onto the rug and lies down */
@@ -24,4 +28,4 @@
 @keyframes shf-nap{0%{transform:none}14%{transform:translateY(-7%) scale(.97,1.04)}
   55%{transform:translate(var(--dx),var(--dy))}68%{transform:translate(var(--dx),var(--dy)) scale(1.05,.93)}
   100%{transform:translate(var(--dx),var(--dy)) rotate(78deg)}}
-@media (prefers-reduced-motion:reduce){.shf-kit.done{animation-duration:.6s}}
+@media (prefers-reduced-motion:reduce){.stage:has(.ditem.dragging[aria-label="teddy"]) .shf-bed{animation:none}.shf-kit.done{animation-duration:.6s}}
