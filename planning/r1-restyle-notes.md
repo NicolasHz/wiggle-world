@@ -20,4 +20,13 @@ New art (planning/art-tools/parts/51-restyle.js, documented in art-manifest.md):
 
 ## Check results
 
-todo
+All run from tests/engine with the venv python, against the built docs.
+
+- noemoji_test.py (new): 25 islands, map plus every game, no emoji or text at 1180x820, 390x844 and 844x390. The scan was verified to catch an injected emoji, letter and SVG text node.
+- smoke.py 1180x820, 390x844, 844x390: no errors.
+- engine_tests.py: 30 passed, 0 failed. registry_tests.py: 27 passed, 0 failed. hooks_test.py: 14/14 passed. choose_test.py: no page errors, 3/3.
+- play.py 1180x820: 15 DropGame games played, no errors.
+- audit.py and audit.py --max: ALL CLEAN (the known Shape Box phone-landscape item did not appear).
+- ../lint_games.py: no problems.
+
+Left over: none for the nine games. Old-style minis for games outside the nine remain in the `mini` object by design.
