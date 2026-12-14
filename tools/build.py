@@ -14,6 +14,8 @@ for t in (lines if EMBED_VOICE else []):
     if os.path.exists(p): voice[t] = base64.b64encode(open(p, 'rb').read()).decode()
     else: miss.append(t)
 sfx = {n[:-4]: base64.b64encode(open(f'{ROOT}/assets/sfx/{n}', 'rb').read()).decode() for n in sorted(os.listdir(f'{ROOT}/assets/sfx')) if n.endswith('.mp3')}
+mpath = f'{ROOT}/assets/music/theme.mp3'  # the background theme (optional): one loop, decoded on the first touch
+music = base64.b64encode(open(mpath, 'rb').read()).decode() if os.path.exists(mpath) else ''
 recs = {n[:-4]: base64.b64encode(open(f'{ROOT}/assets/animals/{n}', 'rb').read()).decode() for n in sorted(os.listdir(f'{ROOT}/assets/animals')) if n.endswith('.mp3')}
 css, js, data = (open(f'{SRC}/{f}').read() for f in ('style.css', 'app.js', 'data.js'))
 # the artist's drawing set (global ART); optional: the app shows grey placeholders for anything missing
@@ -31,7 +33,7 @@ art_tag = tag(art, 'art.js') if art else ''
 games_tags = ''.join(tag(code, f'games/{f}') for f, code in games_js)
 manifest = json.dumps({"name": "Wiggle World", "short_name": "Wiggle World", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#8fd6ff", "theme_color": "#8fd6ff", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, indent=1)
 icons = b''.join(open(f'{OUT}/icon-{n}.png', 'rb').read() for n in (180, 192, 512) if os.path.exists(f'{OUT}/icon-{n}.png'))
-ver = hashlib.md5((css + games_css + js + data + art + boot + ''.join(c for _, c in games_js) + str(sorted(voice)) + manifest).encode() + icons).hexdigest()[:8]
+ver = hashlib.md5((css + games_css + js + data + art + boot + ''.join(c for _, c in games_js) + str(sorted(voice)) + manifest + json.dumps(sfx, sort_keys=True) + json.dumps(recs, sort_keys=True) + music).encode() + icons).hexdigest()[:8]
 page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -43,7 +45,7 @@ page = f'''<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>html{{background:#8fd6ff}}{css}{games_css.replace('</style', '')}</style></head><body><div id="app"></div>
-<script>window.BUILD={json.dumps({'ver': ver, 'date': datetime.date.today().isoformat()})};window.VOICE={json.dumps(voice, separators=(',', ':'))};window.RECS={json.dumps(recs, separators=(',', ':'))};window.SFX={json.dumps(sfx, separators=(',', ':'))};</script>
+<script>window.BUILD={json.dumps({'ver': ver, 'date': datetime.date.today().isoformat()})};window.VOICE={json.dumps(voice, separators=(',', ':'))};window.RECS={json.dumps(recs, separators=(',', ':'))};window.SFX={json.dumps(sfx, separators=(',', ':'))};window.MUSIC={json.dumps(music)};</script>
 <script>{lib('preact/dist/preact.min.umd.js')}</script>
 <script>{lib('preact/hooks/dist/hooks.umd.js')}</script>
 <script>{lib('htm/dist/htm.umd.js')}</script>

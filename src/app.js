@@ -134,8 +134,40 @@ async function keepAwake() {
 }
 function unlock() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iOS: play even with the silent switch on
-  ac(); keepAwake();
+  ac(); keepAwake(); Theme.apply();
 }
+/* Background theme: one quiet loop (window.MUSIC, injected by the build from assets/music/theme.mp3). It starts on the first
+   touch, plays softer inside a game than on the map, and is silent in the games that make music or animal calls themselves.
+   Grown-ups switch it in the gear panel (saved as ww-music); the Sound switch silences it too. */
+const Theme = (() => {
+  const VOL = { map: 0.2, game: 0.11, off: 0 }, QUIET = ['musicbars', 'music', 'animals'];
+  let on = true, where = 'map', src = null, gain = null, loading = false;
+  try { on = localStorage.getItem('ww-music') !== '0'; } catch (e) {}
+  const level = () => (on && !muted ? VOL[where] : 0);
+  const edges = (buf) => { // an mp3 decodes with a few ms of silence at each end: loop between the first and the last real sample
+    const d = buf.getChannelData(0), n = d.length; let a = 0, b = n - 1;
+    while (a < n && Math.abs(d[a]) < 2e-4) a++; while (b > a && Math.abs(d[b]) < 2e-4) b--;
+    return [a / buf.sampleRate, (b + 1) / buf.sampleRate];
+  };
+  function apply() {
+    const c = actx; if (!c || !window.MUSIC) return;
+    if (level() > 0 && !src && !loading) {
+      loading = true;
+      decodeB64('m:theme', window.MUSIC).then((buf) => {
+        loading = false; if (!buf || src) return;
+        try {
+          const [a, b] = edges(buf);
+          gain = c.createGain(); gain.gain.value = 0; gain.connect(c.destination);
+          src = c.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = a; src.loopEnd = b; src.connect(gain); src.start(0, a);
+          apply();
+        } catch (e) { src = null; }
+      });
+    }
+    if (gain) { try { gain.gain.cancelScheduledValues(c.currentTime); gain.gain.setTargetAtTime(level(), c.currentTime, 0.35); } catch (e) { gain.gain.value = level(); } }
+  }
+  return { get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('ww-music', on ? '1' : '0'); } catch (e) {} apply(); },
+    at(gameId) { where = !gameId ? 'map' : QUIET.includes(gameId) ? 'off' : 'game'; apply(); }, apply, level };
+})();
 function tone(f, d = 0.25, type = 'sine', v = 0.25, at = 0, f2 = null) {
   if (muted) return; const c = ac(); if (!c) return;
   const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
@@ -1672,7 +1704,7 @@ function Finale() {
    No feedback for the first 600 ms, then a thin ring fills over the remaining 2.4 s. Moving more than
    12 px cancels. A short tap does nothing at all. Panel: sound, full screen, tips, levels reset, build. */
 const GATE = { hold: 3000, quiet: 600, slop: 12 };
-function ParentGear({ isMuted, toggleMute }) {
+function ParentGear({ isMuted, toggleMute, musicOn, toggleMusic }) {
   const [open, setOpen] = useState(false), [holding, setHolding] = useState(false), [armed, setArmed] = useState(false), [note, setNote] = useState('');
   const t = useRef([]), start = useRef(null);
   const stop = () => { t.current.forEach(clearTimeout); t.current = []; start.current = null; setHolding(false); };
@@ -1699,6 +1731,7 @@ function ParentGear({ isMuted, toggleMute }) {
     ${open && html`<div class="panelwrap" onClick=${(e) => { if (e.target === e.currentTarget) setOpen(false); }}><div class="panel" role="dialog" aria-label="Grown-up settings">
       <h2>For grown-ups</h2>
       <button class="prow" onClick=${toggleMute}><span>Sound</span><b class=${isMuted ? '' : 'on'}>${isMuted ? 'Off' : 'On'}</b></button>
+      ${window.MUSIC && html`<button class="prow" onClick=${toggleMusic}><span>Music</span><b class=${musicOn && !isMuted ? 'on' : ''}>${musicOn ? 'On' : 'Off'}</b></button>`}
       ${CAN_FULL && html`<button class="prow" onClick=${full}><span>Full screen</span><b>Toggle</b></button>`}
       <button class=${'prow' + (armed ? ' warn' : '')} onClick=${resetLevels}><span>${armed ? 'Tap again to reset' : 'Game levels'}</span><b>${armed ? 'Reset' : saved ? saved + ' saved' : 'None yet'}</b></button>
       ${note && html`<p class="pnote">${note}</p>`}
@@ -2087,8 +2120,12 @@ function App() {
     muted = !muted; setMuted(muted);
     try { localStorage.setItem('ww-muted', muted ? '1' : '0'); } catch (e) {}
     if (!muted) { unlock(); sfx.yay(); } else hush();
+    Theme.apply();
   };
-  const gear = html`<${ParentGear} isMuted=${isMuted} toggleMute=${toggleMute}/>`;
+  const [musicOn, setMusicOn] = useState(Theme.on);
+  const toggleMusic = () => { Theme.set(!Theme.on); setMusicOn(Theme.on); unlock(); };
+  useEffect(() => { Theme.at(scr); }, [scr]);   // quieter inside a game, silent in the games that make their own music
+  const gear = html`<${ParentGear} isMuted=${isMuted} toggleMute=${toggleMute} musicOn=${musicOn} toggleMusic=${toggleMusic}/>`;
   const C = g && g.comp, scene = g && g.scene, ctx = g && ctxFor(g.id, visit, end);
   const o = from.current || { x: 0, y: 0 };
   return html`<${Home} open=${open} away=${phase === 'game'} back=${back} gear=${gear}/>
@@ -2111,6 +2148,7 @@ D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id],
    src/boot.js renders WW.App after every game file has run. */
 window.WW = Object.assign(window.WW || {}, {
   version: (window.BUILD || {}).ver,
+  Theme, // the background theme: Theme.on, Theme.set(bool), Theme.level() (0 when off or muted)
   // preact and hooks
   h, html, render, createContext: preact.createContext, Fragment: preact.Fragment,
   useState, useEffect, useLayoutEffect, useRef, useMemo, useContext, useCallback: preactHooks.useCallback, useReducer: preactHooks.useReducer, useErrorBoundary,
@@ -2138,6 +2176,7 @@ window.WW = Object.assign(window.WW || {}, {
 });
 
 ['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
+document.addEventListener('pointerdown', unlock, { capture: true, passive: true }); // the first touch anywhere starts the audio (and the theme), also on the map
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (actx && actx.state !== 'running') actx.resume().catch(() => {}); } });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });

@@ -1,6 +1,6 @@
 // offline cache. The version changes with every build, so the browser installs a new worker and the new cache replaces the old one.
 // The whole app is one page (index.html), so a cached copy of it is a complete, working app.
-const CACHE='wiggle-6b26876c';
+const CACHE='wiggle-79f87940';
 const PAGE='./index.html';
 const CORE=[PAGE,'./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 const FONTS=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;

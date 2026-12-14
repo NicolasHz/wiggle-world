@@ -19,7 +19,7 @@ var DATA = (function () {
     { n: 'dog', e: '🐶', s: 'woof', rec: 'dog' }, { n: 'cat', e: '🐱', s: 'meow', rec: 'cat' },
     { n: 'duck', e: '🦆', s: 'quack', rec: 'duck' }, { n: 'sheep', e: '🐑', s: 'baa', rec: 'sheep' },
     { n: 'chicken', e: '🐔', s: 'cluck', rec: 'chicken' }, { n: 'horse', e: '🐴', s: 'neigh', rec: 'horse' },
-    { n: 'owl', e: '🦉', s: 'hoo', rec: 'owl' }, { n: 'lion', e: '🦁', s: 'roar' }, { n: 'frog', e: '🐸', s: 'ribbit' },
+    { n: 'owl', e: '🦉', s: 'hoo', rec: 'owl' }, { n: 'lion', e: '🦁', s: 'roar' }, { n: 'frog', e: '🐸', s: 'ribbit', rec: 'frog' },
   ];
   const SHAPES = ['circle', 'square', 'triangle', 'star', 'heart'];
   const NUMW = ['zero', 'one', 'two', 'three', 'four', 'five'];
