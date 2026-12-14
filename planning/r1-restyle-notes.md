@@ -14,7 +14,7 @@ New art (planning/art-tools/parts/51-restyle.js, documented in art-manifest.md):
 | bath | done | art pet (`dog/pig/cow/horse/sheep/cat`), `bathtub` (foam heap when clean), `mud` spots, `sponge`, scene `bathroom`, Mini of dog in tub; soap bubbles outlined; mud spots limited to upper 58% so the tub never hides them |
 | flower | done | Scene garden. Plant is art `pot`, `seed`, `leaf`, `bud`, `bloom` (stem is an inked bar). Water and sun buttons use `wateringCan` and `sun`; butterfly is `butterfly`; raindrops have an ink outline. Island: flower plus pot. Nothing left. |
 | cake | done | Scene playroom. Art `cake{candles:false}` (new prop, documented) with up to five `candle`s placed per tap; blow button is a Wiggle with an O mouth; guest is an orange bunny-ear Wiggle that cheers during the song. Smoke is a grey puff line. Island: cake plus guest. Nothing left. |
-| face | todo | |
+| face | done | Scene nursery. Face drawn by art `kidFace` (parts ears, hair, cheeks, eyes, nose, mouth, each still a tappable `.part`). Voice button is a Wiggle with an open mouth. Island: Mini of kidFace. |
 | sort | todo | |
 | daynight | todo | |
 

@@ -812,17 +812,8 @@ function Face() {
   };
   const part = (name, children) => html`<g class="part" ref=${(el) => (refs.current[name] = el)} onPointerDown=${(e) => tap(name, e)}>${children}</g>`;
   return html`<div class="stage face">
-    <svg viewBox="0 0 220 220">
-      ${part('ears', html`<circle cx="34" cy="118" r="20" fill="#f6b47e"/><circle cx="186" cy="118" r="20" fill="#f6b47e"/><circle cx="34" cy="118" r="9" fill="#e8955a"/><circle cx="186" cy="118" r="9" fill="#e8955a"/>`)}
-      <circle cx="110" cy="118" r="78" fill="#ffc994"/>
-      <path d="M110 196 C60 196 32 160 32 118 C40 160 70 186 110 186 C150 186 180 160 188 118 C188 160 160 196 110 196Z" fill="#000" opacity=".06"/>
-      ${part('hair', html`<path d="M38 104 C34 50 76 26 110 28 C146 26 188 50 182 104 C170 84 158 74 140 70 C146 78 146 86 140 92 C128 74 104 68 86 74 C90 80 88 88 82 92 C72 82 60 86 38 104Z" fill="#8a4b2a"/><circle cx="110" cy="30" r="12" fill="#8a4b2a"/>`)}
-      ${part('eyes', html`<ellipse cx="80" cy="116" rx="14" ry="16" fill="#fff"/><ellipse cx="140" cy="116" rx="14" ry="16" fill="#fff"/><circle cx="82" cy="119" r="8.5" fill="#2b2140"/><circle cx="142" cy="119" r="8.5" fill="#2b2140"/><circle cx="85" cy="115" r="3" fill="#fff"/><circle cx="145" cy="115" r="3" fill="#fff"/>`)}
-      ${part('cheeks', html`<ellipse cx="62" cy="148" rx="13" ry="8" fill="#ff7fa0" opacity=".55"/><ellipse cx="158" cy="148" rx="13" ry="8" fill="#ff7fa0" opacity=".55"/>`)}
-      ${part('nose', html`<ellipse cx="110" cy="140" rx="11" ry="8" fill="#f09a6a"/><ellipse cx="106" cy="137" rx="3.5" ry="2.2" fill="#fff" opacity=".5"/>`)}
-      ${part('mouth', html`<path d="M84 160 Q110 188 136 160 Q110 170 84 160Z" fill="#c2334f"/><path d="M98 172 Q110 180 122 172 Q110 168 98 172Z" fill="#ff7f96"/>`)}
-    </svg>
-    ${voiceOn && html`<button class="iconbtn qbtn" aria-label="Ask me" onPointerDown=${() => { sfx.tap(); ask(); }}>${Icon.question}</button>`}
+    <svg viewBox="0 1 100 98" aria-hidden="true">${artSet() && artSet().kidFace ? artSet().kidFace(part) : null}</svg>
+    ${voiceOn && html`<button class="iconbtn qbtn" aria-label="Ask me" onPointerDown=${() => { sfx.tap(); ask(); }}>${wig('#9d6bff', { mood: 'open' })}</button>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1813,12 +1804,11 @@ const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'me
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
 /* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
-const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden', cake: 'playroom' };
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden', cake: 'playroom', face: 'nursery' };
 
 /* ================= games list ================= */
 const mini = {
   bars: html`<svg viewBox="0 0 100 100">${BAR_COLORS.slice(0, 5).map((c, i) => html`<rect x=${4 + i * 19.5} y=${8 + i * 8} width="15" height=${84 - i * 16} rx="6" fill=${c} stroke="#fff" stroke-width="2.5"/>`)}</svg>`,
-  face: html`<svg viewBox="0 0 100 100"><circle cx="50" cy="54" r="40" fill="#ffc994" stroke="#fff" stroke-width="4"/><path d="M14 48 C14 20 36 10 50 12 C66 10 88 22 86 48 C76 38 62 34 50 36 C40 34 26 38 14 48Z" fill="#8a4b2a"/><circle cx="36" cy="56" r="5" fill="#2b2140"/><circle cx="64" cy="56" r="5" fill="#2b2140"/><path d="M38 70 Q50 82 62 70" stroke="#c2334f" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
   paint: html`<svg viewBox="0 0 100 100"><path d="M10 70 C25 30 45 30 50 55 C55 80 78 78 90 30" stroke="#ff4d5a" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M12 86 C30 60 50 64 60 76 C70 88 82 84 90 64" stroke="#ffd23d" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="76" cy="16" r="9" fill="#3a9dff"/></svg>`,
   sorter: html`<svg viewBox="0 0 100 100"><rect x="8" y="30" width="84" height="62" rx="10" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="4" y="22" width="92" height="20" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="26" cy="32" r="7" fill="#3b2a1a"/><rect x="43" y="25" width="14" height="14" rx="3" fill="#3b2a1a"/><path d="M74 25 L82 39 H66Z" fill="#3b2a1a"/><circle cx="50" cy="12" r="10" fill="#3a9dff" stroke="#fff" stroke-width="3"/></svg>`,
   dress: html`<svg viewBox="0 -40 200 200"><${CritterHead} kind="bear"/><g transform="translate(0 -4)">${itemArt('crown')}</g></svg>`,
@@ -1835,7 +1825,7 @@ const COMP = {
   peek: { bg: 'linear-gradient(#9fdcff 0,#d6f1ff 62%,#7ccf55 62%,#5cb847 100%)', tile: '#5cb847', icon: wig('#ff78c4', { ears: 'bunny', mood: 'open' }), comp: Peekaboo },
   bubbles: { bg: 'linear-gradient(#4fb8ff,#1f6fd1)', tile: '#1f8ae0', icon: '🍓', comp: () => html`<${Floaters} kind="bubble"/>` },
   find: { bg: 'linear-gradient(#ffe39a,#ffb36b)', tile: '#ffb21f', icon: '🐶', comp: () => html`<${Choose} make=${makeFind} mascot="#ff9a1f" ears="round"/>` },
-  face: { bg: 'linear-gradient(#ffe0ec,#ffb3cf)', tile: '#ff6fa0', icon: mini.face, comp: Face },
+  face: { bg: 'linear-gradient(#ffe0ec,#ffb3cf)', tile: '#ff6fa0', icon: art('kidFace'), comp: Face },
   paint: { bg: 'linear-gradient(#e6f7ff,#c9e9ff)', tile: '#ff7a3d', icon: mini.paint, comp: Paint },
   sorter: { bg: 'linear-gradient(#d8f3ff,#9fdcff)', tile: '#e8453c', icon: mini.sorter, comp: Story(makeSorter, SorterScene, 'sorterg') },
   dress: { bg: 'linear-gradient(#fff0d6,#ffd1e8)', tile: '#c98b55', icon: mini.dress, comp: Dress },
@@ -1901,6 +1891,7 @@ const MINI = {
   peek: () => Mini([[22, 26, 66, wig('#ff78c4', { ears: 'bunny', mood: 'open' })], [4, 0, 64, art('bush')]]),
   flower: () => Mini([[28, 0, 100, art('flower')], [0, 0, 50, art('pot', { c: '#e2865a' })]]),
   cake: () => Mini([[4, 0, 88, art('cake')], [64, 0, 40, wig('#ff9a1f', { ears: 'bunny' })]]),
+  face: () => Mini([[6, 0, 96, art('kidFace')]]),
   bath: () => Mini([[24, 30, 62, art('dog')], [0, 0, 64, art('bathtub', { foam: true })]]),
   bears: () => Mini([[0, 0, 100, critter('bear')], [44, 0, 62, critter('bear')], [70, 0, 30, art('bowl')]]),
   train: () => Mini([[0, 2, 56, html`<svg viewBox="0 0 120 96"><rect x="6" y="34" width="108" height="44" rx="12" fill="#ffd23d"/><rect x="6" y="66" width="108" height="12" rx="6" fill="#000" opacity=".12"/><circle cx="34" cy="80" r="11" fill="#2b2140"/><circle cx="86" cy="80" r="11" fill="#2b2140"/></svg>`],
