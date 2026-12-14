@@ -16,7 +16,7 @@ async def back_home(pg):
         await pg.locator('.backbtn').click(); await pg.wait_for_timeout(500)
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking','--no-first-run'])
+        b=await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=__import__('chrome').ARGS)
         ctx=await b.new_context(viewport={'width':1180,'height':820}, has_touch=True)
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(800)
@@ -129,10 +129,10 @@ async def main():
                 await pg.wait_for_timeout(2700 if rnd<2 else 3500)
             return n
         n0=await clean_run()
-        m=(await pg.evaluate("()=>WW.Mastery.all()")).get('train',{})
+        m=(await pg.evaluate("()=>WW.Mastery.all()")).get('colortrain',{})
         check('one clean run: level stays, clean streak 1', m.get('lv')==0 and m.get('streak')==1, json.dumps(m))
         await clean_run()
-        m=(await pg.evaluate("()=>WW.Mastery.all()")).get('train',{})
+        m=(await pg.evaluate("()=>WW.Mastery.all()")).get('colortrain',{})
         check('two clean runs in a row move the level up (UP_AFTER = 2)', m.get('lv')==1 and m.get('streak')==0, json.dumps(m))
         await pg.reload(); await pg.wait_for_timeout(900)
         await open_game(pg, 'Color Train', 900)

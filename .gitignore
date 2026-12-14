@@ -3,3 +3,4 @@ tools/models/
 __pycache__/
 .DS_Store
 tests/games/shots/
+.venv/

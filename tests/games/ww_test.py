@@ -9,9 +9,12 @@
 
 The glow probe finds the right target the way a child would: an item is held over each target in turn and only the
 right one glows (.near). That needs no knowledge of the game's data, so it works for every DropGame game.
+An item that no target glows for (a wrong choice in a give game) is put back, and the next item is tried.
 Games that are not DropGame (taps, custom drags) write their own round solver and reuse open(), shot(), errors."""
-import json, os, time
+import json, os, sys, time
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'engine'))
+from chrome import chrome, ARGS   # $CHROME, or the first Chrome found on this machine; launch arguments (no network)
 
 ROOT = os.environ.get('WW_ROOT', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')))  # a phase-2 engineer points this at their worktree
 URL = f'file://{ROOT}/docs/index.html'
@@ -19,11 +22,11 @@ SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
 VIEWPORTS = {'ipadL': (1180, 820), 'ipadP': (820, 1180), 'mini': (1133, 744), 'phoneP': (390, 844), 'phoneL': (844, 390)}
 
 class Session:
-    def __init__(self, chrome=os.environ.get('CHROME', '/usr/bin/google-chrome')):
-        self.chrome, self.errors = chrome, []
+    def __init__(self, chrome_path=None):
+        self.chrome, self.errors = chrome_path or chrome(), []
     def __enter__(self):
         self.pw = sync_playwright().start()
-        self.browser = self.pw.chromium.launch(executable_path=self.chrome, args=['--disable-background-networking', '--no-first-run'])
+        self.browser = self.pw.chromium.launch(executable_path=self.chrome, args=ARGS)
         return self
     def __exit__(self, *a):
         self.browser.close(); self.pw.stop()
@@ -59,18 +62,20 @@ class Session:
             if not tc: continue
             pg.mouse.move(*tc, steps=5); pg.wait_for_timeout(40)
             if t.evaluate("e => e.classList.contains('near')"): chosen = t; break
-        if chosen is None and targets: pg.mouse.move(*self._centre(targets[0]), steps=3)
+        if chosen is None:   # no target wants this item (a wrong choice in a give game): put it back where it was
+            pg.mouse.move(*c, steps=3); pg.mouse.up(); pg.wait_for_timeout(120); return False
         pg.mouse.up(); pg.wait_for_timeout(420)
         return not item.evaluate('e => e.isConnected')
 
     def solve_round(self, pg, max_moves=40):
-        """Place tray items until the round is done (.dgame.done). Returns the number of items placed."""
+        """Place tray items until the round is done (.dgame.done). Returns the number of items placed.
+        Each move tries the tray items in turn and places the first one that some target glows for."""
         placed = 0
         for _ in range(max_moves):
             if pg.locator('.dgame.done').count(): break
             items = pg.query_selector_all('.dtray .ditem:not(.empty)')
-            if not items: break
-            placed += 1 if self.drag_to_right_target(pg, items[0]) else 0
+            if not items or not any(self.drag_to_right_target(pg, it) for it in items): break
+            placed += 1
         return placed
 
     def play_run(self, pg, rounds=3, on_round=None):

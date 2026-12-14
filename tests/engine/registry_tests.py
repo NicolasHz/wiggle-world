@@ -17,7 +17,7 @@ async def run_rounds(pg, n=3):
         await pg.wait_for_timeout(2700 if rnd<n-1 else 600)
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking','--no-first-run'])
+        b=await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=__import__('chrome').ARGS)
         for vp in [(1180,820),(390,844)]:
             pg=await b.new_page(viewport={'width':vp[0],'height':vp[1]}, has_touch=True); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto(URL); await pg.wait_for_timeout(700)
@@ -34,11 +34,12 @@ async def main():
                 pos=await pg.evaluate("""()=>{const g=WW.registerGame({id:'_t_big',name:'t',order:'Big and Little',comp:()=>null}); const all=WW.games(), ids=all.map(x=>x.id);
                   const lead=ids.indexOf('_t_big')>=0 && ids.indexOf('_t_big')<all.findIndex(x=>x.tier>0);   // ahead of every older game
                   const first=ids[0]; WW.registerGame({id:'_t_big2',name:'t',order:'Pop!',comp:()=>null}); const ids2=WW.games().map(x=>x.id);
-                  WW.registerGame({id:'_t_big',name:'t',order:9,tier:1,comp:()=>null}); const ids3=WW.games().map(x=>x.id), i=ids3.indexOf('_t_big');
-                  const r={order:g.order, newFirst:lead?'_t_big':first, newOrder:ids2.filter(x=>x.startsWith('_t_big')), tier1:[ids3[i-1],ids3[i+1]]};
+                  WW.registerGame({id:'_t_big',name:'t',order:9,tier:1,comp:()=>null}); const all3=WW.games(), ids3=all3.map(x=>x.id), i=ids3.indexOf('_t_big');
+                  const r={order:g.order, newFirst:lead?'_t_big':first, newOrder:ids2.filter(x=>x.startsWith('_t_big')), tier1:[ids3[i-1],ids3[i+1]], around:[all3[i-1],all3[i+1]].map(x=>x?[x.tier,x.order]:null)};
                   ['_t_big','_t_big2'].forEach(id=>WW.registerGame({id,name:'t',hidden:true,comp:()=>null})); return r;}""")
                 check("new games lead the map, in educator order (Release 1 map rule)", pos['order']==9 and pos['newFirst']=='_t_big' and pos['newOrder']==['_t_big2','_t_big'], str(pos))
-                check("with tier 1, 'Big and Little' (9) sits between Yummy (8) and Bath Time (11)", pos['tier1']==['eats','bath'], str(pos['tier1']))
+                ar=pos['around']   # whichever older games are still on the map: the one before has a lower number, the one after a higher one
+                check("with tier 1, 'Big and Little' (9) sits among the older games, in educator order", ar[0] and ar[1] and ar[0][0]==1 and ar[1][0]==1 and ar[0][1]<=9<=ar[1][1], f"{pos['tier1']} {ar}")
                 bad=await pg.evaluate("()=>WW.registerGame({id:'nocomp'})")
                 check('registerGame rejects a game without comp', bad is None)
             await pg.goto('about:blank'); await pg.goto(URL+'#play=_example'); await pg.wait_for_timeout(1300)

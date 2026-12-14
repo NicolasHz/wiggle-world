@@ -1,10 +1,10 @@
-"""play.py WxH [game names...] : plays drag games (DropGame) through a full run with a glow-probe solver.
-The right target is found the way a child would: hover the item over each target; only the right one glows."""
+"""play.py WxH [game names...] [--max] : plays drag games (DropGame) through a full run with a glow-probe solver.
+The right target is found the way a child would: hover the item over each target; only the right one glows.
+Without names it plays every game on the map that is a DropGame (the others are opened and left). --max: every level at its top."""
 import asyncio, sys, json
 from playwright.async_api import async_playwright
 URL='file://' + __import__('os').environ.get('WW_ROOT', __import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', '..'))) + '/docs/index.html'
 MAX='--max' in sys.argv
-STORY=['Shape Hunt','Bear Family','Color Train','Build a House','Feed My Friend','Who Eats What','Tidy Up','Shape Sorter','Puzzles','Color Sort']
 async def center(h):
     b=await h.bounding_box(); return (b['x']+b['width']/2, b['y']+b['height']/2) if b else None
 async def solve_item(pg, item, sloppy=False):
@@ -19,14 +19,16 @@ async def solve_item(pg, item, sloppy=False):
         if not tc: continue
         await pg.mouse.move(tc[0], tc[1], steps=5); await pg.wait_for_timeout(40)
         if await t.evaluate("e=>e.classList.contains('near')"): chosen=t; break
-    if chosen is None and targets:
-        # nothing glowed (e.g. target full): drop on the first target
-        tc=await center(targets[0]); await pg.mouse.move(*tc, steps=3)
+    if chosen is None:   # no target wants this item (a wrong choice in a give game): put it back where it was
+        await pg.mouse.move(*c, steps=3); await pg.mouse.up(); await pg.wait_for_timeout(120); return 'stuck'
     await pg.mouse.up(); await pg.wait_for_timeout(420)
     return 'placed' if not await item.evaluate("e=>e.isConnected") else 'stuck'
 async def play_game(pg, name, log):
-    await pg.locator(f'.island[aria-label="{name}"]').evaluate("e=>{e.scrollIntoView({inline:'center'}); e.click()}")
+    isl=pg.locator(f'.island[aria-label="{name}"]')
+    if not await isl.count(): log.append(f'{name}: not on the map'); return [], 'missing'
+    await isl.evaluate("e=>{e.scrollIntoView({inline:'center'}); e.click()}")
     await pg.wait_for_timeout(900)
+    if not await pg.locator('.dgame').count(): return [], 'not-dropgame'
     rounds=[]
     for rnd in range(6):
         await pg.wait_for_timeout(500)
@@ -37,7 +39,10 @@ async def play_game(pg, name, log):
             if await pg.locator('.dgame.done').count(): break
             items=await pg.query_selector_all('.dtray .ditem:not(.empty)')
             if not items: break
-            r=await solve_item(pg, items[0])
+            r='stuck'
+            for it in items:   # the first item that some target glows for
+                r=await solve_item(pg, it)
+                if r=='placed': break
             if r=='placed': placed+=1
             else: stuck+=1
             if stuck>6: log.append(f'{name}: round {rnd+1} stuck'); break
@@ -50,25 +55,30 @@ async def play_game(pg, name, log):
     end='endcard' if await pg.locator('.endcard').count() else 'finale' if await pg.locator('.finale').count() else 'map' if not await pg.locator('.screen.game').count() else 'game'
     return rounds, end
 async def main():
-    w,h=(int(x) for x in sys.argv[1].split('x')); names=[a for a in sys.argv[2:] if not a.startswith('--')] or STORY
+    w,h=(int(x) for x in sys.argv[1].split('x')); names=[a for a in sys.argv[2:] if not a.startswith('--')]
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking','--no-first-run'])
+        b=await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=__import__('chrome').ARGS)
         ctx=await b.new_context(viewport={'width':w,'height':h}, has_touch=True)
-        if MAX: await ctx.add_init_script("try{const ids=['shapehunt','bears','train','house','feedn','eats','tidy','sorter','puzzle','sort'];const m={};ids.forEach(i=>m[i]={lv:9,best:9,streak:0,at:Date.now()});localStorage.setItem('ww-mastery',JSON.stringify(m))}catch(e){}")
         pg=await ctx.new_page()
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(800)
-        log=[]
+        if MAX:
+            await pg.evaluate("()=>{const m={};WW.games().forEach(g=>{m[g.id]={lv:9,best:9,streak:0,at:Date.now()}});localStorage.setItem('ww-mastery',JSON.stringify(m))}")
+            await pg.reload(); await pg.wait_for_timeout(800)
+        names=names or await pg.locator('.island').evaluate_all('els=>els.map(e=>e.getAttribute("aria-label"))')
+        log=[]; played=0
         for nm in names:
             rounds,end=await play_game(pg, nm, log)
-            mast=await pg.evaluate("()=>localStorage.getItem('ww-mastery')")
-            print(f'{nm:15s} rounds(items,targets,placed,done)={rounds} end={end}')
+            if end!='not-dropgame':
+                played+=1; ok=end=='map' and len(rounds)==3 and all(r[3] for r in rounds)
+                print(f'{"PASS" if ok else "FAIL"} {nm:18s} rounds(items,targets,placed,done)={rounds} end={end}')
             if await pg.locator('.endcard').count(): await pg.locator('.bigbtn.home').click(); await pg.wait_for_timeout(500)
             for _ in range(8):
                 if not await pg.locator('.screen.game').count(): break
                 await pg.wait_for_timeout(500)
             if await pg.locator('.screen.game').count(): await pg.locator('.backbtn').click(); await pg.wait_for_timeout(700)
         print('mastery:', await pg.evaluate("()=>localStorage.getItem('ww-mastery')"))
+        print(f'{played} DropGame games played')
         print('\n'.join(log+errs) or 'no errors')
         await b.close()
 if __name__ == "__main__": asyncio.run(main())

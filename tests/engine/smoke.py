@@ -5,10 +5,10 @@ URL='file://' + __import__('os').environ.get('WW_ROOT', __import__('os').path.ab
 async def main():
     w,h=(int(x) for x in (sys.argv[1] if len(sys.argv)>1 else '1180x820').split('x'))
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking','--no-first-run'])
+        b=await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=__import__('chrome').ARGS)
         pg=await b.new_page(viewport={'width':w,'height':h}, has_touch=True)
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        pg.on('console', lambda m: errs.append('console.'+m.type+': '+m.text) if m.type in ('error',) else None)
+        pg.on('console', lambda m: errs.append('console.'+m.type+': '+m.text) if m.type in ('error',) and 'ERR_NAME_NOT_RESOLVED' not in m.text else None)   # the web font is blocked on purpose (chrome.ARGS)
         await pg.goto(URL); await pg.wait_for_timeout(800)
         names=await pg.locator('.island').evaluate_all('els=>els.map(e=>e.getAttribute("aria-label"))')
         print(len(names),'islands:',', '.join(names))

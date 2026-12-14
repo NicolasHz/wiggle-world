@@ -9,7 +9,7 @@ open('/tmp/ww-noart.html', 'w').write(src[:i] + src[j:])
 URL = 'file:///tmp/ww-noart.html'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking', '--no-first-run'])
+        b = await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=ARGS)
         pg = await b.new_page(viewport={'width': 1180, 'height': 820}, has_touch=True); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(800)
         print('ART defined:', await pg.evaluate('() => typeof window.ART'), '| islands:', await pg.locator('.island').count())
