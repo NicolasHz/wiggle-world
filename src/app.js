@@ -1052,7 +1052,7 @@ function SortScene({ round, placed, tref }) {
 const BATH = BATH_ANIMALS.map((n) => ANIMALS.find((a) => a.n === n));
 function newMud(prev) {
   const a = pickNot(BATH, prev && prev.a);
-  const spots = Array.from({ length: 7 }, (_, i) => ({ id: i, x: rand(22, 78), y: rand(22, 78), s: rand(15, 24), r: rand(0, 360) }));
+  const spots = Array.from({ length: 7 }, (_, i) => ({ id: i, x: rand(22, 78), y: rand(18, 58), s: rand(15, 24), r: rand(0, 360) }));
   return { id: uid(), a, spots };
 }
 function Bath({ onEnd }) {
@@ -1098,13 +1098,13 @@ function Bath({ onEnd }) {
   return html`<div class="stage bath" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
     <div class="tub-wrap">
       <div class=${'bathpet' + (left === 0 ? ' shiny' : '')} key=${r.id}>
-        <span class="pet">${r.a.e}</span>
-        ${r.spots.map((s) => html`<div class="mud" ref=${(el) => (spotEls.current[s.id] = el)} style=${`left:${s.x}%;top:${s.y}%;width:${s.s}%;height:${s.s}%;transform:translate(-50%,-50%) rotate(${s.r}deg)`}></div>`)}
+        <span class="pet">${art(r.a.n)}</span>
+        ${r.spots.map((s) => html`<div class="mud" ref=${(el) => (spotEls.current[s.id] = el)} style=${`left:${s.x}%;top:${s.y}%;width:${s.s}%;height:${s.s}%;transform:translate(-50%,-50%) rotate(${s.r}deg)`}>${art('mud')}</div>`)}
       </div>
-      <svg class="tub" viewBox="0 0 300 120" preserveAspectRatio="none"><path d="M0 20 H300 V40 Q300 112 230 112 H70 Q0 112 0 40Z" fill="#fff"/><path d="M0 20 H300 V34 H0Z" fill="#e8f4ff"/><g fill="#fff" stroke="#d6ecff" stroke-width="2"><circle cx="40" cy="18" r="16"/><circle cx="66" cy="12" r="12"/><circle cx="240" cy="16" r="15"/><circle cx="262" cy="10" r="10"/><circle cx="150" cy="14" r="12"/></g><rect x="60" y="110" width="14" height="10" rx="4" fill="#9db7cc"/><rect x="226" y="110" width="14" height="10" rx="4" fill="#9db7cc"/></svg>
+      <svg class="tub" viewBox="0 8 100 88" aria-hidden="true">${artG('bathtub', { foam: left === 0 })}</svg>
     </div>
     ${bubbles.map((b) => html`<i class="soap" key=${b.id} style=${`left:${b.x}px;top:${b.y}px;width:${b.s}px;height:${b.s}px`}></i>`)}
-    ${sponge && html`<div class="sponge" style=${`left:${sponge.x}px;top:${sponge.y}px`}></div>`}
+    ${sponge && html`<div class="sponge" style=${`left:${sponge.x}px;top:${sponge.y}px`}>${art('sponge')}</div>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1821,7 +1821,7 @@ const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'me
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
 /* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
-const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom' };
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom' };
 
 /* ================= games list ================= */
 const mini = {
@@ -1849,7 +1849,7 @@ const COMP = {
   dress: { bg: 'linear-gradient(#fff0d6,#ffd1e8)', tile: '#c98b55', icon: mini.dress, comp: Dress },
   puzzle: { bg: 'linear-gradient(#e3fbe0,#a9e6a0)', tile: '#2fb36a', icon: mini.puzzle, comp: Story(makePuzzle, PuzzleScene, 'puzzleg', { levels: 2 }) },
   sort: { bg: 'linear-gradient(#fff5d1,#ffe19a)', tile: '#ffb21f', icon: mini.sort, comp: Story(makeSort, SortScene, 'sortg', { layout: 'containers' }) },
-  bath: { bg: 'linear-gradient(#e2f6ff,#a9dcff)', tile: '#55b8f0', icon: '🛁', comp: Bath },
+  bath: { bg: 'linear-gradient(#e2f6ff,#a9dcff)', tile: '#55b8f0', icon: art('bathtub', { foam: true }), comp: Bath },
   vehicles: { bg: 'linear-gradient(#cfefff,#9fd7a0)', tile: '#ff7a3d', icon: '🚂', comp: Vehicles },
   shadow: { bg: 'linear-gradient(#fff7e0,#ffd7a8)', tile: '#5a4d7a', icon: html`<span class="shadowtile">🐰</span>`, comp: () => html`<${Choose} make=${makeShadow} mascot="#9d6bff" ears="bunny"/>` },
   flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: '🌻', comp: Flower },
@@ -1907,6 +1907,7 @@ const withArt = (name, fallback) => () => (hasArt(name) ? Mini([[18, 0, 100, art
 const MINI = {
   balloons: () => Mini([[8, 16, 92, html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`], [44, 4, 70, html`<svg viewBox="0 0 60 96"><${Balloon} c="#3a9dff"/></svg>`]]),
   peek: () => Mini([[22, 26, 66, wig('#ff78c4', { ears: 'bunny', mood: 'open' })], [4, 0, 64, art('bush')]]),
+  bath: () => Mini([[24, 30, 62, art('dog')], [0, 0, 64, art('bathtub', { foam: true })]]),
   bears: () => Mini([[0, 0, 100, critter('bear')], [44, 0, 62, critter('bear')], [70, 0, 30, art('bowl')]]),
   train: () => Mini([[0, 2, 56, html`<svg viewBox="0 0 120 96"><rect x="6" y="34" width="108" height="44" rx="12" fill="#ffd23d"/><rect x="6" y="66" width="108" height="12" rx="6" fill="#000" opacity=".12"/><circle cx="34" cy="80" r="11" fill="#2b2140"/><circle cx="86" cy="80" r="11" fill="#2b2140"/></svg>`],
     [10, 34, 46, html`<${Blob} color="#3fca74" ears="bunny"/>`], [46, 0, 70, ENGINE]]),
