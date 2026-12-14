@@ -1170,22 +1170,17 @@ function Cake() {
     let t = 1200; HB.forEach(([f, b]) => { later(() => xylo(f, 0.9), t); t += b * 450; }); // the song is the one allowed long sequence
     later(() => { setN(0); setLit(true); setBusy(false); say(P.moreCandles); }, t + 600);
   };
-  const xs = [100, 70, 130, 85, 115].slice(0, n).sort((a, b) => a - b);
+  const xs = [50, 30, 70, 40, 60].slice(0, n).sort((a, b) => a - b);
   return html`<div class="stage cake">
     <div class="cakewrap" ref=${cakeRef} onPointerDown=${add}>
-      <svg viewBox="0 0 200 200">
-        ${xs.map((x, i) => html`<g key=${x} class="popin"><rect x=${x - 4} y="38" width="8" height="34" rx="3" fill=${COLORS[(i * 2) % 7].c}/><path d=${`M${x - 4} 46 L${x + 4} 42 M${x - 4} 58 L${x + 4} 54`} stroke="#fff" stroke-width="2"/>
-          ${lit && html`<path class="flame" d=${`M${x} 20 Q${x + 8} 32 ${x} 38 Q${x - 8} 32 ${x} 20Z`} fill="#ffb21f"/>`}${!lit && html`<path class="smoke" d=${`M${x} 36 q4 -6 0 -12 q-4 -6 0 -12`} stroke="#bbb" stroke-width="2" fill="none"/>`}</g>`)}
-        <rect x="30" y="72" width="140" height="56" rx="12" fill="#ff9ccf"/>
-        <path d="M30 86 Q30 72 44 72 H156 Q170 72 170 86 V92 Q160 104 150 92 Q140 104 130 92 Q120 104 110 92 Q100 104 90 92 Q80 104 70 92 Q60 104 50 92 Q40 104 30 92Z" fill="#fff"/>
-        <rect x="16" y="124" width="168" height="54" rx="12" fill="#9d6bff"/>
-        <path d="M16 138 Q16 124 30 124 H170 Q184 124 184 138 V142 Q172 156 160 142 Q148 156 136 142 Q124 156 112 142 Q100 156 88 142 Q76 156 64 142 Q52 156 40 142 Q28 156 16 142Z" fill="#fff"/>
-        <g>${[[50, 110, '#ffd23d'], [80, 114, '#3a9dff'], [120, 108, '#3fca74'], [150, 114, '#ff4d5a'], [40, 162, '#ffd23d'], [76, 166, '#ff78c4'], [112, 160, '#3fca74'], [150, 166, '#ff9a1f']].map(([x, y, c]) => html`<rect x=${x} y=${y} width="9" height="4" rx="2" fill=${c} transform=${`rotate(${(x * 7) % 60 - 30} ${x} ${y})`}/>`)}</g>
-        <ellipse cx="100" cy="182" rx="96" ry="10" fill="#e9e3f5"/>
-        <circle cx="86" cy="150" r="3.4" fill="#2b2140"/><circle cx="114" cy="150" r="3.4" fill="#2b2140"/><path d="M92 158 Q100 165 108 158" stroke="#2b2140" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <svg viewBox="0 0 100 100">
+        ${artG('cake', { candles: false })}
+        ${xs.map((x, i) => html`<g key=${x} class="popin"><g class=${lit ? 'lit' : ''}><g transform=${`translate(${x - 16} 16) scale(.32)`}>${artG('candle', { c: COLORS[(i * 2) % 7].c, lit })}</g></g>
+          ${!lit && html`<path class="smoke" d=${`M${x} 14 q2 -3 0 -6 q-2 -3 0 -6`} stroke="#b9b3c9" stroke-width="1.6" stroke-linecap="round" fill="none"/>`}</g>`)}
       </svg>
     </div>
-    <button class=${'toolbtn blow' + (n > 0 && lit && !busy ? ' ready' : '')} aria-label="Blow" onPointerDown=${blow}>${Icon.wind}</button>
+    <div class=${'cakeguest' + (busy ? ' cheer' : '')}>${wig('#ff9a1f', { ears: 'bunny', mood: busy ? 'open' : 'happy' })}</div>
+    <button class=${'toolbtn blow' + (n > 0 && lit && !busy ? ' ready' : '')} aria-label="Blow" onPointerDown=${blow}>${wig('#8cc8ff', { mood: 'wow' })}</button>
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1818,7 +1813,7 @@ const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'me
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
 /* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
-const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden' };
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden', cake: 'playroom' };
 
 /* ================= games list ================= */
 const mini = {
@@ -1850,7 +1845,7 @@ const COMP = {
   vehicles: { bg: 'linear-gradient(#cfefff,#9fd7a0)', tile: '#ff7a3d', icon: '🚂', comp: Vehicles },
   shadow: { bg: 'linear-gradient(#fff7e0,#ffd7a8)', tile: '#5a4d7a', icon: html`<span class="shadowtile">🐰</span>`, comp: () => html`<${Choose} make=${makeShadow} mascot="#9d6bff" ears="bunny"/>` },
   flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: art('flower'), comp: Flower },
-  cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: '🎂', comp: Cake },
+  cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: art('cake'), comp: Cake },
   daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: mini.daynight, comp: DayNight },
   bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: critter('bear'), comp: Story(makeBears, BearsScene, 'bearsg') },
   train: { bg: 'linear-gradient(#bfe9ff,#e8f7ff 62%,#9fdc82 62%)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 160 100"><rect x="4" y="30" width="44" height="40" rx="8" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="54" y="30" width="44" height="40" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><rect x="104" y="14" width="50" height="56" rx="8" fill="#3fca74" stroke="#fff" stroke-width="4"/><circle cx="26" cy="78" r="9" fill="#2b2140"/><circle cx="76" cy="78" r="9" fill="#2b2140"/><circle cx="128" cy="78" r="9" fill="#2b2140"/></svg>`, comp: Story(makeTrain, TrainScene, 'traing') },
@@ -1905,6 +1900,7 @@ const MINI = {
   balloons: () => Mini([[8, 16, 92, html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`], [44, 4, 70, html`<svg viewBox="0 0 60 96"><${Balloon} c="#3a9dff"/></svg>`]]),
   peek: () => Mini([[22, 26, 66, wig('#ff78c4', { ears: 'bunny', mood: 'open' })], [4, 0, 64, art('bush')]]),
   flower: () => Mini([[28, 0, 100, art('flower')], [0, 0, 50, art('pot', { c: '#e2865a' })]]),
+  cake: () => Mini([[4, 0, 88, art('cake')], [64, 0, 40, wig('#ff9a1f', { ears: 'bunny' })]]),
   bath: () => Mini([[24, 30, 62, art('dog')], [0, 0, 64, art('bathtub', { foam: true })]]),
   bears: () => Mini([[0, 0, 100, critter('bear')], [44, 0, 62, critter('bear')], [70, 0, 30, art('bowl')]]),
   train: () => Mini([[0, 2, 56, html`<svg viewBox="0 0 120 96"><rect x="6" y="34" width="108" height="44" rx="12" fill="#ffd23d"/><rect x="6" y="66" width="108" height="12" rx="6" fill="#000" opacity=".12"/><circle cx="34" cy="80" r="11" fill="#2b2140"/><circle cx="86" cy="80" r="11" fill="#2b2140"/></svg>`],

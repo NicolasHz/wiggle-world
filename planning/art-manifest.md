@@ -267,7 +267,7 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `paintPot` | `c`: red (default), any colour, or 'rainbow' |
 | `brush` | `c`: blue (default) paint |
 | `candle` | `c`: blue (default); `lit`: false hides the flame |
-| `cake` | `c`: pink (default) icing |
+| `cake` | `c`: pink (default) icing; `candles`: false leaves the top bare so a game can place its own candles |
 | `pillow` | `c`: blue (default) |
 | `chair` | `c`: pink (default) cushion |
 | `door` | `c`: blue (default) door; `c2`: keyhole plate colour (default = c); `open`: true shows it open |

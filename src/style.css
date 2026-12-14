@@ -266,8 +266,14 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 
 /* cake */
 .cake{display:flex;align-items:center;justify-content:center}
-.cakewrap{width:min(70vmin,560px);cursor:pointer}
+.cakewrap{width:min(78vmin,620px);cursor:pointer}
 .cakewrap svg{width:100%;height:auto;display:block;overflow:visible}
+.cakeguest{position:absolute;left:3vmin;bottom:3vmin;width:min(22vmin,150px);pointer-events:none}
+.cakeguest svg{width:100%;height:auto;display:block}
+.cakeguest.cheer{animation:cheerhop .5s ease-in-out infinite alternate}
+@keyframes cheerhop{from{transform:translateY(0)}to{transform:translateY(-3vmin)}}
+.lit{transform-box:fill-box;transform-origin:center bottom;animation:candleflick .4s ease-in-out infinite alternate}
+@keyframes candleflick{from{transform:scale(1,1) rotate(-.8deg)}to{transform:scale(1.03,1.05) rotate(.8deg)}}
 .flame{transform-box:fill-box;transform-origin:center bottom;animation:flicker .35s ease-in-out infinite alternate}
 @keyframes flicker{from{transform:scale(1,1) rotate(-4deg)}to{transform:scale(.85,1.12) rotate(4deg)}}
 .smoke{animation:smoke 1.4s ease-out forwards}
