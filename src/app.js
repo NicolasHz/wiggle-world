@@ -765,6 +765,8 @@ const FRIENDS = [
   { c: '#ff78c4', ears: 'bunny', n: 'pink' }, { c: '#3a9dff', ears: 'cat', n: 'blue' }, { c: '#ff9a1f', ears: 'antenna', n: 'orange' },
   { c: '#3fca74', ears: 'round', n: 'green' }, { c: '#9d6bff', ears: 'bunny', n: 'purple' }, { c: '#ff4d5a', ears: 'cat', n: 'red' }, { c: '#ffd23d', ears: 'round', n: 'yellow' },
 ];
+/* a Wiggle (art set) for the older games; falls back to the old Blob if art.js is missing */
+const wig = (c, o = {}) => { const A = artSet(); if (A && typeof A.wiggle === 'function') { try { const v = A.wiggle(c, o); if (v) return v; } catch (e) { artWarn('wiggle', c, e); } } return html`<${Blob} color=${c} ears=${o.ears} mood=${o.mood}/>`; };
 function Peekaboo() {
   const [who, setWho] = useState(() => sample(FRIENDS, 3));
   const [open, setOpen] = useState([false, false, false]);
@@ -780,10 +782,9 @@ function Peekaboo() {
     }, 2500);
   };
   return html`<div class="stage peek">
-    <div class="sunball"></div>
     ${who.map((f, i) => html`<button class=${'spot' + (open[i] ? ' open' : '')} aria-label="Bush" onPointerDown=${(e) => tap(i, e)}>
-      <div class="friend"><${Blob} color=${f.c} ears=${f.ears} mood=${open[i] ? 'open' : 'happy'}/></div>
-      <div class="bush"><${Bush}/></div></button>`)}
+      <div class="friend">${wig(f.c, { ears: f.ears, mood: open[i] ? 'open' : 'happy' })}</div>
+      <div class="bush">${art('bush')}</div></button>`)}
   </div>`;
 }
 
@@ -1819,10 +1820,12 @@ function SceneBg({ kind }) {
 const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'meadow', puzzle: 'meadow', sort: 'meadow', train: 'meadow', house: 'meadow', feedn: 'meadow', eats: 'meadow',
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
+/* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
+const ART_SCENE_OF = { peek: 'meadow' };
+
 /* ================= games list ================= */
 const mini = {
   bars: html`<svg viewBox="0 0 100 100">${BAR_COLORS.slice(0, 5).map((c, i) => html`<rect x=${4 + i * 19.5} y=${8 + i * 8} width="15" height=${84 - i * 16} rx="6" fill=${c} stroke="#fff" stroke-width="2.5"/>`)}</svg>`,
-  peek: html`<svg viewBox="0 0 100 100"><g transform="translate(18 2) scale(.64)"><path d="M50 22 C79 22 93 42 93 64 C93 85 74 95 50 95 C26 95 7 85 7 64 C7 42 21 22 50 22Z" fill="#ff78c4"/><ellipse cx="33" cy="20" rx="8" ry="19" fill="#ff78c4"/><ellipse cx="67" cy="20" rx="8" ry="19" fill="#ff78c4"/><circle cx="37" cy="55" r="8" fill="#fff"/><circle cx="63" cy="55" r="8" fill="#fff"/><circle cx="38" cy="57" r="4.5" fill="#2b2140"/><circle cx="64" cy="57" r="4.5" fill="#2b2140"/></g><g transform="translate(0 46) scale(1 .84)"><circle cx="20" cy="42" r="20" fill="#2ea85a"/><circle cx="80" cy="42" r="20" fill="#2ea85a"/><circle cx="50" cy="32" r="28" fill="#3cbf6a"/><rect x="0" y="42" width="100" height="22" rx="10" fill="#3cbf6a"/></g></svg>`,
   face: html`<svg viewBox="0 0 100 100"><circle cx="50" cy="54" r="40" fill="#ffc994" stroke="#fff" stroke-width="4"/><path d="M14 48 C14 20 36 10 50 12 C66 10 88 22 86 48 C76 38 62 34 50 36 C40 34 26 38 14 48Z" fill="#8a4b2a"/><circle cx="36" cy="56" r="5" fill="#2b2140"/><circle cx="64" cy="56" r="5" fill="#2b2140"/><path d="M38 70 Q50 82 62 70" stroke="#c2334f" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
   paint: html`<svg viewBox="0 0 100 100"><path d="M10 70 C25 30 45 30 50 55 C55 80 78 78 90 30" stroke="#ff4d5a" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M12 86 C30 60 50 64 60 76 C70 88 82 84 90 64" stroke="#ffd23d" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="76" cy="16" r="9" fill="#3a9dff"/></svg>`,
   sorter: html`<svg viewBox="0 0 100 100"><rect x="8" y="30" width="84" height="62" rx="10" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="4" y="22" width="92" height="20" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="26" cy="32" r="7" fill="#3b2a1a"/><rect x="43" y="25" width="14" height="14" rx="3" fill="#3b2a1a"/><path d="M74 25 L82 39 H66Z" fill="#3b2a1a"/><circle cx="50" cy="12" r="10" fill="#3a9dff" stroke="#fff" stroke-width="3"/></svg>`,
@@ -1837,7 +1840,7 @@ const COMP = {
   count: { bg: 'linear-gradient(#ffb36b,#ff8a8a)', tile: '#ff9a1f', icon: Icon.star, comp: Counting },
   feed: { bg: 'linear-gradient(#a8f0e0,#58c9c0)', tile: '#2ec4c4', icon: html`<${Blob} color="#3fca74" ears="horns" mood="open"/>`, comp: Feed },
   music: { bg: 'linear-gradient(#ffd6ec,#c9b6ff)', tile: '#ff4d5a', icon: mini.bars, comp: Music },
-  peek: { bg: 'linear-gradient(#9fdcff 0,#d6f1ff 62%,#7ccf55 62%,#5cb847 100%)', tile: '#5cb847', icon: mini.peek, comp: Peekaboo },
+  peek: { bg: 'linear-gradient(#9fdcff 0,#d6f1ff 62%,#7ccf55 62%,#5cb847 100%)', tile: '#5cb847', icon: wig('#ff78c4', { ears: 'bunny', mood: 'open' }), comp: Peekaboo },
   bubbles: { bg: 'linear-gradient(#4fb8ff,#1f6fd1)', tile: '#1f8ae0', icon: '🍓', comp: () => html`<${Floaters} kind="bubble"/>` },
   find: { bg: 'linear-gradient(#ffe39a,#ffb36b)', tile: '#ffb21f', icon: '🐶', comp: () => html`<${Choose} make=${makeFind} mascot="#ff9a1f" ears="round"/>` },
   face: { bg: 'linear-gradient(#ffe0ec,#ffb3cf)', tile: '#ff6fa0', icon: mini.face, comp: Face },
@@ -1903,7 +1906,7 @@ const Mini = (parts) => html`<div class="mini">${parts.map(([l, b, hgt, v]) => h
 const withArt = (name, fallback) => () => (hasArt(name) ? Mini([[18, 0, 100, art(name)]]) : null) || fallback;
 const MINI = {
   balloons: () => Mini([[8, 16, 92, html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`], [44, 4, 70, html`<svg viewBox="0 0 60 96"><${Balloon} c="#3a9dff"/></svg>`]]),
-  peek: () => Mini([[22, 22, 74, html`<${Blob} color="#ff78c4" ears="bunny"/>`], [6, 0, 56, html`<${Bush}/>`]]),
+  peek: () => Mini([[22, 26, 66, wig('#ff78c4', { ears: 'bunny', mood: 'open' })], [4, 0, 64, art('bush')]]),
   bears: () => Mini([[0, 0, 100, html`<${Critter} kind="bear"/>`], [42, 0, 64, html`<${Critter} kind="bear"/>`], [70, 0, 26, Bowl()]]),
   train: () => Mini([[0, 2, 56, html`<svg viewBox="0 0 120 96"><rect x="6" y="34" width="108" height="44" rx="12" fill="#ffd23d"/><rect x="6" y="66" width="108" height="12" rx="6" fill="#000" opacity=".12"/><circle cx="34" cy="80" r="11" fill="#2b2140"/><circle cx="86" cy="80" r="11" fill="#2b2140"/></svg>`],
     [10, 34, 46, html`<${Blob} color="#3fca74" ears="bunny"/>`], [46, 0, 70, ENGINE]]),
@@ -2132,7 +2135,7 @@ function App() {
 /* ---- the built-in games. Map numbers come from educator.md section 5; x.5 = a game that will merge into the one before it. */
 const BUILTIN_ORDER = { balloons: 1, bubbles: 1.5, peek: 2, animals: 3, feed: 4, find: 4.5, sorter: 5, train: 6, music: 7, eats: 8, bath: 11, shapehunt: 12, shadow: 13,
   paint: 15, feedn: 16, count: 16.5, tidy: 17, puzzle: 18, house: 19, vehicles: 19.5, dress: 20, bears: 22, sort: 23, flower: 26, face: 29, cake: 31, daynight: 33 };
-D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id], mini: MINI[m.id], scene: SCENE_OF[m.id] && 'old:' + SCENE_OF[m.id], land: LAND_OF[m.id], order: BUILTIN_ORDER[m.id] ?? 99, tier: 1 }); });
+D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id], mini: MINI[m.id], scene: ART_SCENE_OF[m.id] || (SCENE_OF[m.id] && 'old:' + SCENE_OF[m.id]), land: LAND_OF[m.id], order: BUILTIN_ORDER[m.id] ?? 99, tier: 1 }); });
 
 /* ================= the engine API: window.WW =================
    app.js is one block scope; WW is its only global. Game files (src/games/*.js) take what they need from it:

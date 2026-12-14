@@ -30,6 +30,7 @@
     scenes: typeof SCENE_LIST !== 'undefined' ? SCENE_LIST : [],
     wiggle: typeof wiggle !== 'undefined' ? wiggle : () => null,
     wiggleG: typeof wiggleG !== 'undefined' ? wiggleG : () => null,
+    kidFace: typeof kidFaceG !== 'undefined' ? kidFaceG : null,
     shelf: typeof shelf !== 'undefined' ? shelf : null,
     shapeBox: typeof shapeBox !== 'undefined' ? shapeBox : null,
     styleFor,

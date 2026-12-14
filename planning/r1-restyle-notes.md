@@ -1,0 +1,23 @@
+# Release 1 restyle: nine older games to the art set
+
+Branch r1-restyle. Rules, levels and behaviour are unchanged. Each game gets: art-set island picture (`MINI`), art-set backdrop (`ART_SCENE_OF`), art-set objects/critters/Wiggles instead of emoji or old drawings, no visible text.
+
+New art (planning/art-tools/parts/51-restyle.js, documented in art-manifest.md): `bush`, `mud`, `bathtub` (foam), `bud`, `bloom`, `kidFace` (+ `ART.kidFace(part)`).
+
+## Status
+
+| game | status | notes |
+|---|---|---|
+| peek | done | Wiggles (`wig()` helper), `bush`, scene `meadow` (its sun replaces the CSS sun) |
+| animals | todo | |
+| bears | todo | |
+| bath | todo | |
+| flower | todo | |
+| cake | todo | |
+| face | todo | |
+| sort | todo | |
+| daynight | todo | |
+
+## Check results
+
+todo

@@ -344,6 +344,17 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `domino` | `n`: 1, 2 or 3 dots; `c`: dot colour (default ink) |
 | `bubble` | `fruit`: optional object name floating inside (Pop! level 3) |
 
+### Restyle additions (part 51-restyle.js, for the nine older games)
+
+| name | props |
+|---|---|
+| `bush` | `c`: green (default); round hedge with three red berries, used by Peekaboo |
+| `mud` | `c`: brown (default); a mud splat, used by Bath Time |
+| `bathtub` | `foam`: true adds a heap of bubbles on the rim (default false) |
+| `bud` | `c`: pink (default); closed flower bud with two sepals, Grow a Flower stage |
+| `bloom` | `c`: pink (default); `face`: false hides the smile; flower head only (no stem) |
+| `kidFace` | none; a child's face for My Face. `ART.kidFace(part)` is also exported: `part(name, vnode)` wraps each of `ears`, `hair`, `cheeks`, `eyes`, `nose`, `mouth` so a game can make it tappable; the head is not wrapped |
+
 ### Aliases (older names, not in ART.list)
 
 `hat` -> `beanie`, `sunhat` -> `sunHat`, `partyhat` -> `partyHat`, `bowtie` -> `bowTie`, `toybox` -> `toyBox`, `fishbowl` -> `fishBowl`, `can` -> `tinCan`, `paint` -> `paintPot`, `wardrobe` -> `closet`, `boot` -> `oldBoot`, `car` -> `toyCar`, `truck` -> `toyTruck`, `train` -> `toyTrain`, `honeyPot` -> `honey`, `watermelonSlice` -> `watermelon`, `pizzaSlice` -> `pizza`, `bowlFood` -> `bowl`, `kitty` -> `cat`, `puppy` -> `dog`
