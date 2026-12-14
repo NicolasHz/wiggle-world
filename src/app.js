@@ -119,7 +119,7 @@ function ac() {
       voiceBus = actx.createGain(); voiceBus.gain.value = 1; voiceBus.connect(actx.destination);
       const b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start(0);
     }
-    if (actx.state !== 'running') actx.resume();
+    if (actx.state !== 'running') { const r = actx.resume(); if (r && r.catch) r.catch(() => {}); }
   } catch (e) {}
   return actx;
 }
@@ -2052,7 +2052,7 @@ function wipe(el, o, grow, ms) {
     let fin = false; const end = () => { if (!fin) { fin = true; done(); } };
     try {
       const a = el.animate([{ clipPath: grow ? small : big }, { clipPath: grow ? big : small }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      a.onfinish = end; a.oncancel = end;
+      a.onfinish = () => { if (grow) { try { a.cancel(); } catch (e) {} } end(); }; a.oncancel = end; // grow: drop the fill, a permanent circle() clip costs iPad paint time and cuts the screen after a rotation
     } catch (e) { end(); }
     setTimeout(end, ms + 150);
   });
