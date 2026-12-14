@@ -632,12 +632,12 @@ function Board({ items, onTap, move = 'jump', cls = '' }) {
   };
   return html`<div class=${'stage animals ' + cls}>
     ${items.map((it, i) => html`<button class="acard" aria-label=${it.n} style=${'animation:pop-in .45s ' + i * 0.04 + 's backwards'} onPointerDown=${(e) => tap(it, i, e)}>
-      ${it.e}
+      ${it.art ? art(it.art) : it.e}
     </button>`)}
   </div>`;
 }
 function Animals() {
-  const items = useMemo(() => ANIMALS.map((a) => ({ ...a, bubble: a.s + '!' })), []);
+  const items = useMemo(() => ANIMALS.map((a) => ({ ...a, art: a.n, bubble: a.s + '!' })), []);
   return html`<${Board} items=${items} onTap=${async (a) => {
     hush(); const d = await animalSound(a);
     say(a.rec ? L.says(a) : [L.sound(a), L.says(a)], Math.min(d, 2.2) * 1000 + 150);
@@ -1821,7 +1821,7 @@ const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'me
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
 /* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
-const ART_SCENE_OF = { peek: 'meadow' };
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm' };
 
 /* ================= games list ================= */
 const mini = {
@@ -1836,7 +1836,7 @@ const mini = {
 };
 const COMP = {
   balloons: { bg: 'linear-gradient(#7fcfff,#d9f2ff)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`, comp: () => html`<${Floaters} kind="balloon"/>` },
-  animals: { bg: 'linear-gradient(#b6e86b,#7ccf55)', tile: '#3fca74', icon: '🐮', comp: Animals },
+  animals: { bg: 'linear-gradient(#b6e86b,#7ccf55)', tile: '#3fca74', icon: art('cow'), comp: Animals },
   count: { bg: 'linear-gradient(#ffb36b,#ff8a8a)', tile: '#ff9a1f', icon: Icon.star, comp: Counting },
   feed: { bg: 'linear-gradient(#a8f0e0,#58c9c0)', tile: '#2ec4c4', icon: html`<${Blob} color="#3fca74" ears="horns" mood="open"/>`, comp: Feed },
   music: { bg: 'linear-gradient(#ffd6ec,#c9b6ff)', tile: '#ff4d5a', icon: mini.bars, comp: Music },
@@ -1915,7 +1915,7 @@ const MINI = {
   dress: () => Mini([[22, 0, 100, html`<${Critter} kind="bear" worn=${{ head: 'crown', neck: 'scarf' }} shirtC="#3a9dff"/>`]]),
   feedn: () => Mini([[4, 0, 100, html`<${Critter} kind="bunny"/>`], [52, 0, 30, html`<svg viewBox="0 0 120 50"><ellipse cx="60" cy="30" rx="56" ry="18" fill="#e9e3f5"/><ellipse cx="60" cy="26" rx="44" ry="12" fill="#fff"/></svg>`]]),
   sort: () => Mini([[34, 0, 74, html`<${Basket} c="#ffd23d" n=${0}/>`], [0, 4, 44, html`<${Shape} type="circle" color="#ff4d5a" face=${false}/>`], [4, 46, 36, html`<${Shape} type="square" color="#3a9dff" face=${false}/>`]]),
-  animals: withArt('cow', null), find: withArt('dog', null), vehicles: withArt('bus', null), bubbles: withArt('strawberry', null),
+  animals: () => (hasArt('cow') && hasArt('pig') ? Mini([[0, 22, 74, art('cow')], [40, 0, 60, art('pig')]]) : null), find: withArt('dog', null), vehicles: withArt('bus', null), bubbles: withArt('strawberry', null),
 };
 
 /* ================= app shell ================= */

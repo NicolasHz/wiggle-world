@@ -9,7 +9,7 @@ New art (planning/art-tools/parts/51-restyle.js, documented in art-manifest.md):
 | game | status | notes |
 |---|---|---|
 | peek | done | Wiggles (`wig()` helper), `bush`, scene `meadow` (its sun replaces the CSS sun) |
-| animals | todo | |
+| animals | done | `art(name)` cards from `Board` (`it.art`), scene `farm`, Mini cow + pig; recordings and tap/boop unchanged |
 | bears | todo | |
 | bath | todo | |
 | flower | todo | |
