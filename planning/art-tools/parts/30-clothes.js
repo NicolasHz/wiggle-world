@@ -118,12 +118,17 @@
   }
   def('clothes', 'mitten', { c: 'red (default)', c2: 'cuff colour', pat: 'plain|dots|stripes' }, (p) => mitten1(pick(p, 'c', PAL.red), c2of(p), p.pat));
   def('clothes', 'mittens', { c: 'red (default)', c2: 'cuff colour', pat: 'plain|dots|stripes' }, (p) => { const c = pick(p, 'c', PAL.red), c2 = c2of(p); return html`${SC(0.74, 50, 94, () => html`<g transform=${flipX(50)}>${mitten1(dk(c, 0.06), c2, p.pat)}</g>`, -15, -4)}${SC(0.74, 50, 94, () => mitten1(c, c2, p.pat), 13, 2)}`; });
-  function sandal1(c, flip) {
-    const sole = 'M50 8C66 8 71 24 69 44C67 62 71 78 63 90C57 96 43 96 37 90C29 78 33 62 31 44C29 24 34 8 50 8Z';
-    return html`<g transform=${flip ? flipX(50) : null}>${P(sole, '#f0c48a', { o: [44, 30], hl: false, sc: '#d9a866' })}
-      ${P('M30 26Q50 16 70 26L70 40Q50 32 30 40Z', c, { hl: false })}${P('M31 62Q50 56 69 62L69 72Q50 66 31 72Z', c, { hl: false }, F(rr(44, 60, 12, 10, 2), PAL.yellow, DW))}</g>`;
+  // summer sandals, side view: thin sole, open toe, three clear straps and a gold buckle on the ankle strap
+  function sandal1(c) {
+    return html`<g>
+      ${P('M5 29Q3 22 11 21H85Q98 22 96 30Q95 40 84 40H16Q6 40 5 29Z', '#b8804a', { o: [30, 24], hl: false, sc: '#8f5f33' })}
+      ${P('M7 27Q6 20 12 19.5H84Q96 20.5 94 27Q70 31 40 31Q18 31 7 27Z', '#f6d6a0', { o: [30, 22], hl: false, sc: '#dfb678' })}
+      ${BAR('M50 25C50 7 78 7 78 25', c, 5.5)}
+      ${BAR('M14 25V9Q14 3 21 3H40Q46 3 50 12', c, 5)}
+      ${P(rr(24, -2, 11, 10, 2.5), PAL.yellow, { hl: false, w: DW }, L('M29.5 0.5V6', DW * 0.8))}
+    </g>`;
   }
-  def('clothes', 'sandals', { c: 'orange (default) straps' }, (p) => { const c = pick(p, 'c', PAL.orange); return html`${SC(0.82, 50, 52, () => sandal1(c, true), -20, 0)}${SC(0.82, 50, 52, () => sandal1(c, false), 20, 0)}`; });
+  def('clothes', 'sandals', { c: 'orange (default) straps' }, (p) => { const c = pick(p, 'c', PAL.orange); return html`<g transform=${tr(8, 8, 0.9)}>${sandal1(c)}</g><g transform=${tr(1, 50)}>${sandal1(c)}</g>`; });
   def('clothes', 'coat', { c: 'orange (default)' }, (p) => {
     const c = pick(p, 'c', PAL.orange);
     return P('M36 10Q50 20 64 10L84 20L94 70Q95 76 89 76H82L76 46V90Q76 94 72 94H28Q24 94 24 90V46L18 76H11Q5 76 6 70L16 20Z', c, { o: [40, 30], hl: [32, 48, 2.6, 12, 0] }, html`

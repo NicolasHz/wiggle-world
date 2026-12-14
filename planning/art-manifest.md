@@ -99,7 +99,7 @@ Objects for each Shape Shelf cubby:
 
 - `toyBox({ open: true, fill: 'teddy' })` shows the lid up with one example peeking out. `toyBox({ lid: false })` plus
   `toyBoxLid()` (same 100 box, hinge on the back edge at (50, 38)) lets the lid be animated separately.
-- `carrot`, `radish`, `beet`, `turnip` take `grow: true` (only the top shows) or `grow: 0..1` (how much root shows above
+- `carrot`, `radish`, `beet`, `turnip`, `potato`, `onion` take `grow: true` (only the top shows) or `grow: 0..1` (how much root shows above
   the soil mound). Without `grow` they are the pulled-out food.
 - `basket({ fill: 'apples' | 'strawberries' | any object name })` shows its contents peeking out.
 - `window({ weather: 'sun' | 'snow' | 'night' })`.
@@ -119,11 +119,11 @@ Objects for each Shape Shelf cubby:
 - `wagon` is the open Color Train car; `cart` is the pull wagon.
 - `toyCar`, `bus` and `toyTruck` share a side-on outline with two wheels (Shadow Match level 4).
 
-## Objects: ART.obj (163)
+## Objects: ART.obj (166)
 
 Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="0 0 100 100">`. Common props on all of them: `size: 'big' | 'little' | number` (little = 0.62, standing on the ground line), `shadow: true` (solid dark silhouette), `ghost: true` (faint spot or hollow), `grey: true` (no colour), `cls`. `ART.g(NAME, props)` returns the same drawing as an svg `<g>` for composing.
 
-### Food (25)
+### Food (27)
 
 | name | props |
 |---|---|
@@ -133,6 +133,8 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `radish` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
 | `beet` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
 | `turnip` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
+| `potato` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
+| `onion` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
 | `strawberry` | none |
 | `cheese` | none |
 | `cheeseWedge` | none |
@@ -300,7 +302,7 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `toolbox` | `c`: red (default) |
 | `window` | `weather`: 'sun' (default) | 'snow' | 'night' |
 
-### Pond clean-up (4)
+### Pond clean-up (5)
 
 | name | props |
 |---|---|
@@ -308,6 +310,7 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `tinCan` | none |
 | `bottle` | `c`: green (default) glass |
 | `pondNet` | `c`: yellow (default) rim |
+| `lilyPad` | `c`: green (default) pad |
 
 ### Nature (18)
 
@@ -363,7 +366,7 @@ Moods: `happy`, `open`, `waiting`, `eating`, `sleepy`.
 
 ## Scenes: ART.scene(kind)
 
-`meadow`, `farm`, `kitchen`, `bedroom`, `bathroom`, `beach`, `garage`, `garden`, `snowy`, `picnic`, `pond`, `playroom`
+`meadow`, `farm`, `kitchen`, `bedroom`, `bathroom`, `beach`, `garage`, `garden`, `snowy`, `picnic`, `pond`, `playroom`, `nursery`, `hall`, `studio`, `kidsroom`
 
 
 ## Names for each Release 1 game (release1-plan.md)

@@ -32,6 +32,19 @@
       ${leaf('M44 42C30 34 26 16 32 6C42 12 48 26 48 42Z', '#3fca74', 'M46 40Q40 24 34 10')}${leaf('M56 42C70 34 74 16 68 6C58 12 52 26 52 42Z', '#34b866', 'M54 40Q60 24 66 10')}${leaf('M47 42C44 26 46 12 50 4C54 12 56 26 53 42Z', '#2fa85a')}
       ${P('M50 40C72 40 84 54 80 70C76 84 62 90 54 92Q51 97 50 99Q49 97 46 92C38 90 24 84 20 70C16 54 28 40 50 40Z', '#fffaf3', { o: [40, 54], sc: '#e6e0d4', hl: false },
         Q('M21.6 62C20 50 32 40 50 40C68 40 80 50 78.4 62Q50 70 21.6 62Z', '#b24fc0'))}${HL(34, 50, 4, 6, 20)}` },
+    potato: { top: 46, h: 48, draw: () => {
+      const lf = (x, y, a, c = '#3fca74', s = 1) => html`<g transform=${tr(x, y, s, a)}>${P(ell(0, 0, 7.5, 4.6), c, { o: [-3, -2], hl: false, k: 0.88 })}</g>`;
+      return html`
+      ${BAR('M50 52L50 20M49 40L30 26M51 36L70 22M50 30L38 14', '#2f8a4a', 3)}
+      ${lf(30, 24, -150, '#2fa85a')}${lf(40, 33, -20, '#3fca74')}${lf(60, 41, 20, '#3fca74')}${lf(70, 20, -35, '#34b866')}${lf(62, 29, -160, '#2fa85a')}${lf(38, 12, -110, '#4fd47e')}${lf(50, 15, -85, '#4fd47e')}${lf(22, 33, 175, '#34b866')}
+      ${P('M24 58C32 47 54 45 69 50C84 55 91 70 85 82C79 94 57 95 41 93C24 91 11 81 15 68C16 63 19 60 24 58Z', '#d9a35f', { o: [38, 56], k: 0.86, hl: [34, 59, 5, 3, -25] },
+        html`${L('M44 62q3 2 6 0')}${L('M64 70q3 2 6 0')}${L('M30 78q3 2 6 0')}${L('M52 84q3 2 6 0')}${dotsIn([[58, 60], [36, 70], [70, 82], [22, 70]], 1.6, '#8a5a2b')}`)}`; } },
+    onion: { top: 30, h: 68, draw: () => html`
+      ${P('M42 40C40 26 40 14 43 2C48 5 50 12 50 22L50 40Z', '#7fd160', { o: [42, 20], hl: false }, L('M45 36Q44 20 45 8', DW * 0.9))}${P('M58 40C60 26 60 14 57 2C52 5 50 12 50 22L50 40Z', '#5cbf55', { o: [56, 20], hl: false })}${P('M44 42C38 34 32 24 30 12C37 14 44 22 50 40Z', '#4fb04e', { o: [38, 24], hl: false })}
+      ${L('M46 96q-3 4-6 4M50 97v3M54 96q3 4 6 4', DW)}
+      ${P('M50 30C53 42 82 46 82 70C82 86 68 94 50 94C32 94 18 86 18 70C18 46 47 42 50 30Z', '#eeae45', { o: [38, 56], k: 0.86, hl: [32, 62, 4, 9, 20] },
+        html`${L('M50 34C44 50 36 62 36 92')}${L('M50 34C56 50 64 62 64 92')}${L('M50 34C50 52 50 70 50 94', DW, INK, 0.45)}`)}
+      ${P('M44 34C46 30 54 30 56 34L54 44C52 46 48 46 46 44Z', '#f6e2a8', { o: [48, 34], hl: false, sc: '#d4b56e' })}` },
   };
   function vegDraw(name, p) {
     const v = VEG[name];
@@ -40,7 +53,7 @@
     return html`<g transform=${`translate(0 ${f(dy)})`}>${v.draw()}</g>
       ${P('M4 96Q8 70 50 64Q92 70 96 96Z', '#a8743f', { o: [40, 70], hl: false, sc: '#8a5a2b' }, html`${dotsIn([[22, 84], [40, 78], [62, 82], [78, 88], [50, 90], [30, 92]], 2.2, '#7a4a25')}${L('M16 80q8-4 14 0M64 76q8-4 14 0', DW, '#c98b55', 0.9)}`)}`;
   }
-  ['carrot', 'radish', 'beet', 'turnip'].forEach((n) => def('food', n, { grow: 'true or 0..1: growing in a soil mound (garden rounds)' }, (p) => vegDraw(n, p)));
+  ['carrot', 'radish', 'beet', 'turnip', 'potato', 'onion'].forEach((n) => def('food', n, { grow: 'true or 0..1: growing in a soil mound (garden rounds)' }, (p) => vegDraw(n, p)));
 
   def('food', 'strawberry', {}, () => {
     const seeds = [[34, 44], [50, 42], [66, 44], [26, 58], [42, 58], [58, 58], [74, 58], [34, 72], [50, 72], [66, 72], [42, 84], [58, 84]];
@@ -149,11 +162,25 @@
     ${leaf('M52 16C58 4 72 2 82 8C74 18 62 20 52 16Z', LEAF, 'M55 15Q66 10 78 9')}
   </g>`);
 
-  def('food', 'lettuce', {}, () => html`<g>
-    ${P(bumps(50, 58, 38, 32, 11, 1.25, 10), '#7fd858', { o: [40, 46], hl: false })}
-    ${P(bumps(50, 56, 24, 22, 8, 1.3, 5), '#a8e86e', { o: [44, 48], hl: [40, 46, 5, 3, -30] }, html`${L('M50 74V44')}${L('M50 60l-9-8M50 66l10-9')}`)}
-    ${L('M18 66q10 4 16 0M66 82q8-2 12-8', DW)}
-  </g>`);
+  // leafy lettuce: a loose rosette of ruffled leaves fanning from a pale base, lighter toward the heart
+  def('food', 'lettuce', {}, () => {
+    // ruffled leaf outline: an ellipse whose radius ripples k times around, smoothed with quadratic curves
+    const wavy = (cx, cy, rx, ry, k, amp, ph = 0) => {
+      const N = k * 4, pts = [];
+      for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, r = 1 + amp * Math.sin(k * a + ph); pts.push([cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)]); }
+      let d = '';
+      pts.forEach((p, i) => { const q = pts[(i + 1) % N], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (!i) d += `M${f((pts[N - 1][0] + p[0]) / 2)} ${f((pts[N - 1][1] + p[1]) / 2)}`; d += `Q${f(p[0])} ${f(p[1])} ${f(m[0])} ${f(m[1])}`; });
+      return S(d + 'Z', [cx - rx * (1 + amp), cy - ry * (1 + amp), 2 * rx * (1 + amp), 2 * ry * (1 + amp)]);
+    };
+    const lf = (a, rx, ry, c, o, vein, n = 7) => html`<g transform=${tr(50, 90, 1, a)}>${P(wavy(0, -ry, rx, ry, n, 0.13, a), c, { o: [-rx * 0.35, -ry * 1.25], k: 0.88, hl: false }, vein ? html`${L(`M0 -6V${f(-ry * 1.6)}`)}${L(`M0 ${f(-ry * 0.5)}l${f(-rx * 0.55)} ${f(-ry * 0.3)}M0 ${f(-ry * 0.85)}l${f(rx * 0.55)} ${f(-ry * 0.28)}M0 ${f(-ry * 1.1)}l${f(-rx * 0.4)} ${f(-ry * 0.22)}`, DW * 0.85)}` : null)}</g>`;
+    return html`<g>
+      ${lf(-44, 15, 30, '#4fbf55', 0, true)}${lf(44, 15, 30, '#4fbf55', 0, true)}${lf(0, 16, 36, '#63cf5c', 0, true)}
+      ${lf(-22, 15, 30, '#78db62', 0, true)}${lf(22, 15, 30, '#78db62', 0, true)}
+      ${lf(0, 11, 20, '#b4ee7e', 0, true, 5)}
+      ${P(ell(50, 90, 12, 6), '#f4f4c8', { hl: false, sc: '#dcdca4' })}
+      ${HL(33, 48, 2.6, 7, 28, 0.45)}
+    </g>`;
+  });
 
   // milk carton in 3/4 view, blue top and a milk drop on the front (no text)
   def('food', 'milk', {}, () => html`<g>
