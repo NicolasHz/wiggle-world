@@ -81,6 +81,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 @media (orientation:landscape){.stage.animals{padding-left:calc(112px + 1vmin);padding-bottom:48px}}
 @media (orientation:portrait){.stage.animals{padding-top:112px;padding-bottom:48px}}
 .acard{aspect-ratio:1;border:none;border-radius:30px;background:#fff;box-shadow:inset 0 -8px 0 rgba(0,0,0,.05),0 8px 0 rgba(43,33,64,.13);font-size:clamp(50px,10.5vmin,108px);line-height:1;position:relative;display:flex;align-items:center;justify-content:center}
+.acard>svg{width:96%;height:96%;display:block}
 .acard .say{position:absolute;top:-14%;left:50%;transform:translateX(-50%);background:var(--sun);border-radius:20px;padding:4px 14px;font-size:clamp(17px,3.2vmin,30px);font-weight:700;white-space:nowrap;text-transform:capitalize;animation:pop-in .3s;box-shadow:0 3px 0 rgba(0,0,0,.12);z-index:2}
 
 /* ---------- counting ---------- */
@@ -125,9 +126,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 .spot .friend{position:absolute;left:12%;width:76%;bottom:6%;transform:translateY(45%);transition:transform .5s cubic-bezier(.3,1.7,.5,1);z-index:1}
 .spot .friend svg{width:100%;height:auto;display:block}
 .spot.open .friend{transform:translateY(-58%)}
-.spot .bush{position:absolute;left:0;bottom:0;width:100%;height:62%;z-index:2}
+.spot .bush{position:absolute;left:0;bottom:-4.5%;width:100%;height:62%;z-index:2}
 .spot .bush svg{width:100%;height:100%;display:block}
-.sunball{position:absolute;right:6vmin;top:4vmin;width:18vmin;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff6a8,#ffd93d);box-shadow:0 0 0 3vmin rgba(255,217,61,.25)}
 
 /* ---------- face ---------- */
 .face{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin}
@@ -222,24 +222,29 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 
 /* color sort (DropGame, containers layout): baskets are container targets, 30vmin wide */
 .baskets{display:flex;justify-content:center;align-items:flex-end;gap:max(32px,5vmin)}
-.basket{position:relative;width:clamp(100px,min(30vmin,29vw),300px);transition:transform .15s,filter .15s}
+.basket{position:relative;width:clamp(100px,min(34vmin,29vw),320px);transition:transform .15s,filter .15s}
 .basket svg{width:100%;height:auto;display:block}
-.inbasket{position:absolute;left:12%;right:12%;top:-14%;height:34%;display:flex;justify-content:center;align-items:flex-end}
+.bk{position:relative}
+.bkdot{position:absolute;left:34%;top:56%;width:32%}
+.inbasket{position:absolute;left:14%;right:14%;top:6%;height:48%;display:flex;justify-content:center;align-items:flex-end}
 .inbasket>div{width:30%;margin:0 -4%}
 .inbasket svg{width:100%;height:auto;display:block}
 
 /* bath */
 .bath{display:flex;align-items:center;justify-content:center;cursor:pointer}
-.tub-wrap{position:relative;width:min(78vmin,640px);display:flex;flex-direction:column;align-items:center}
-.bathpet{position:relative;width:62%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-bottom:-12%;z-index:1}
-.bathpet .pet{font-size:calc(min(78vmin,640px) * .44);line-height:1}
+.tub-wrap{position:relative;width:min(88vw,52vh,520px);display:flex;flex-direction:column;align-items:center}
+.bathpet{position:relative;width:86%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-bottom:-37%;z-index:1}
+.bathpet .pet{width:100%;height:100%;display:block}
+.bathpet .pet>svg{width:100%;height:100%;display:block}
 .bathpet.shiny{animation:winjump 1s ease}
 .bathpet.shiny::after{content:"";position:absolute;inset:-10%;background:radial-gradient(circle,rgba(255,255,255,.7),transparent 60%);animation:pop-in .5s}
-.mud{position:absolute;background:#7a4a22;border-radius:46% 54% 40% 60%/55% 45% 58% 42%;box-shadow:inset -4px -6px 0 rgba(0,0,0,.18),12px 6px 0 -6px #7a4a22,-10px -8px 0 -7px #7a4a22;transition:opacity .15s}
-.tub{width:100%;height:auto;position:relative;z-index:2;display:block;filter:drop-shadow(0 8px 0 rgba(43,33,64,.12))}
-.soap{position:absolute;border-radius:50%;margin:-20px;background:radial-gradient(circle at 30% 30%,#fff 0 12%,rgba(255,255,255,.35) 30%,rgba(180,225,255,.35) 70%,rgba(255,255,255,.8));border:2px solid rgba(255,255,255,.9);pointer-events:none;animation:soap 1.1s ease-out forwards;z-index:5}
+.mud{position:absolute;transition:opacity .15s}
+.mud>svg{width:100%;height:100%;display:block}
+.tub{width:100%;height:auto;position:relative;z-index:2;display:block;overflow:visible}
+.soap{position:absolute;border-radius:50%;margin:-20px;background:radial-gradient(circle at 32% 30%,#fff 0 14%,rgba(216,239,255,.55) 16%);border:3px solid #2b2140;pointer-events:none;animation:soap 1.1s ease-out forwards;z-index:5}
 @keyframes soap{from{transform:scale(.3)}30%{transform:scale(1)}to{transform:translateY(-60px) scale(1.1);opacity:0}}
-.sponge{position:absolute;width:clamp(60px,12vmin,110px);height:clamp(44px,8vmin,76px);margin:-4vmin 0 0 -6vmin;background:#ffd23d;border-radius:18px;box-shadow:inset 0 -8px 0 #3fca74,0 6px 10px rgba(0,0,0,.15);pointer-events:none;z-index:6}
+.sponge{position:absolute;width:clamp(70px,13vmin,120px);height:clamp(70px,13vmin,120px);margin:-6vmin 0 0 -6vmin;pointer-events:none;z-index:6;transform:rotate(-14deg)}
+.sponge>svg{width:100%;height:100%;display:block}
 
 /* flower */
 .flower{display:flex;align-items:flex-end;justify-content:center}
@@ -248,13 +253,14 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 @keyframes bloom{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1)}}
 .toolbtn{position:absolute;width:clamp(84px,16vmin,150px);aspect-ratio:1;border:none;border-radius:50%;background:#fff;box-shadow:0 8px 0 rgba(43,33,64,.15);display:flex;align-items:center;justify-content:center;z-index:5}
 .toolbtn svg{width:70%;height:70%}
+.flutter>svg{width:100%;height:100%;display:block}
 .toolbtn.can{left:6vmin;top:max(130px,30%)}
 .toolbtn.sunb{right:6vmin;top:4vmin;background:#fff7c8}
 .toolbtn.sunb.shining{box-shadow:0 0 0 2vmin rgba(255,217,61,.35),0 8px 0 rgba(43,33,64,.15)}
 .raindrops{position:absolute;inset:0;pointer-events:none}
-.raindrops i{position:absolute;top:18%;width:10px;height:22px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#3a9dff;animation:drop .8s ease-in forwards;opacity:0}
+.raindrops i{position:absolute;top:18%;width:14px;height:24px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#8cc8ff;border:3px solid #2b2140;box-sizing:border-box;animation:drop .8s ease-in forwards;opacity:0}
 @keyframes drop{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(40vh)}}
-.flutter{position:absolute;font-size:9vmin;left:58%;top:24%;animation:flutter 3s ease-in-out infinite}
+.flutter{position:absolute;width:11vmin;height:11vmin;left:58%;top:24%;animation:flutter 3s ease-in-out infinite}
 @keyframes flutter{0%,100%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(-14vmin,-5vmin) rotate(10deg)}}
 .growbar{position:absolute;top:5vmin;left:50%;transform:translateX(-50%);display:flex;gap:10px}
 .growbar i{width:clamp(16px,3vmin,28px);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.6)}
@@ -262,8 +268,14 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 
 /* cake */
 .cake{display:flex;align-items:center;justify-content:center}
-.cakewrap{width:min(70vmin,560px);cursor:pointer}
+.cakewrap{width:min(78vmin,620px);cursor:pointer}
 .cakewrap svg{width:100%;height:auto;display:block;overflow:visible}
+.cakeguest{position:absolute;left:3vmin;bottom:3vmin;width:min(22vmin,150px);pointer-events:none}
+.cakeguest svg{width:100%;height:auto;display:block}
+.cakeguest.cheer{animation:cheerhop .5s ease-in-out infinite alternate}
+@keyframes cheerhop{from{transform:translateY(0)}to{transform:translateY(-3vmin)}}
+.lit{transform-box:fill-box;transform-origin:center bottom;animation:candleflick .4s ease-in-out infinite alternate}
+@keyframes candleflick{from{transform:scale(1,1) rotate(-.8deg)}to{transform:scale(1.03,1.05) rotate(.8deg)}}
 .flame{transform-box:fill-box;transform-origin:center bottom;animation:flicker .35s ease-in-out infinite alternate}
 @keyframes flicker{from{transform:scale(1,1) rotate(-4deg)}to{transform:scale(.85,1.12) rotate(4deg)}}
 .smoke{animation:smoke 1.4s ease-out forwards}
@@ -272,21 +284,25 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 .toolbtn.blow.ready{opacity:1;animation:pulse 1s ease-in-out infinite;background:#e6f4ff}
 
 /* day & night */
-.daynight{background:linear-gradient(#8fd6ff,#d6f1ff 60%)}
-.nightsky{position:absolute;inset:0;background:linear-gradient(#1b1f4d,#3b3a7a 60%);opacity:0;transition:opacity 1.2s}
+.daynight{background:none}
+.nightsky{position:absolute;inset:0;background:linear-gradient(rgba(14,18,64,.9),rgba(44,44,110,.78));opacity:0;transition:opacity 1.2s}
 .night .nightsky{opacity:1}
 .nstar{position:absolute;width:clamp(60px,10vmin,96px);aspect-ratio:1;border:none;background:none;padding:0;opacity:0;transition:opacity 1s;pointer-events:none;display:flex;align-items:center;justify-content:center}
 .night .nstar{opacity:1;pointer-events:auto;animation:pulse 2s ease-in-out infinite}
 .nstar svg{width:calc(var(--k) * 100%);height:calc(var(--k) * 100%)}
-.sky-orb{position:absolute;right:6vmin;top:4vmin;width:clamp(96px,19vmin,180px);aspect-ratio:1;border:none;background:none;padding:0;z-index:3}
+.sky-orb{position:absolute;right:6vmin;top:4vmin;width:clamp(110px,23vmin,220px);aspect-ratio:1;border:none;background:none;padding:0;z-index:3}
 .sky-orb svg{width:100%;height:100%;filter:drop-shadow(0 0 3vmin rgba(255,230,120,.6))}
-.hill{position:absolute;left:-10%;right:-10%;bottom:0;height:34%;background:#6cc24f;border-radius:50% 50% 0 0/40% 40% 0 0;transition:background 1.2s}
-.night .hill{background:#2d5a3a}
-.house{position:absolute;left:8%;bottom:16%;width:clamp(170px,38vmin,380px);cursor:pointer}
+.house{position:absolute;left:4%;bottom:14%;width:clamp(230px,56vmin,560px);cursor:pointer}
 .house svg,.treebox svg{width:100%;height:auto;display:block}
-.treebox{position:absolute;right:12%;bottom:18%;width:clamp(110px,22vmin,220px);cursor:pointer}
-.critter-emo{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(34px,7vmin,70px);line-height:1}
-.friend-out{position:absolute;left:52%;bottom:10%;width:clamp(80px,15vmin,150px)}
+.treebox{position:absolute;right:8%;bottom:16%;width:clamp(150px,34vmin,340px);cursor:pointer}
+.night .house>svg,.night .treebox>svg{filter:brightness(.78) saturate(.9)}
+.hwin{position:absolute;left:26.7%;top:55%;width:12.7%;height:15.8%;border-radius:12%;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:background .6s}
+.hwin.lit{background:#ffd23d;box-shadow:0 0 5vmin 1vmin rgba(255,210,61,.55)}
+.hwin.dark{background:#3b3560}
+.hwin svg{width:90%;height:auto}
+.treepal{position:absolute;left:30%;top:12%;width:40%;pointer-events:none}
+.treepal svg{width:100%;height:auto;display:block}
+.friend-out{position:absolute;left:50%;bottom:6%;width:clamp(90px,17vmin,170px)}
 .friend-out svg{width:100%;height:auto}
 
 /* ================= v3: toddler navigation + story sorting games ================= */
@@ -382,9 +398,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 /* bear family */
 .bears{display:flex;align-items:flex-end;justify-content:center;gap:4vmin;height:100%;width:100%}
 .bearcol{display:flex;flex-direction:column;align-items:center;width:calc(min(30vmin,30vh) * var(--s));border-radius:24px;padding:1vmin;transition:transform .15s,filter .15s}
-.bearcol .critter{width:100%;height:auto}
-.bearcol.happy .critter{animation:winjump 1s ease}
-.mat{width:120%;min-height:calc(min(14vmin,16vh) * var(--s));margin-top:-2vmin;background:#fff;border-radius:50%/40%;box-shadow:0 6px 0 rgba(43,33,64,.1);display:flex;align-items:center;justify-content:center;gap:4%;padding:4% 6%}
+.bearcol>svg{width:100%;height:auto;display:block}
+.bearcol.happy>svg{animation:winjump 1s ease}
+.mat{width:120%;min-height:calc(min(14vmin,16vh) * var(--s));margin-top:-2vmin;background:#fff;border:3px solid #2b2140;border-radius:50%/40%;box-shadow:inset 0 -8px 0 rgba(43,33,64,.08),0 6px 0 rgba(43,33,64,.1);display:flex;align-items:center;justify-content:center;gap:4%;padding:4% 6%}
 .bsplaced{width:44%;animation:pop-in .4s}
 .bsplaced svg{width:100%;height:auto;display:block}
 .bsitem{width:calc(100% * (.35 + .65 * var(--s)));display:flex;align-items:center;justify-content:center}

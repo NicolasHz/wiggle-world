@@ -408,6 +408,7 @@ function critter(kind, opts = {}) {
   return html`<${Critter} kind=${DRESS_LOOK[kind] ? kind : 'bear'}/>`;
 }
 const artG = (name, props = {}) => { const A = artSet(); if (A && typeof A.g === 'function') { try { return A.g(name, props); } catch (e) { artWarn('g', name, e); } } return null; };
+const houseArt = (o) => { const v = vehicle('house'); return v ? v.whole(o) : art('house'); };
 const vehicle = (name) => { const A = artSet(); return (A && A.vehicles && A.vehicles[name]) || null; };
 const shelf = (shapes) => { const A = artSet(); if (A && typeof A.shelf === 'function') { try { return A.shelf(shapes); } catch (e) { artWarn('shelf', String(shapes), e); } } return null; };
 
@@ -632,12 +633,12 @@ function Board({ items, onTap, move = 'jump', cls = '' }) {
   };
   return html`<div class=${'stage animals ' + cls}>
     ${items.map((it, i) => html`<button class="acard" aria-label=${it.n} style=${'animation:pop-in .45s ' + i * 0.04 + 's backwards'} onPointerDown=${(e) => tap(it, i, e)}>
-      ${it.e}
+      ${it.art ? art(it.art) : it.e}
     </button>`)}
   </div>`;
 }
 function Animals() {
-  const items = useMemo(() => ANIMALS.map((a) => ({ ...a, bubble: a.s + '!' })), []);
+  const items = useMemo(() => ANIMALS.map((a) => ({ ...a, art: a.n, bubble: a.s + '!' })), []);
   return html`<${Board} items=${items} onTap=${async (a) => {
     hush(); const d = await animalSound(a);
     say(a.rec ? L.says(a) : [L.sound(a), L.says(a)], Math.min(d, 2.2) * 1000 + 150);
@@ -765,6 +766,8 @@ const FRIENDS = [
   { c: '#ff78c4', ears: 'bunny', n: 'pink' }, { c: '#3a9dff', ears: 'cat', n: 'blue' }, { c: '#ff9a1f', ears: 'antenna', n: 'orange' },
   { c: '#3fca74', ears: 'round', n: 'green' }, { c: '#9d6bff', ears: 'bunny', n: 'purple' }, { c: '#ff4d5a', ears: 'cat', n: 'red' }, { c: '#ffd23d', ears: 'round', n: 'yellow' },
 ];
+/* a Wiggle (art set) for the older games; falls back to the old Blob if art.js is missing */
+const wig = (c, o = {}) => { const A = artSet(); if (A && typeof A.wiggle === 'function') { try { const v = A.wiggle(c, o); if (v) return v; } catch (e) { artWarn('wiggle', c, e); } } return html`<${Blob} color=${c} ears=${o.ears} mood=${o.mood}/>`; };
 function Peekaboo() {
   const [who, setWho] = useState(() => sample(FRIENDS, 3));
   const [open, setOpen] = useState([false, false, false]);
@@ -780,10 +783,9 @@ function Peekaboo() {
     }, 2500);
   };
   return html`<div class="stage peek">
-    <div class="sunball"></div>
     ${who.map((f, i) => html`<button class=${'spot' + (open[i] ? ' open' : '')} aria-label="Bush" onPointerDown=${(e) => tap(i, e)}>
-      <div class="friend"><${Blob} color=${f.c} ears=${f.ears} mood=${open[i] ? 'open' : 'happy'}/></div>
-      <div class="bush"><${Bush}/></div></button>`)}
+      <div class="friend">${wig(f.c, { ears: f.ears, mood: open[i] ? 'open' : 'happy' })}</div>
+      <div class="bush">${art('bush')}</div></button>`)}
   </div>`;
 }
 
@@ -811,17 +813,8 @@ function Face() {
   };
   const part = (name, children) => html`<g class="part" ref=${(el) => (refs.current[name] = el)} onPointerDown=${(e) => tap(name, e)}>${children}</g>`;
   return html`<div class="stage face">
-    <svg viewBox="0 0 220 220">
-      ${part('ears', html`<circle cx="34" cy="118" r="20" fill="#f6b47e"/><circle cx="186" cy="118" r="20" fill="#f6b47e"/><circle cx="34" cy="118" r="9" fill="#e8955a"/><circle cx="186" cy="118" r="9" fill="#e8955a"/>`)}
-      <circle cx="110" cy="118" r="78" fill="#ffc994"/>
-      <path d="M110 196 C60 196 32 160 32 118 C40 160 70 186 110 186 C150 186 180 160 188 118 C188 160 160 196 110 196Z" fill="#000" opacity=".06"/>
-      ${part('hair', html`<path d="M38 104 C34 50 76 26 110 28 C146 26 188 50 182 104 C170 84 158 74 140 70 C146 78 146 86 140 92 C128 74 104 68 86 74 C90 80 88 88 82 92 C72 82 60 86 38 104Z" fill="#8a4b2a"/><circle cx="110" cy="30" r="12" fill="#8a4b2a"/>`)}
-      ${part('eyes', html`<ellipse cx="80" cy="116" rx="14" ry="16" fill="#fff"/><ellipse cx="140" cy="116" rx="14" ry="16" fill="#fff"/><circle cx="82" cy="119" r="8.5" fill="#2b2140"/><circle cx="142" cy="119" r="8.5" fill="#2b2140"/><circle cx="85" cy="115" r="3" fill="#fff"/><circle cx="145" cy="115" r="3" fill="#fff"/>`)}
-      ${part('cheeks', html`<ellipse cx="62" cy="148" rx="13" ry="8" fill="#ff7fa0" opacity=".55"/><ellipse cx="158" cy="148" rx="13" ry="8" fill="#ff7fa0" opacity=".55"/>`)}
-      ${part('nose', html`<ellipse cx="110" cy="140" rx="11" ry="8" fill="#f09a6a"/><ellipse cx="106" cy="137" rx="3.5" ry="2.2" fill="#fff" opacity=".5"/>`)}
-      ${part('mouth', html`<path d="M84 160 Q110 188 136 160 Q110 170 84 160Z" fill="#c2334f"/><path d="M98 172 Q110 180 122 172 Q110 168 98 172Z" fill="#ff7f96"/>`)}
-    </svg>
-    ${voiceOn && html`<button class="iconbtn qbtn" aria-label="Ask me" onPointerDown=${() => { sfx.tap(); ask(); }}>${Icon.question}</button>`}
+    <svg viewBox="0 1 100 98" aria-hidden="true">${artSet() && artSet().kidFace ? artSet().kidFace(part) : null}</svg>
+    ${voiceOn && html`<button class="iconbtn qbtn" aria-label="Ask me" onPointerDown=${() => { sfx.tap(); ask(); }}>${wig('#9d6bff', { mood: 'open' })}</button>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1027,31 +1020,24 @@ function makeSort(lv, prev) { // level 0: two basic colours, all round; 1: three
     id: uid(), pair,
     items: shuffle(pair.flatMap((c) => Array.from({ length: per }, () => ({ id: uid(), c, s: lv === 0 ? 'circle' : pick(SHAPES), label: c.n })))),
     targets: pair.map((c) => ({ key: c.n, accepts: (it) => it.c === c })),
-    itemView: (it) => html`<${Shape} type=${it.s} color=${it.c.c}/>`,
+    itemView: (it) => art('shapePiece', { type: it.s, c: it.c.c }),
     placed: (it) => L.name(it.c.n), tap: (it) => L.name(it.c.n), wrong: (it) => L.basket(it.c.n), doneLine: P.sortDone,
   };
 }
-function Basket({ c, n }) {
-  return html`<svg viewBox="0 0 160 120">
-    <path d="M20 40 Q80 -8 140 40" stroke="#b27a3c" stroke-width="8" fill="none" stroke-linecap="round"/>
-    <path d="M8 44 H152 L138 112 Q136 118 128 118 H32 Q24 118 22 112 Z" fill="#d79a52"/>
-    ${[56, 72, 88, 104].map((y) => html`<path d=${`M14 ${y} H146`} stroke="#b27a3c" stroke-width="3" opacity=".7"/>`)}
-    <rect x="4" y="38" width="152" height="16" rx="8" fill=${c}/>
-    <circle cx="80" cy="84" r="20" fill=${c} stroke="#fff" stroke-width="5"/>
-    ${n > 0 && html`<text x="80" y="92" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${n}</text>`}
-  </svg>`;
+function Basket({ c }) { // the basket plus a big disc of its colour on the front, so the colour reads from far away
+  return html`<div class="bk">${art('basket', { c })}<div class="bkdot">${art('shapePiece', { type: 'circle', c })}</div></div>`;
 }
 function SortScene({ round, placed, tref }) {
   return html`<div class="baskets">${round.pair.map((c) => html`<div class="basket" ref=${tref(c.n)}>
-    <div class="inbasket">${placedAt(round, placed, c.n).map((it) => html`<div class="popin"><${Shape} type=${it.s} color=${it.c.c} face=${false}/></div>`)}</div>
-    <${Basket} c=${c.c} n=${0}/></div>`)}</div>`;
+    <div class="inbasket">${placedAt(round, placed, c.n).map((it) => html`<div class="popin">${art('shapePiece', { type: it.s, c: it.c.c })}</div>`)}</div>
+    <${Basket} c=${c.c}/></div>`)}</div>`;
 }
 
 /* ================= NEW: bath time (rub) ================= */
 const BATH = BATH_ANIMALS.map((n) => ANIMALS.find((a) => a.n === n));
 function newMud(prev) {
   const a = pickNot(BATH, prev && prev.a);
-  const spots = Array.from({ length: 7 }, (_, i) => ({ id: i, x: rand(22, 78), y: rand(22, 78), s: rand(15, 24), r: rand(0, 360) }));
+  const spots = Array.from({ length: 7 }, (_, i) => ({ id: i, x: rand(22, 78), y: rand(18, 58), s: rand(15, 24), r: rand(0, 360) }));
   return { id: uid(), a, spots };
 }
 function Bath({ onEnd }) {
@@ -1097,13 +1083,13 @@ function Bath({ onEnd }) {
   return html`<div class="stage bath" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
     <div class="tub-wrap">
       <div class=${'bathpet' + (left === 0 ? ' shiny' : '')} key=${r.id}>
-        <span class="pet">${r.a.e}</span>
-        ${r.spots.map((s) => html`<div class="mud" ref=${(el) => (spotEls.current[s.id] = el)} style=${`left:${s.x}%;top:${s.y}%;width:${s.s}%;height:${s.s}%;transform:translate(-50%,-50%) rotate(${s.r}deg)`}></div>`)}
+        <span class="pet">${art(r.a.n)}</span>
+        ${r.spots.map((s) => html`<div class="mud" ref=${(el) => (spotEls.current[s.id] = el)} style=${`left:${s.x}%;top:${s.y}%;width:${s.s}%;height:${s.s}%;transform:translate(-50%,-50%) rotate(${s.r}deg)`}>${art('mud')}</div>`)}
       </div>
-      <svg class="tub" viewBox="0 0 300 120" preserveAspectRatio="none"><path d="M0 20 H300 V40 Q300 112 230 112 H70 Q0 112 0 40Z" fill="#fff"/><path d="M0 20 H300 V34 H0Z" fill="#e8f4ff"/><g fill="#fff" stroke="#d6ecff" stroke-width="2"><circle cx="40" cy="18" r="16"/><circle cx="66" cy="12" r="12"/><circle cx="240" cy="16" r="15"/><circle cx="262" cy="10" r="10"/><circle cx="150" cy="14" r="12"/></g><rect x="60" y="110" width="14" height="10" rx="4" fill="#9db7cc"/><rect x="226" y="110" width="14" height="10" rx="4" fill="#9db7cc"/></svg>
+      <svg class="tub" viewBox="0 8 100 88" aria-hidden="true">${artG('bathtub', { foam: left === 0 })}</svg>
     </div>
     ${bubbles.map((b) => html`<i class="soap" key=${b.id} style=${`left:${b.x}px;top:${b.y}px;width:${b.s}px;height:${b.s}px`}></i>`)}
-    ${sponge && html`<div class="sponge" style=${`left:${sponge.x}px;top:${sponge.y}px`}></div>`}
+    ${sponge && html`<div class="sponge" style=${`left:${sponge.x}px;top:${sponge.y}px`}>${art('sponge')}</div>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1128,24 +1114,21 @@ function Flower() {
   const water = (e) => { boop(e.currentTarget, 'wiggle'); sfx.water(); setRain((x) => x + 1); say(P.water); later(grow, 700); };
   const sun = (e) => { boop(e.currentTarget, 'jump'); sfx.sparkle(); setShine((x) => x + 1); say(P.sun); later(grow, 700); };
   const tapFlower = () => { if (stage < 5) return; sfx.whoosh(); setStage(0); setColor(pickNot(COLORS, color)); say(P.another); };
-  const h = STEM_H[stage], top = 200 - h;
+  const h = STEM_H[stage], top = 186 - h;
   return html`<div class="stage flower">
-    <button class="toolbtn can" aria-label="Water" onPointerDown=${water}>${Icon.can}</button>
-    <button class=${'toolbtn sunb' + (shine ? ' shining' : '')} key=${'s' + shine} aria-label="Sun" onPointerDown=${sun}>${Icon.sun}</button>
+    <button class="toolbtn can" aria-label="Water" onPointerDown=${water}>${art('wateringCan')}</button>
+    <button class=${'toolbtn sunb' + (shine ? ' shining' : '')} key=${'s' + shine} aria-label="Sun" onPointerDown=${sun}>${art('sun')}</button>
     ${rain > 0 && html`<div class="raindrops" key=${rain}>${Array.from({ length: 14 }, (_, i) => html`<i style=${`left:${40 + rand(0, 20)}%;animation-delay:${rand(0, 0.5)}s`}></i>`)}</div>`}
     <svg class="plant" viewBox="0 0 200 270" onPointerDown=${tapFlower}>
-      ${stage >= 1 && html`<rect x="96" y=${top} width="8" height=${h} rx="4" fill="#3cbf6a" style="transition:all .6s"/>`}
-      ${stage >= 1 && html`<g style="transition:all .6s" transform=${`translate(0 ${Math.max(top, 130) - 184})`}><path d="M100 196 Q80 176 70 186 Q82 200 100 196Z" fill="#4cd07d" class="popin"/><path d="M100 196 Q120 176 130 186 Q118 200 100 196Z" fill="#4cd07d" class="popin"/></g>`}
-      ${stage >= 3 && html`<g class="popin"><path d="M100 170 Q72 150 58 162 Q76 180 100 170Z" fill="#3fca74"/><path d="M100 150 Q128 130 142 142 Q124 160 100 150Z" fill="#3fca74"/></g>`}
-      ${stage === 4 && html`<ellipse cx="100" cy=${top} rx="12" ry="16" fill=${color.c} class="popin"/>`}
-      ${stage === 5 && html`<g class="bloom" style=${`transform-origin:100px ${top}px`}>
-        ${[0, 60, 120, 180, 240, 300].map((a) => html`<ellipse cx="100" cy=${top - 26} rx="16" ry="24" fill=${color.c} transform=${`rotate(${a} 100 ${top})`}/>`)}
-        <circle cx="100" cy=${top} r="20" fill="#ffd23d"/><circle cx="93" cy=${top - 3} r="3" fill="#2b2140"/><circle cx="107" cy=${top - 3} r="3" fill="#2b2140"/>
-        <path d=${`M92 ${top + 6} Q100 ${top + 13} 108 ${top + 6}`} stroke="#2b2140" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`}
-      <path d="M50 196 H150 L138 262 Q136 268 128 268 H72 Q64 268 62 262Z" fill="#e0703a"/><rect x="44" y="190" width="112" height="18" rx="7" fill="#f08a4b"/><ellipse cx="100" cy="194" rx="50" ry="5" fill="#6b4423"/>
-      ${stage === 0 && html`<ellipse cx="100" cy="192" rx="9" ry="6" fill="#8a5a2b" class="popin"/>`}<circle cx="84" cy="236" r="4" fill="#2b2140"/><circle cx="116" cy="236" r="4" fill="#2b2140"/><path d="M90 246 Q100 254 110 246" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/>
+      ${stage >= 1 && html`<rect x="96" y=${top} width="8" height=${h + 14} rx="4" fill="#3cbf6a" stroke="#2b2140" stroke-width="3.2" style="transition:all .6s"/>`}
+      ${stage >= 1 && html`<g style="transition:all .6s" transform=${`translate(0 ${Math.max(top, 126) + 10})`}><g class="popin"><g transform="translate(97 0) scale(.5) translate(-73 -90)">${artG('leaf')}</g></g><g class="popin"><g transform="translate(103 0) scale(-.5 .5) translate(-73 -90)">${artG('leaf')}</g></g></g>`}
+      ${stage >= 3 && html`<g class="popin"><g transform="translate(97 168) scale(.64) translate(-73 -90)">${artG('leaf')}</g><g transform="translate(103 146) scale(-.64 .64) translate(-73 -90)">${artG('leaf')}</g></g>`}
+      ${stage === 4 && html`<g class="popin" style=${`transform-origin:100px ${top + 20}px`}><g transform=${`translate(76 ${top - 36}) scale(.48)`}>${artG('bud', { c: color.c })}</g></g>`}
+      ${stage === 5 && html`<g class="bloom" style=${`transform-origin:100px ${top}px`}><g transform=${`translate(32 ${top - 68}) scale(1.36)`}>${artG('bloom', { c: color.c })}</g></g>`}
+      <g transform="translate(35 148) scale(1.3)">${artG('pot')}</g>
+      ${stage === 0 && html`<g class="popin" style="transform-origin:100px 180px"><g transform="translate(80 154) scale(.4)">${artG('seed')}</g></g>`}
     </svg>
-    ${stage === 5 && html`<div class="flutter">🦋</div>`}
+    ${stage === 5 && html`<div class="flutter">${art('butterfly')}</div>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1172,22 +1155,17 @@ function Cake() {
     let t = 1200; HB.forEach(([f, b]) => { later(() => xylo(f, 0.9), t); t += b * 450; }); // the song is the one allowed long sequence
     later(() => { setN(0); setLit(true); setBusy(false); say(P.moreCandles); }, t + 600);
   };
-  const xs = [100, 70, 130, 85, 115].slice(0, n).sort((a, b) => a - b);
+  const xs = [50, 30, 70, 40, 60].slice(0, n).sort((a, b) => a - b);
   return html`<div class="stage cake">
     <div class="cakewrap" ref=${cakeRef} onPointerDown=${add}>
-      <svg viewBox="0 0 200 200">
-        ${xs.map((x, i) => html`<g key=${x} class="popin"><rect x=${x - 4} y="38" width="8" height="34" rx="3" fill=${COLORS[(i * 2) % 7].c}/><path d=${`M${x - 4} 46 L${x + 4} 42 M${x - 4} 58 L${x + 4} 54`} stroke="#fff" stroke-width="2"/>
-          ${lit && html`<path class="flame" d=${`M${x} 20 Q${x + 8} 32 ${x} 38 Q${x - 8} 32 ${x} 20Z`} fill="#ffb21f"/>`}${!lit && html`<path class="smoke" d=${`M${x} 36 q4 -6 0 -12 q-4 -6 0 -12`} stroke="#bbb" stroke-width="2" fill="none"/>`}</g>`)}
-        <rect x="30" y="72" width="140" height="56" rx="12" fill="#ff9ccf"/>
-        <path d="M30 86 Q30 72 44 72 H156 Q170 72 170 86 V92 Q160 104 150 92 Q140 104 130 92 Q120 104 110 92 Q100 104 90 92 Q80 104 70 92 Q60 104 50 92 Q40 104 30 92Z" fill="#fff"/>
-        <rect x="16" y="124" width="168" height="54" rx="12" fill="#9d6bff"/>
-        <path d="M16 138 Q16 124 30 124 H170 Q184 124 184 138 V142 Q172 156 160 142 Q148 156 136 142 Q124 156 112 142 Q100 156 88 142 Q76 156 64 142 Q52 156 40 142 Q28 156 16 142Z" fill="#fff"/>
-        <g>${[[50, 110, '#ffd23d'], [80, 114, '#3a9dff'], [120, 108, '#3fca74'], [150, 114, '#ff4d5a'], [40, 162, '#ffd23d'], [76, 166, '#ff78c4'], [112, 160, '#3fca74'], [150, 166, '#ff9a1f']].map(([x, y, c]) => html`<rect x=${x} y=${y} width="9" height="4" rx="2" fill=${c} transform=${`rotate(${(x * 7) % 60 - 30} ${x} ${y})`}/>`)}</g>
-        <ellipse cx="100" cy="182" rx="96" ry="10" fill="#e9e3f5"/>
-        <circle cx="86" cy="150" r="3.4" fill="#2b2140"/><circle cx="114" cy="150" r="3.4" fill="#2b2140"/><path d="M92 158 Q100 165 108 158" stroke="#2b2140" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <svg viewBox="0 0 100 100">
+        ${artG('cake', { candles: false })}
+        ${xs.map((x, i) => html`<g key=${x} class="popin"><g class=${lit ? 'lit' : ''}><g transform=${`translate(${x - 16} 16) scale(.32)`}>${artG('candle', { c: COLORS[(i * 2) % 7].c, lit })}</g></g>
+          ${!lit && html`<path class="smoke" d=${`M${x} 14 q2 -3 0 -6 q-2 -3 0 -6`} stroke="#b9b3c9" stroke-width="1.6" stroke-linecap="round" fill="none"/>`}</g>`)}
       </svg>
     </div>
-    <button class=${'toolbtn blow' + (n > 0 && lit && !busy ? ' ready' : '')} aria-label="Blow" onPointerDown=${blow}>${Icon.wind}</button>
+    <div class=${'cakeguest' + (busy ? ' cheer' : '')}>${wig('#ff9a1f', { ears: 'bunny', mood: busy ? 'open' : 'happy' })}</div>
+    <button class=${'toolbtn blow' + (n > 0 && lit && !busy ? ' ready' : '')} aria-label="Blow" onPointerDown=${blow}>${wig('#8cc8ff', { mood: 'wow' })}</button>
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1213,7 +1191,7 @@ function DayNight() {
     else { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => xylo(f, 0.8), i * 110)); say(P.morning, 300); }
   };
   const star = (e) => { e.stopPropagation(); boop(e.currentTarget, 'wiggle', 600); sfx.sparkle(); say(P.twinkleStar); };
-  const critter = (e) => {
+  const perch = (e) => {
     boop(e.currentTarget, 'jump');
     if (night) { playRec('owl'); say(L.sound(ANIMALS.find((a) => a.n === 'owl')), 1800); }
     else { for (let i = 0; i < 5; i++) tone(rand(2400, 3400), 0.08, 'sine', 0.08, i * 0.1, rand(2800, 3800)); say(P.tweet, 600); }
@@ -1222,33 +1200,22 @@ function DayNight() {
     boop(e.currentTarget, 'squish');
     if (night) { const l = !lights; setLights(l); sfx.tap(); say(l ? P.lightsOn : P.lightsOff); } else { sfx.boing(); say(P.hello); }
   };
+  const lit = night && lights;
   return html`<div class=${'stage daynight' + (night ? ' night' : '')}>
     <div class="nightsky"></div>
-    ${stars.map((s) => html`<button class="nstar" style=${`left:${s.x}%;top:${s.y}%;--k:${s.k}`} aria-label="star" onPointerDown=${star}>${Icon.star}</button>`)}
-    <button class="sky-orb" aria-label=${night ? 'Moon' : 'Sun'} onPointerDown=${toggle}>
-      ${night ? html`<svg viewBox="0 0 64 64"><path d="M40 6 A26 26 0 1 0 58 44 A20 20 0 1 1 40 6Z" fill="#fff2b0"/><path d="M24 36 q3 3 6 0 M36 40 q3 3 6 0" stroke="#2b2140" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M28 46 q5 3 10 0" stroke="#2b2140" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>` : Icon.sun}
-    </button>
-    <div class="hill"></div>
+    ${stars.map((s) => html`<button class="nstar" style=${`left:${s.x}%;top:${s.y}%;--k:${s.k}`} aria-label="star" onPointerDown=${star}>${art('star')}</button>`)}
+    <button class="sky-orb" aria-label=${night ? 'Moon' : 'Sun'} onPointerDown=${toggle}>${art(night ? 'moon' : 'sun')}</button>
     <div class="house" onPointerDown=${house}>
-      <svg viewBox="0 0 200 190">
-        <path d="M20 86 L100 18 L180 86Z" fill="#ff4d5a"/><rect x="36" y="82" width="128" height="100" rx="6" fill="#fff4dc"/>
-        <rect x="88" y="120" width="34" height="62" rx="8" fill="#9d6bff"/><circle cx="114" cy="152" r="3" fill="#ffd23d"/>
-        <rect x="46" y="100" width="34" height="34" rx="6" fill=${night ? (lights ? '#ffd23d' : '#3b3560') : '#bfe9ff'} stroke="#fff" stroke-width="4"/>
-        <rect x="130" y="100" width="26" height="26" rx="6" fill=${night ? (lights ? '#ffd23d' : '#3b3560') : '#bfe9ff'} stroke="#fff" stroke-width="4"/>
-        ${night && html`<g transform="translate(49 106) scale(.28)"><${BlobPaths} color="#3a9dff"/></g>`}
-      </svg>
+      ${houseArt()}
+      <div class=${'hwin' + (night ? (lit ? ' lit' : ' dark') : '')}>${lit && wig('#3a9dff', { mood: 'sleepy' })}</div>
     </div>
-    <div class="treebox" onPointerDown=${critter}>
-      <svg viewBox="0 0 120 200"><rect x="52" y="100" width="18" height="96" rx="6" fill="#8a5a2b"/><circle cx="60" cy="70" r="50" fill=${night ? '#1f6b45' : '#3cbf6a'}/><circle cx="30" cy="96" r="28" fill=${night ? '#1f6b45' : '#3cbf6a'}/><circle cx="92" cy="94" r="28" fill=${night ? '#1f6b45' : '#3cbf6a'}/></svg>
-      <span class="critter-emo">${night ? '🦉' : '🐦'}</span>
+    <div class="treebox" onPointerDown=${perch}>
+      ${art('tree')}
+      <div class="treepal">${night ? critter('owl') : art('bird')}</div>
     </div>
-    ${!night && html`<div class="friend-out"><${Blob} color="#ff9a1f" ears="round" cls="bob"/></div>`}
+    ${!night && html`<div class="friend-out">${wig('#ff9a1f', { ears: 'round', mood: 'happy' })}</div>`}
   </div>`;
 }
-function BlobPaths({ color }) { // sleeping blob, for inside the window
-  return html`<g><path d="M50 22 C79 22 93 42 93 64 C93 85 74 95 50 95 C26 95 7 85 7 64 C7 42 21 22 50 22Z" fill=${color}/><path d="M28 56 Q36 63 44 56 M56 56 Q64 63 72 56" stroke="#2b2140" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
-}
-
 /* ================= helping hand =================
    handFor(stageEl, fromEl, toEl, passes) -> description for <HintHand>; fromEl === toEl makes it a tap.
    A drag demo carries a 40% ghost of the item (ux.md 4.3), so the child sees what moves where. */
@@ -1501,15 +1468,15 @@ function makeBears(lv, prev) {
   return {
     id: uid(), lv, items, firstHint: !prev, intro: lv === 2 ? P.bearsIntro2 : P.bearsIntro,
     targets: sizes.map((z) => ({ key: z.n, size: z, cap: kinds.length, accepts: (it) => it.size === z })),
-    itemView: (it) => html`<div class="bsitem" style=${`--s:${it.size.s}`}>${it.kind === 'bowl' ? Bowl() : Chair()}</div>`,
+    itemView: (it) => html`<div class="bsitem" style=${`--s:${it.size.s}`}>${it.kind === 'bowl' ? art('bowl') : art('chair')}</div>`,
     placed: (it) => L.sizeFor(it.kind, it.size.n), tap: (it) => L.name(it.size.n),
     wrong: (it, t) => (it.size.s > t.size.s ? P.tooBig : P.tooSmall), doneLine: P.bearsDone,
   };
 }
 function BearsScene({ round, placed, done, tref }) {
   return html`<div class="bears">${round.targets.map((t) => html`<div class=${'bearcol' + (done ? ' happy' : '')} ref=${tref(t.key)} style=${`--s:${t.size.s}`}>
-    <${Critter} kind="bear"/>
-    <div class="mat">${placedAt(round, placed, t.key).map((it) => html`<div class="bsplaced">${it.kind === 'bowl' ? Bowl() : Chair()}</div>`)}</div>
+    ${critter('bear', { mood: done ? 'happy' : undefined })}
+    <div class="mat">${placedAt(round, placed, t.key).map((it) => html`<div class="bsplaced">${it.kind === 'bowl' ? art('bowl') : art('chair')}</div>`)}</div>
   </div>`)}</div>`;
 }
 
@@ -1819,40 +1786,39 @@ function SceneBg({ kind }) {
 const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'meadow', puzzle: 'meadow', sort: 'meadow', train: 'meadow', house: 'meadow', feedn: 'meadow', eats: 'meadow',
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
+/* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden', cake: 'playroom', face: 'nursery', sort: 'picnic', daynight: 'meadow' };
+
 /* ================= games list ================= */
 const mini = {
   bars: html`<svg viewBox="0 0 100 100">${BAR_COLORS.slice(0, 5).map((c, i) => html`<rect x=${4 + i * 19.5} y=${8 + i * 8} width="15" height=${84 - i * 16} rx="6" fill=${c} stroke="#fff" stroke-width="2.5"/>`)}</svg>`,
-  peek: html`<svg viewBox="0 0 100 100"><g transform="translate(18 2) scale(.64)"><path d="M50 22 C79 22 93 42 93 64 C93 85 74 95 50 95 C26 95 7 85 7 64 C7 42 21 22 50 22Z" fill="#ff78c4"/><ellipse cx="33" cy="20" rx="8" ry="19" fill="#ff78c4"/><ellipse cx="67" cy="20" rx="8" ry="19" fill="#ff78c4"/><circle cx="37" cy="55" r="8" fill="#fff"/><circle cx="63" cy="55" r="8" fill="#fff"/><circle cx="38" cy="57" r="4.5" fill="#2b2140"/><circle cx="64" cy="57" r="4.5" fill="#2b2140"/></g><g transform="translate(0 46) scale(1 .84)"><circle cx="20" cy="42" r="20" fill="#2ea85a"/><circle cx="80" cy="42" r="20" fill="#2ea85a"/><circle cx="50" cy="32" r="28" fill="#3cbf6a"/><rect x="0" y="42" width="100" height="22" rx="10" fill="#3cbf6a"/></g></svg>`,
-  face: html`<svg viewBox="0 0 100 100"><circle cx="50" cy="54" r="40" fill="#ffc994" stroke="#fff" stroke-width="4"/><path d="M14 48 C14 20 36 10 50 12 C66 10 88 22 86 48 C76 38 62 34 50 36 C40 34 26 38 14 48Z" fill="#8a4b2a"/><circle cx="36" cy="56" r="5" fill="#2b2140"/><circle cx="64" cy="56" r="5" fill="#2b2140"/><path d="M38 70 Q50 82 62 70" stroke="#c2334f" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
   paint: html`<svg viewBox="0 0 100 100"><path d="M10 70 C25 30 45 30 50 55 C55 80 78 78 90 30" stroke="#ff4d5a" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M12 86 C30 60 50 64 60 76 C70 88 82 84 90 64" stroke="#ffd23d" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="76" cy="16" r="9" fill="#3a9dff"/></svg>`,
   sorter: html`<svg viewBox="0 0 100 100"><rect x="8" y="30" width="84" height="62" rx="10" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="4" y="22" width="92" height="20" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="26" cy="32" r="7" fill="#3b2a1a"/><rect x="43" y="25" width="14" height="14" rx="3" fill="#3b2a1a"/><path d="M74 25 L82 39 H66Z" fill="#3b2a1a"/><circle cx="50" cy="12" r="10" fill="#3a9dff" stroke="#fff" stroke-width="3"/></svg>`,
   dress: html`<svg viewBox="0 -40 200 200"><${CritterHead} kind="bear"/><g transform="translate(0 -4)">${itemArt('crown')}</g></svg>`,
   puzzle: html`<svg viewBox="0 0 100 100"><path d="M10 10 H44 Q40 2 50 2 Q60 2 56 10 H90 V44 Q98 40 98 50 Q98 60 90 56 V90 H10Z" fill="#3fca74" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="38" cy="46" r="5" fill="#2b2140"/><circle cx="62" cy="46" r="5" fill="#2b2140"/><path d="M40 62 Q50 72 60 62" stroke="#2b2140" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
-  sort: html`<svg viewBox="0 0 160 130"><circle cx="58" cy="30" r="20" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><circle cx="100" cy="24" r="18" fill="#3a9dff" stroke="#fff" stroke-width="4"/><g transform="translate(0 10)"><${Basket} c="#ffd23d" n=${0}/></g></svg>`,
-  daynight: html`<svg viewBox="0 0 100 100"><circle cx="38" cy="50" r="30" fill="#ffd23d" stroke="#fff" stroke-width="4"/><path d="M70 20 A30 30 0 1 0 92 72 A24 24 0 1 1 70 20Z" fill="#fff2b0" stroke="#fff" stroke-width="3"/></svg>`,
 };
 const COMP = {
   balloons: { bg: 'linear-gradient(#7fcfff,#d9f2ff)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`, comp: () => html`<${Floaters} kind="balloon"/>` },
-  animals: { bg: 'linear-gradient(#b6e86b,#7ccf55)', tile: '#3fca74', icon: '🐮', comp: Animals },
+  animals: { bg: 'linear-gradient(#b6e86b,#7ccf55)', tile: '#3fca74', icon: art('cow'), comp: Animals },
   count: { bg: 'linear-gradient(#ffb36b,#ff8a8a)', tile: '#ff9a1f', icon: Icon.star, comp: Counting },
   feed: { bg: 'linear-gradient(#a8f0e0,#58c9c0)', tile: '#2ec4c4', icon: html`<${Blob} color="#3fca74" ears="horns" mood="open"/>`, comp: Feed },
   music: { bg: 'linear-gradient(#ffd6ec,#c9b6ff)', tile: '#ff4d5a', icon: mini.bars, comp: Music },
-  peek: { bg: 'linear-gradient(#9fdcff 0,#d6f1ff 62%,#7ccf55 62%,#5cb847 100%)', tile: '#5cb847', icon: mini.peek, comp: Peekaboo },
+  peek: { bg: 'linear-gradient(#9fdcff 0,#d6f1ff 62%,#7ccf55 62%,#5cb847 100%)', tile: '#5cb847', icon: wig('#ff78c4', { ears: 'bunny', mood: 'open' }), comp: Peekaboo },
   bubbles: { bg: 'linear-gradient(#4fb8ff,#1f6fd1)', tile: '#1f8ae0', icon: '🍓', comp: () => html`<${Floaters} kind="bubble"/>` },
   find: { bg: 'linear-gradient(#ffe39a,#ffb36b)', tile: '#ffb21f', icon: '🐶', comp: () => html`<${Choose} make=${makeFind} mascot="#ff9a1f" ears="round"/>` },
-  face: { bg: 'linear-gradient(#ffe0ec,#ffb3cf)', tile: '#ff6fa0', icon: mini.face, comp: Face },
+  face: { bg: 'linear-gradient(#ffe0ec,#ffb3cf)', tile: '#ff6fa0', icon: art('kidFace'), comp: Face },
   paint: { bg: 'linear-gradient(#e6f7ff,#c9e9ff)', tile: '#ff7a3d', icon: mini.paint, comp: Paint },
   sorter: { bg: 'linear-gradient(#d8f3ff,#9fdcff)', tile: '#e8453c', icon: mini.sorter, comp: Story(makeSorter, SorterScene, 'sorterg') },
   dress: { bg: 'linear-gradient(#fff0d6,#ffd1e8)', tile: '#c98b55', icon: mini.dress, comp: Dress },
   puzzle: { bg: 'linear-gradient(#e3fbe0,#a9e6a0)', tile: '#2fb36a', icon: mini.puzzle, comp: Story(makePuzzle, PuzzleScene, 'puzzleg', { levels: 2 }) },
-  sort: { bg: 'linear-gradient(#fff5d1,#ffe19a)', tile: '#ffb21f', icon: mini.sort, comp: Story(makeSort, SortScene, 'sortg', { layout: 'containers' }) },
-  bath: { bg: 'linear-gradient(#e2f6ff,#a9dcff)', tile: '#55b8f0', icon: '🛁', comp: Bath },
+  sort: { bg: 'linear-gradient(#fff5d1,#ffe19a)', tile: '#ffb21f', icon: art('basket', { c: '#ffd23d' }), comp: Story(makeSort, SortScene, 'sortg', { layout: 'containers' }) },
+  bath: { bg: 'linear-gradient(#e2f6ff,#a9dcff)', tile: '#55b8f0', icon: art('bathtub', { foam: true }), comp: Bath },
   vehicles: { bg: 'linear-gradient(#cfefff,#9fd7a0)', tile: '#ff7a3d', icon: '🚂', comp: Vehicles },
   shadow: { bg: 'linear-gradient(#fff7e0,#ffd7a8)', tile: '#5a4d7a', icon: html`<span class="shadowtile">🐰</span>`, comp: () => html`<${Choose} make=${makeShadow} mascot="#9d6bff" ears="bunny"/>` },
-  flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: '🌻', comp: Flower },
-  cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: '🎂', comp: Cake },
-  daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: mini.daynight, comp: DayNight },
-  bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: html`<svg viewBox="0 -40 200 200"><${CritterHead} kind="bear"/></svg>`, comp: Story(makeBears, BearsScene, 'bearsg') },
+  flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: art('flower'), comp: Flower },
+  cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: art('cake'), comp: Cake },
+  daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: houseArt(), comp: DayNight },
+  bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: critter('bear'), comp: Story(makeBears, BearsScene, 'bearsg') },
   train: { bg: 'linear-gradient(#bfe9ff,#e8f7ff 62%,#9fdc82 62%)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 160 100"><rect x="4" y="30" width="44" height="40" rx="8" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="54" y="30" width="44" height="40" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><rect x="104" y="14" width="50" height="56" rx="8" fill="#3fca74" stroke="#fff" stroke-width="4"/><circle cx="26" cy="78" r="9" fill="#2b2140"/><circle cx="76" cy="78" r="9" fill="#2b2140"/><circle cx="128" cy="78" r="9" fill="#2b2140"/></svg>`, comp: Story(makeTrain, TrainScene, 'traing') },
   house: { bg: 'linear-gradient(#cdeeff,#eef9ff 70%,#8fd66b 70%)', tile: '#ff4d5a', icon: html`<svg viewBox="0 0 100 100"><path d="M8 46 L50 8 L92 46Z" fill="#ff4d5a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><rect x="20" y="44" width="60" height="48" rx="4" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="38" cy="62" r="9" fill="#3a9dff"/><path d="M64 76 c-6-5-8-8-5-11 2-2 4-1 5 1 1-2 3-3 5-1 3 3 1 6-5 11z" fill="#ff78c4"/></svg>`, comp: Story(makeHouse, HouseScene, 'houseg') },
   feedn: { bg: 'linear-gradient(#e6ffe9,#b8f0c4)', tile: '#ff9a1f', icon: html`<div class="stackico"><svg viewBox="0 -40 200 200"><${CritterHead} kind="bunny"/></svg><span>🥕</span></div>`, comp: Story(makeFeedN, FeedNScene, 'feedng') },
@@ -1903,16 +1869,21 @@ const Mini = (parts) => html`<div class="mini">${parts.map(([l, b, hgt, v]) => h
 const withArt = (name, fallback) => () => (hasArt(name) ? Mini([[18, 0, 100, art(name)]]) : null) || fallback;
 const MINI = {
   balloons: () => Mini([[8, 16, 92, html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`], [44, 4, 70, html`<svg viewBox="0 0 60 96"><${Balloon} c="#3a9dff"/></svg>`]]),
-  peek: () => Mini([[22, 22, 74, html`<${Blob} color="#ff78c4" ears="bunny"/>`], [6, 0, 56, html`<${Bush}/>`]]),
-  bears: () => Mini([[0, 0, 100, html`<${Critter} kind="bear"/>`], [42, 0, 64, html`<${Critter} kind="bear"/>`], [70, 0, 26, Bowl()]]),
+  peek: () => Mini([[22, 26, 66, wig('#ff78c4', { ears: 'bunny', mood: 'open' })], [4, 0, 64, art('bush')]]),
+  flower: () => Mini([[28, 0, 100, art('flower')], [0, 0, 50, art('pot', { c: '#e2865a' })]]),
+  cake: () => Mini([[4, 0, 88, art('cake')], [64, 0, 40, wig('#ff9a1f', { ears: 'bunny' })]]),
+  face: () => Mini([[6, 0, 96, art('kidFace')]]),
+  bath: () => Mini([[24, 30, 62, art('dog')], [0, 0, 64, art('bathtub', { foam: true })]]),
+  bears: () => Mini([[0, 0, 100, critter('bear')], [44, 0, 62, critter('bear')], [70, 0, 30, art('bowl')]]),
   train: () => Mini([[0, 2, 56, html`<svg viewBox="0 0 120 96"><rect x="6" y="34" width="108" height="44" rx="12" fill="#ffd23d"/><rect x="6" y="66" width="108" height="12" rx="6" fill="#000" opacity=".12"/><circle cx="34" cy="80" r="11" fill="#2b2140"/><circle cx="86" cy="80" r="11" fill="#2b2140"/></svg>`],
     [10, 34, 46, html`<${Blob} color="#3fca74" ears="bunny"/>`], [46, 0, 70, ENGINE]]),
   shapehunt: () => Mini([[0, 0, 62, html`<svg viewBox="0 0 100 100">${THINGS.circle[0][1]}</svg>`], [30, 6, 96, html`<svg viewBox="0 0 100 100">${THINGS.triangle[0][1]}</svg>`], [62, 0, 58, html`<svg viewBox="0 0 100 100">${THINGS.square[1][1]}</svg>`]]),
   tidy: () => Mini([[0, 0, 84, html`<svg viewBox="0 0 160 130">${ToyBox()}</svg>`], [54, 0, 62, html`<${Basket} c="#3fca74" n=${0}/>`]]),
   dress: () => Mini([[22, 0, 100, html`<${Critter} kind="bear" worn=${{ head: 'crown', neck: 'scarf' }} shirtC="#3a9dff"/>`]]),
   feedn: () => Mini([[4, 0, 100, html`<${Critter} kind="bunny"/>`], [52, 0, 30, html`<svg viewBox="0 0 120 50"><ellipse cx="60" cy="30" rx="56" ry="18" fill="#e9e3f5"/><ellipse cx="60" cy="26" rx="44" ry="12" fill="#fff"/></svg>`]]),
-  sort: () => Mini([[34, 0, 74, html`<${Basket} c="#ffd23d" n=${0}/>`], [0, 4, 44, html`<${Shape} type="circle" color="#ff4d5a" face=${false}/>`], [4, 46, 36, html`<${Shape} type="square" color="#3a9dff" face=${false}/>`]]),
-  animals: withArt('cow', null), find: withArt('dog', null), vehicles: withArt('bus', null), bubbles: withArt('strawberry', null),
+  daynight: () => Mini([[2, 52, 44, art('sun')], [54, 52, 44, art('moon')], [14, 0, 60, houseArt()]]),
+  sort: () => Mini([[36, 0, 70, art('basket', { c: '#ffd23d' })], [0, 6, 40, art('shapePiece', { type: 'circle', c: '#ff4d5a' })], [4, 50, 34, art('shapePiece', { type: 'square', c: '#3a9dff' })]]),
+  animals: () => (hasArt('cow') && hasArt('pig') ? Mini([[0, 22, 74, art('cow')], [40, 0, 60, art('pig')]]) : null), find: withArt('dog', null), vehicles: withArt('bus', null), bubbles: withArt('strawberry', null),
 };
 
 /* ================= app shell ================= */
@@ -2132,7 +2103,7 @@ function App() {
 /* ---- the built-in games. Map numbers come from educator.md section 5; x.5 = a game that will merge into the one before it. */
 const BUILTIN_ORDER = { balloons: 1, bubbles: 1.5, peek: 2, animals: 3, feed: 4, find: 4.5, sorter: 5, train: 6, music: 7, eats: 8, bath: 11, shapehunt: 12, shadow: 13,
   paint: 15, feedn: 16, count: 16.5, tidy: 17, puzzle: 18, house: 19, vehicles: 19.5, dress: 20, bears: 22, sort: 23, flower: 26, face: 29, cake: 31, daynight: 33 };
-D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id], mini: MINI[m.id], scene: SCENE_OF[m.id] && 'old:' + SCENE_OF[m.id], land: LAND_OF[m.id], order: BUILTIN_ORDER[m.id] ?? 99, tier: 1 }); });
+D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id], mini: MINI[m.id], scene: ART_SCENE_OF[m.id] || (SCENE_OF[m.id] && 'old:' + SCENE_OF[m.id]), land: LAND_OF[m.id], order: BUILTIN_ORDER[m.id] ?? 99, tier: 1 }); });
 
 /* ================= the engine API: window.WW =================
    app.js is one block scope; WW is its only global. Game files (src/games/*.js) take what they need from it:

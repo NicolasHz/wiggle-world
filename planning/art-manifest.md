@@ -267,7 +267,7 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `paintPot` | `c`: red (default), any colour, or 'rainbow' |
 | `brush` | `c`: blue (default) paint |
 | `candle` | `c`: blue (default); `lit`: false hides the flame |
-| `cake` | `c`: pink (default) icing |
+| `cake` | `c`: pink (default) icing; `candles`: false leaves the top bare so a game can place its own candles |
 | `pillow` | `c`: blue (default) |
 | `chair` | `c`: pink (default) cushion |
 | `door` | `c`: blue (default) door; `c2`: keyhole plate colour (default = c); `open`: true shows it open |
@@ -343,6 +343,17 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `thoughtBubble` | `tail`: 'left' (default) | 'right'; `slot`: [22, 16, 60, 50] item area inside the bubble |
 | `domino` | `n`: 1, 2 or 3 dots; `c`: dot colour (default ink) |
 | `bubble` | `fruit`: optional object name floating inside (Pop! level 3) |
+
+### Restyle additions (part 51-restyle.js, for the nine older games)
+
+| name | props |
+|---|---|
+| `bush` | `c`: green (default); round hedge with three red berries, used by Peekaboo |
+| `mud` | `c`: brown (default); a mud splat, used by Bath Time |
+| `bathtub` | `foam`: true adds a heap of bubbles on the rim (default false) |
+| `bud` | `c`: pink (default); closed flower bud with two sepals, Grow a Flower stage |
+| `bloom` | `c`: pink (default); `face`: false hides the smile; flower head only (no stem) |
+| `kidFace` | none; a child's face for My Face. `ART.kidFace(part)` is also exported: `part(name, vnode)` wraps each of `ears`, `hair`, `cheeks`, `eyes`, `nose`, `mouth` so a game can make it tappable; the head is not wrapped |
 
 ### Aliases (older names, not in ART.list)
 
