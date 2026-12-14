@@ -222,9 +222,11 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 
 /* color sort (DropGame, containers layout): baskets are container targets, 30vmin wide */
 .baskets{display:flex;justify-content:center;align-items:flex-end;gap:max(32px,5vmin)}
-.basket{position:relative;width:clamp(100px,min(30vmin,29vw),300px);transition:transform .15s,filter .15s}
+.basket{position:relative;width:clamp(100px,min(34vmin,29vw),320px);transition:transform .15s,filter .15s}
 .basket svg{width:100%;height:auto;display:block}
-.inbasket{position:absolute;left:12%;right:12%;top:-14%;height:34%;display:flex;justify-content:center;align-items:flex-end}
+.bk{position:relative}
+.bkdot{position:absolute;left:34%;top:56%;width:32%}
+.inbasket{position:absolute;left:14%;right:14%;top:6%;height:48%;display:flex;justify-content:center;align-items:flex-end}
 .inbasket>div{width:30%;margin:0 -4%}
 .inbasket svg{width:100%;height:auto;display:block}
 

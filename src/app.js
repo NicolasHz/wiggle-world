@@ -1019,24 +1019,17 @@ function makeSort(lv, prev) { // level 0: two basic colours, all round; 1: three
     id: uid(), pair,
     items: shuffle(pair.flatMap((c) => Array.from({ length: per }, () => ({ id: uid(), c, s: lv === 0 ? 'circle' : pick(SHAPES), label: c.n })))),
     targets: pair.map((c) => ({ key: c.n, accepts: (it) => it.c === c })),
-    itemView: (it) => html`<${Shape} type=${it.s} color=${it.c.c}/>`,
+    itemView: (it) => art('shapePiece', { type: it.s, c: it.c.c }),
     placed: (it) => L.name(it.c.n), tap: (it) => L.name(it.c.n), wrong: (it) => L.basket(it.c.n), doneLine: P.sortDone,
   };
 }
-function Basket({ c, n }) {
-  return html`<svg viewBox="0 0 160 120">
-    <path d="M20 40 Q80 -8 140 40" stroke="#b27a3c" stroke-width="8" fill="none" stroke-linecap="round"/>
-    <path d="M8 44 H152 L138 112 Q136 118 128 118 H32 Q24 118 22 112 Z" fill="#d79a52"/>
-    ${[56, 72, 88, 104].map((y) => html`<path d=${`M14 ${y} H146`} stroke="#b27a3c" stroke-width="3" opacity=".7"/>`)}
-    <rect x="4" y="38" width="152" height="16" rx="8" fill=${c}/>
-    <circle cx="80" cy="84" r="20" fill=${c} stroke="#fff" stroke-width="5"/>
-    ${n > 0 && html`<text x="80" y="92" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${n}</text>`}
-  </svg>`;
+function Basket({ c }) { // the basket plus a big disc of its colour on the front, so the colour reads from far away
+  return html`<div class="bk">${art('basket', { c })}<div class="bkdot">${art('shapePiece', { type: 'circle', c })}</div></div>`;
 }
 function SortScene({ round, placed, tref }) {
   return html`<div class="baskets">${round.pair.map((c) => html`<div class="basket" ref=${tref(c.n)}>
-    <div class="inbasket">${placedAt(round, placed, c.n).map((it) => html`<div class="popin"><${Shape} type=${it.s} color=${it.c.c} face=${false}/></div>`)}</div>
-    <${Basket} c=${c.c} n=${0}/></div>`)}</div>`;
+    <div class="inbasket">${placedAt(round, placed, c.n).map((it) => html`<div class="popin">${art('shapePiece', { type: it.s, c: it.c.c })}</div>`)}</div>
+    <${Basket} c=${c.c}/></div>`)}</div>`;
 }
 
 /* ================= NEW: bath time (rub) ================= */
@@ -1804,7 +1797,7 @@ const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'me
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
 /* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
-const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden', cake: 'playroom', face: 'nursery' };
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden', cake: 'playroom', face: 'nursery', sort: 'picnic' };
 
 /* ================= games list ================= */
 const mini = {
@@ -1813,7 +1806,6 @@ const mini = {
   sorter: html`<svg viewBox="0 0 100 100"><rect x="8" y="30" width="84" height="62" rx="10" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="4" y="22" width="92" height="20" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="26" cy="32" r="7" fill="#3b2a1a"/><rect x="43" y="25" width="14" height="14" rx="3" fill="#3b2a1a"/><path d="M74 25 L82 39 H66Z" fill="#3b2a1a"/><circle cx="50" cy="12" r="10" fill="#3a9dff" stroke="#fff" stroke-width="3"/></svg>`,
   dress: html`<svg viewBox="0 -40 200 200"><${CritterHead} kind="bear"/><g transform="translate(0 -4)">${itemArt('crown')}</g></svg>`,
   puzzle: html`<svg viewBox="0 0 100 100"><path d="M10 10 H44 Q40 2 50 2 Q60 2 56 10 H90 V44 Q98 40 98 50 Q98 60 90 56 V90 H10Z" fill="#3fca74" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="38" cy="46" r="5" fill="#2b2140"/><circle cx="62" cy="46" r="5" fill="#2b2140"/><path d="M40 62 Q50 72 60 62" stroke="#2b2140" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
-  sort: html`<svg viewBox="0 0 160 130"><circle cx="58" cy="30" r="20" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><circle cx="100" cy="24" r="18" fill="#3a9dff" stroke="#fff" stroke-width="4"/><g transform="translate(0 10)"><${Basket} c="#ffd23d" n=${0}/></g></svg>`,
   daynight: html`<svg viewBox="0 0 100 100"><circle cx="38" cy="50" r="30" fill="#ffd23d" stroke="#fff" stroke-width="4"/><path d="M70 20 A30 30 0 1 0 92 72 A24 24 0 1 1 70 20Z" fill="#fff2b0" stroke="#fff" stroke-width="3"/></svg>`,
 };
 const COMP = {
@@ -1830,7 +1822,7 @@ const COMP = {
   sorter: { bg: 'linear-gradient(#d8f3ff,#9fdcff)', tile: '#e8453c', icon: mini.sorter, comp: Story(makeSorter, SorterScene, 'sorterg') },
   dress: { bg: 'linear-gradient(#fff0d6,#ffd1e8)', tile: '#c98b55', icon: mini.dress, comp: Dress },
   puzzle: { bg: 'linear-gradient(#e3fbe0,#a9e6a0)', tile: '#2fb36a', icon: mini.puzzle, comp: Story(makePuzzle, PuzzleScene, 'puzzleg', { levels: 2 }) },
-  sort: { bg: 'linear-gradient(#fff5d1,#ffe19a)', tile: '#ffb21f', icon: mini.sort, comp: Story(makeSort, SortScene, 'sortg', { layout: 'containers' }) },
+  sort: { bg: 'linear-gradient(#fff5d1,#ffe19a)', tile: '#ffb21f', icon: art('basket', { c: '#ffd23d' }), comp: Story(makeSort, SortScene, 'sortg', { layout: 'containers' }) },
   bath: { bg: 'linear-gradient(#e2f6ff,#a9dcff)', tile: '#55b8f0', icon: art('bathtub', { foam: true }), comp: Bath },
   vehicles: { bg: 'linear-gradient(#cfefff,#9fd7a0)', tile: '#ff7a3d', icon: '🚂', comp: Vehicles },
   shadow: { bg: 'linear-gradient(#fff7e0,#ffd7a8)', tile: '#5a4d7a', icon: html`<span class="shadowtile">🐰</span>`, comp: () => html`<${Choose} make=${makeShadow} mascot="#9d6bff" ears="bunny"/>` },
@@ -1900,7 +1892,7 @@ const MINI = {
   tidy: () => Mini([[0, 0, 84, html`<svg viewBox="0 0 160 130">${ToyBox()}</svg>`], [54, 0, 62, html`<${Basket} c="#3fca74" n=${0}/>`]]),
   dress: () => Mini([[22, 0, 100, html`<${Critter} kind="bear" worn=${{ head: 'crown', neck: 'scarf' }} shirtC="#3a9dff"/>`]]),
   feedn: () => Mini([[4, 0, 100, html`<${Critter} kind="bunny"/>`], [52, 0, 30, html`<svg viewBox="0 0 120 50"><ellipse cx="60" cy="30" rx="56" ry="18" fill="#e9e3f5"/><ellipse cx="60" cy="26" rx="44" ry="12" fill="#fff"/></svg>`]]),
-  sort: () => Mini([[34, 0, 74, html`<${Basket} c="#ffd23d" n=${0}/>`], [0, 4, 44, html`<${Shape} type="circle" color="#ff4d5a" face=${false}/>`], [4, 46, 36, html`<${Shape} type="square" color="#3a9dff" face=${false}/>`]]),
+  sort: () => Mini([[36, 0, 70, art('basket', { c: '#ffd23d' })], [0, 6, 40, art('shapePiece', { type: 'circle', c: '#ff4d5a' })], [4, 50, 34, art('shapePiece', { type: 'square', c: '#3a9dff' })]]),
   animals: () => (hasArt('cow') && hasArt('pig') ? Mini([[0, 22, 74, art('cow')], [40, 0, 60, art('pig')]]) : null), find: withArt('dog', null), vehicles: withArt('bus', null), bubbles: withArt('strawberry', null),
 };
 

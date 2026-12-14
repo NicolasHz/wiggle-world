@@ -15,7 +15,7 @@ New art (planning/art-tools/parts/51-restyle.js, documented in art-manifest.md):
 | flower | done | Scene garden. Plant is art `pot`, `seed`, `leaf`, `bud`, `bloom` (stem is an inked bar). Water and sun buttons use `wateringCan` and `sun`; butterfly is `butterfly`; raindrops have an ink outline. Island: flower plus pot. Nothing left. |
 | cake | done | Scene playroom. Art `cake{candles:false}` (new prop, documented) with up to five `candle`s placed per tap; blow button is a Wiggle with an O mouth; guest is an orange bunny-ear Wiggle that cheers during the song. Smoke is a grey puff line. Island: cake plus guest. Nothing left. |
 | face | done | Scene nursery. Face drawn by art `kidFace` (parts ears, hair, cheeks, eyes, nose, mouth, each still a tappable `.part`). Voice button is a Wiggle with an open mouth. Island: Mini of kidFace. |
-| sort | todo | |
+| sort | done | Scene picnic. Baskets are art `basket` with a big disc of the basket colour (`shapePiece` circle) on the front; pieces are `shapePiece`. Island: basket plus two pieces. |
 | daynight | todo | |
 
 ## Check results
