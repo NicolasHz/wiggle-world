@@ -1,0 +1,29 @@
+/* Yummy! (src/games/yummy.js). Every class starts with yum-. Only transform and opacity animate; no filters. */
+/* the animals stand in a row on the ground line of the targets zone; the basket for a spare food stands at the end */
+.yum-row{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:max(32px,5vmin);padding-bottom:1vmin;pointer-events:none}
+.yum-who{position:relative;flex:none;height:min(46vmin,96%);aspect-ratio:200/304;pointer-events:auto;border-radius:28px}
+.yum-row.n4 .yum-who{height:min(41vmin,96%)}
+.yum-body{width:100%;height:100%;transform-origin:50% 92%}
+.yum-body>svg{width:100%;height:100%;display:block;overflow:visible}
+.yum-basket{position:relative;flex:none;width:min(27vmin,60%);aspect-ratio:1;pointer-events:auto;border-radius:28px}
+.yum-basket>svg{width:100%;height:100%;display:block;overflow:visible}
+/* portrait: no room for three in a row at full size, so two rows of two (a third or the basket sits centred below) */
+@media (orientation:portrait){
+  .yum-row.n3,.yum-row.n4{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:end;justify-items:center;align-items:end;gap:max(24px,3vmin) max(32px,8vmin)}
+  .yum-row.n3 .yum-who,.yum-row.n4 .yum-who{height:min(58vmin,32vh)}
+  .yum-row.n3>:last-child{grid-column:1 / 3}
+  .yum-basket{width:27vmin}}
+/* right: the food at the animal's mouth goes in three bites while it munches, then a happy bounce */
+.yum-bite{position:absolute;left:31%;top:35%;width:38%;aspect-ratio:1;pointer-events:none;animation:yum-bite 1s steps(1,end) forwards}
+.yum-bite svg,.yum-food svg{width:100%;height:100%;display:block;overflow:visible}
+.yum-food{width:100%;height:100%}
+.yum-body.done{animation:yum-hop .5s ease-out 2}
+.yum-body.eat{animation:yum-munch 1.1s ease-in-out}
+/* wrong try: two little sniffs towards the food, then the head turns away, kindly, and comes back */
+.yum-body.no{animation:yum-no 1s ease-in-out}
+@keyframes yum-bite{0%{transform:scale(1)}30%{transform:scale(.74)}60%{transform:scale(.46)}90%,100%{transform:scale(0)}}
+@keyframes yum-munch{0%,100%{transform:none}15%{transform:scale(1.04,.96)}30%{transform:scale(.97,1.03)}45%{transform:scale(1.04,.96)}60%{transform:scale(.97,1.03)}80%{transform:translateY(-7%)}}
+@keyframes yum-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-8%)}}
+@keyframes yum-no{0%,100%{transform:none}12%{transform:translateY(2%) rotate(4deg)}24%{transform:none}36%{transform:translateY(2%) rotate(4deg)}55%,82%{transform:rotate(-8deg) translateX(-3%)}}
+.yum-carrot svg{transform:rotate(-38deg)} /* the carrot is drawn lying diagonally: stand it up like the other foods */
+@media (prefers-reduced-motion:reduce){.yum-body.eat,.yum-body.done,.yum-body.no{animation:none}}

@@ -14,7 +14,7 @@ KIND = {'beanie': 'hat', 'sunHat': 'hat', 'cap': 'hat', 'boots': 'feet', 'shoes'
 STATE = """() => { const tray = [...document.querySelectorAll('.dtray .ditem:not(.empty) .want-it')].map((e) => e.dataset.name);
   const wish = document.querySelector('.want-wish'), basket = document.querySelector('.want-basket'), bg = document.querySelector('.scenebg svg');
   return { tray, wish: wish ? wish.dataset.name : null, grey: wish ? wish.dataset.grey : null, garden: !!document.querySelector('.want-garden'),
-    basket: basket ? basket.dataset.name : null, veg: document.querySelectorAll('.want-veg').length, soil: !!document.querySelector('.dtray.want-soil'),
+    basket: basket ? basket.dataset.name : null, veg: document.querySelectorAll('.dtray .want-veg').length, soil: !!document.querySelector('.dtray.want-soil'),
     scene: bg ? bg.getAttribute('class') : '', gardenBg: !!document.querySelector('.want-bg .scene-garden'), done: !!document.querySelector('.dgame.done') }; }"""
 
 def st(pg): return pg.evaluate(STATE)

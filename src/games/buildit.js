@@ -92,7 +92,7 @@
 
   const car = () => vehicle('car');
   registerGame({
-    id: 'buildit', name: 'Build It', order: 'Build It', scene: 'garage', land: 'sand', replaces: ['house', 'vehicles'], hidden: true,
+    id: 'buildit', name: 'Build It', order: 'Build It', scene: 'garage', land: 'sand', replaces: ['house', 'vehicles'], hidden: false,
     mini: () => (car() ? Mini([[0, 0, 62, car().build(['body', 'cab', 'light', 'wheel1'], { c: '#ff4d5a' })], [70, 0, 30, car().part('wheel2')]]) : null),
     comp: () => html`<${DropGame} make=${make} Scene=${Garage} levels=${5} layout="assemble" cls="bi"/>`,
   });

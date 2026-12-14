@@ -8,7 +8,9 @@
 .bi-mech{position:relative;z-index:1;flex:none;height:min(46vmin,92%);aspect-ratio:200/304}
 .bi-mech>.critter,.bi-friend>.critter{width:100%;height:100%;display:block;overflow:visible}
 .bi-toolbox{position:absolute;z-index:3;left:50%;bottom:-3%;width:62%;aspect-ratio:1;border-radius:24px}
-.bi-toolbox.target{width:max(62%,27vmin)}
+/* top level: the toolbox is a target. It keeps its size; clear padding grows its box to a finger-sized 27vmin
+   (% of Bear's width in padding and left, of Bear's height in bottom: 62% of the width = 40.8% of the height) */
+.bi-toolbox.target{width:max(62%,27vmin);padding:calc((max(62%,27vmin) - 62%) / 2);left:calc(50% - (max(62%,27vmin) - 62%) / 2);bottom:calc(-3% - (max(40.8%,27vmin) - 40.8%) / 2)}
 .bi-toolbox>svg{width:100%;height:100%;display:block;overflow:visible}
 .bi-toolbox.pulse{animation:bi-pulse .7s ease-in-out infinite}
 .bi-in{position:absolute;left:24%;width:52%;top:-14%;height:42%;animation:pop-in .35s}
@@ -22,6 +24,6 @@
 @media (orientation:portrait){
   .bi-mech{height:min(30vmin,40%);margin-right:-5vmin}
   .bi-friend{height:min(22vmin,30%);margin-left:-7vmin}
-  .bi-build{height:min(calc(100% - 3vmin),calc((100vw - 30vmin) / var(--ar)))}
+  .bi-build{height:min(calc(100% - 3vmin),calc((100vw - 36vmin) / var(--ar)))}
   .bi-room{gap:0}
 }

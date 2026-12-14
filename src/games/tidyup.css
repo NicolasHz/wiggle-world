@@ -1,0 +1,41 @@
+/* Tidy Up (src/games/tidyup.js). Every class starts with tdy-. Only transform and opacity animate; no filters. */
+/* the helper stands at the left, the containers (the targets) in a row on the floor */
+.tdy-scene{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:max(12px,3vmin);padding-bottom:1vmin;pointer-events:none}
+.tdy-who{position:relative;flex:none;height:min(46vmin,96%);aspect-ratio:200/304;margin:0 -3vmin;z-index:3;transform-origin:50% 92%}
+.tdy-who>svg{width:100%;height:100%;display:block;overflow:visible}
+.tdy-row{display:flex;align-items:flex-end;gap:max(12px,3vmin)}
+.tdy-box{position:relative;flex:none;width:min(30vmin,calc((100vw - 14vmin) / 3));aspect-ratio:1;pointer-events:auto;border-radius:24px}
+.tdy-box>svg{width:100%;height:100%;display:block;overflow:visible}
+/* the picture on a wardrobe or fridge front: what it holds */
+.tdy-pic{position:absolute;left:28%;top:26%;width:44%;aspect-ratio:1;animation:tdy-pop .3s ease-out backwards}
+.tdy-pic svg,.tdy-sit svg,.tdy-float svg,.tdy-net svg,.tdy-jump svg{width:100%;height:100%;display:block;overflow:visible}
+.tdy-fridge .tdy-pic{top:36%}
+/* payoff (inside the 2.5 s round pause): Puppy hops onto the clear rug and lies down */
+.tdy-who.nap{animation:tdy-nap 1.5s .3s cubic-bezier(.4,0,.3,1) forwards}
+@keyframes tdy-nap{0%{transform:none}14%{transform:translateY(-7%) scale(.97,1.04)}
+  55%{transform:translate(var(--dx),var(--dy))}68%{transform:translate(var(--dx),var(--dy)) scale(1.05,.93)}
+  100%{transform:translate(var(--dx),var(--dy)) rotate(78deg)}}
+@keyframes tdy-pop{from{transform:scale(1.3)}60%{transform:scale(.92)}to{transform:scale(1)}}
+/* pond rounds: the pond backdrop over the room's, the things bobbing on the water, Kitty with her net */
+.tdy-bg{position:fixed;inset:0;z-index:-2}
+.tdy-bg svg{position:absolute;inset:0;width:100%;height:100%}
+/* the murky water: a flat tint over the backdrop's pond (ellipse 1120 x 240 at (800, 850) of 1600 x 1000, xMidYMax slice); it clears at the end */
+.tdy-murk{position:fixed;z-index:-1;--u:max(calc(100vw / 1600),calc(100vh / 1000));left:calc(50vw - 560 * var(--u));width:calc(1120 * var(--u));bottom:calc(30 * var(--u));height:calc(240 * var(--u));
+  border-radius:50%;background:rgba(126,140,70,.34);transition:opacity .7s}
+.tdy-murk.clear{opacity:0}
+.tdy-net{position:absolute;left:62%;top:46%;width:60%;aspect-ratio:1;transform:rotate(-8deg)}
+.tdy-float{width:100%;height:100%;animation:tdy-bob 2.3s ease-in-out infinite}
+@keyframes tdy-bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5%) rotate(2deg)}}
+.tdy.done .tdy-float{animation:none}
+.tdy-bank .tdy-sit{position:absolute;bottom:38%;width:46%;aspect-ratio:1;animation:tdy-pop .3s ease-out backwards}
+.tdy-sit.s0{left:6%}.tdy-sit.s1{left:48%}
+/* payoff: two fish jump out of the clear water */
+.tdy-jump{position:fixed;bottom:calc(48px + 2vmin);width:max(64px,13vmin);aspect-ratio:1;z-index:1;opacity:0}
+.tdy-jump.j1{left:26vw;animation:tdy-jump 1s .55s ease-in-out}
+.tdy-jump.j2{left:62vw;animation:tdy-jump 1s .95s ease-in-out}
+@keyframes tdy-jump{0%{opacity:1;transform:translate(0,30%) rotate(-50deg)}50%{opacity:1;transform:translate(60%,-190%) rotate(0)}100%{opacity:1;transform:translate(120%,30%) rotate(50deg)}}
+/* portrait: the helper stands behind, above the row of containers */
+@media (orientation:portrait){
+  .tdy-scene{flex-direction:column;align-items:center;justify-content:flex-end;gap:1vmin}
+  .tdy-who{height:min(40vmin,36%);margin:0}}
+@media (prefers-reduced-motion:reduce){.tdy-float{animation:none}.tdy-who.nap{animation-duration:.6s}}

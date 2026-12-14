@@ -1,0 +1,28 @@
+/* Picnic for Two (src/games/picnic.js). Every class starts with pic-. Only transform and opacity animate; no filters. */
+.pic-scene{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:2vmin;padding-bottom:1vmin;pointer-events:none}
+/* a seat: the friend sits behind its plate (the target); the plate is wide enough for three strawberries */
+.pic-seat{position:relative;flex:none;width:min(36vmin,38vw);height:min(52vmin,96%);animation:pic-in .5s cubic-bezier(.2,.8,.3,1) backwards}
+.pic-critter{position:absolute;left:50%;bottom:16%;height:84%;aspect-ratio:200/304;margin-left:calc(min(52vmin,96%) * -.276);transform-origin:50% 92%}
+.pic-critter>svg{width:100%;height:100%;display:block;overflow:visible}
+.pic-plate{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:100/52;pointer-events:auto;border-radius:28px}
+.pic-dish{position:absolute;left:0;top:-58%;width:100%;aspect-ratio:1}   /* the art is a square; its plate lies in the lower half */
+.pic-dish svg,.pic-berry svg,.pic-ghost svg,.pic-cup svg,.pic-basket svg{width:100%;height:100%;display:block;overflow:visible}
+.pic-spot{position:absolute;bottom:36%;width:30%;aspect-ratio:1;margin-left:-15%}
+.pic-berry,.pic-ghost{width:100%;height:100%}
+.pic-berry{animation:pic-land .3s ease-out backwards}
+/* top levels: the friend with fewer holds its plate out */
+.pic-plate.offer .pic-dish,.pic-plate.offer .pic-spot{animation:pic-offer 1.1s ease-in-out infinite}
+/* the basket the strawberries come from stands between them (scenery for the tray's supply) */
+.pic-basket{flex:none;width:min(22vmin,18vw);aspect-ratio:1;margin-bottom:1vmin}
+/* payoff: the cups come up between the friends and clink */
+.pic-cup{position:absolute;bottom:52%;width:34%;aspect-ratio:1;z-index:3;--clink:97%}   /* --clink: how far a cup travels to meet the other over the basket */
+.pic-seat.l .pic-cup{right:-8%;animation:pic-cup-l .9s ease-out forwards}
+.pic-seat.r .pic-cup{left:-8%;animation:pic-cup-r .9s ease-out forwards}
+.pic-seat.l .pic-cup svg{transform:scaleX(-1)}   /* handles on the outside, so the cups themselves touch */
+@keyframes pic-in{from{transform:translateY(10%) scale(.88);opacity:0}}
+@keyframes pic-land{from{transform:scale(1.25)}60%{transform:scale(.92)}to{transform:scale(1)}}
+@keyframes pic-offer{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
+@keyframes pic-cup-l{0%{transform:translate(-40%,40%) scale(.4);opacity:0}45%{transform:translate(calc(var(--clink) + 8%),-10%) rotate(18deg);opacity:1}60%{transform:translate(calc(var(--clink) - 10%),-10%) rotate(8deg)}100%{transform:translate(var(--clink),-10%) rotate(14deg);opacity:1}}
+@keyframes pic-cup-r{0%{transform:translate(40%,40%) scale(.4);opacity:0}45%{transform:translate(calc(var(--clink) * -1 - 8%),-10%) rotate(-18deg);opacity:1}60%{transform:translate(calc(var(--clink) * -1 + 10%),-10%) rotate(-8deg)}100%{transform:translate(calc(var(--clink) * -1),-10%) rotate(-14deg);opacity:1}}
+@media (orientation:portrait){.pic-scene{gap:0}.pic-basket{width:16vmin;margin:0 -1vmin 1vmin}.pic-cup{--clink:46%}}
+@media (prefers-reduced-motion:reduce){.pic-seat,.pic-plate.offer .pic-dish,.pic-plate.offer .pic-spot{animation:none}}

@@ -6,13 +6,11 @@
    pulls the right one up out of the soil into the basket.
    Levels (0-based): 0 two choices of different kinds; 1 three of different kinds; 2 three of the same kind (hats, shoes or toys
    that differ in shape and colour); 3 garden rounds; 4 like 2, but the bubble shows the thing in grey, so only the shape tells.
-   Wrong try (counted per round, not per item): the friend tilts its head and looks back at its bubble, which pulses, and the item
-   slides back. Second wrong try: the hand shows the right item going to the friend. Third: the wrong choices fade to 40%.
-   DropGame notes: the right item is always items[0], because DropGame's idle hop, idle hand and first-round demo use the first
-   tray item; a CSS `order` on each item decides where it sits in the tray. DropGame's own third-try fade dims every target that
-   does not take the held item, which here is the friend itself, so .want-who ignores data-faded. */
+   Wrong try: the friend tilts its head and looks back at its bubble, which pulses, and the item slides back. The rest is
+   DropGame's ladder for a wrong item (counted per round): the right choice wiggles, the hand gives it on the second wrong
+   try, and the wrong choices fade to 40% on the third. */
 (function () {
-  const { html, useState, useEffect, useRef, useTimers, DropGame, art, artG, critter, artScene, Mini, HintHand, handFor, sfx, uid, pick, pickNot, shuffle, sample, registerGame } = WW;
+  const { html, useState, useEffect, useRef, useTimers, DropGame, art, artG, critter, artScene, Mini, sfx, uid, pick, pickNot, shuffle, sample, registerGame } = WW;
 
   const PAL = ['#ff4d5a', '#3a9dff', '#ffd23d', '#3fca74', '#9d6bff', '#ff78c4', '#ff9a1f'];
   // what a friend may think of; k = kind (the "different kinds" levels never offer two of one kind); use = the payoff
@@ -32,8 +30,6 @@
   const GARDEN = 3, LEVELS = 5;
   const PULSE = [{ transform: 'scale(1)' }, { transform: 'scale(1.13)' }, { transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }];
   const propsOf = (it, extra) => ({ ...(THING[it.name] && !THING[it.name].plain ? { c: it.c } : {}), ...((THING[it.name] || {}).p || {}), ...(extra || {}) });
-  const itemEl = (it) => { const el = it && document.querySelector(`.want-it[data-want="${it.id}"]`); return el ? el.closest('.ditem') : null; };
-  const order = (items) => { const o = shuffle(items.map((_, i) => i)); items.forEach((it, i) => { it.style = `order:${o[i]}`; }); return items; };
 
   /* ---- rounds ---- */
   function itemRound(lv, prev) {
@@ -43,26 +39,26 @@
     else names = sample(Object.keys(KINDS), n).map((k) => pick(KINDS[k]));
     if (prev && prev.want && names[0] === prev.want.name) names.push(names.shift()); // a new wish every round
     const cols = sample(PAL, n);
-    const items = order(names.map((name, i) => ({ id: uid(), name, c: cols[i], label: name, right: i === 0 })));
+    const items = names.map((name, i) => ({ id: uid(), name, c: cols[i], label: name, right: i === 0 }));
     const r = {
-      id: uid(), kind: 'item', lv, same: kind, friend: pickNot(FRIENDS, prev && prev.friend), want: items[0], grey: lv === 4, misses: 0,
-      items, targets: [{ key: 'who', cap: 1, accepts: (it) => it.right }], tapTo: 'who',
+      id: uid(), kind: 'item', lv, same: kind, friend: pickNot(FRIENDS, prev && prev.friend), want: items[0], grey: lv === 4,
+      items: shuffle(items), targets: [{ key: 'who', cap: 1, accepts: (it) => it.right }], tapTo: 'who',
       itemView: (it) => html`<div class="want-it" data-want=${it.id} data-name=${it.name}>${art(it.name, propsOf(it))}</div>`,
       isDone: (placed) => Object.keys(placed).length > 0,
-      onWrong: () => { r.misses++; if (r.bus) r.bus(); },
+      onWrong: () => { if (r.bus) r.bus(); },
     };
     return r;
   }
   function gardenRound(prev) {
     const names = shuffle(pick(VEG_SETS));
     if (prev && prev.want && names[0] === prev.want.name) names.push(names.shift());
-    const items = order(names.map((name, i) => ({ id: uid(), name, label: name, right: i === 0 })));
+    const items = names.map((name, i) => ({ id: uid(), name, label: name, right: i === 0 }));
     const r = {
-      id: uid(), kind: 'garden', friend: 'bunny', want: items[0], misses: 0, items, trayCls: 'want-soil',
+      id: uid(), kind: 'garden', friend: 'bunny', want: items[0], items: shuffle(items), trayCls: 'want-soil',
       targets: [{ key: 'who', cap: 1, accepts: (it) => it.right }],
       itemView: (it) => html`<div class=${'want-it want-veg want-' + it.name} data-want=${it.id} data-name=${it.name}>${art(it.name)}</div>`,
       isDone: (placed) => Object.keys(placed).length > 0,
-      onWrong: () => { r.misses++; if (r.bus) r.bus(); },
+      onWrong: () => { if (r.bus) r.bus(); },
     };
     return r;
   }
@@ -70,16 +66,13 @@
 
   /* ---- the scene: the friend (the target) with its thought bubble, or Bunny with the basket in the garden ---- */
   function Scene({ round: r, placed, done, tref }) {
-    const root = useRef(null), who = useRef(null), sign = useRef(null), later = useTimers();
+    const sign = useRef(null), later = useTimers();
     const [huh, setHuh] = useState(0);     // wrong-try reaction: head tilt, eyes on the bubble
-    const [hand, setHand] = useState(null);
     const [open, setOpen] = useState(false);
-    useEffect(() => { // the wrong-try ladder, counted per round (DropGame counts per item)
+    useEffect(() => { // the friend's own reaction to a wrong choice; DropGame runs the ladder (wiggle, hand, fade)
       r.bus = () => {
         const k = uid(); setHuh(k); later(() => setHuh((x) => (x === k ? 0 : x)), 1500);
         later(() => { const el = sign.current; if (el && el.animate) el.animate(PULSE, { duration: 800, easing: 'ease-in-out' }); }, 450);
-        if (r.misses === 2) later(() => { const from = itemEl(r.want), h = from && who.current && handFor(root.current, from, who.current, 1); if (h) setHand(h); }, 650);
-        if (r.misses >= 3) r.items.forEach((it) => { const el = !it.right && itemEl(it); if (el) el.setAttribute('data-faded', ''); });
       };
       return () => { r.bus = null; };
     }, [r]);
@@ -90,11 +83,10 @@
       later(() => setOpen(true), 1150);
       if (use === 'eat') later(() => sfx.chomp(), 650);
     }, [done]);
-    const whoRef = (el) => { who.current = el; tref('who')(el); };
-    const handEl = hand && html`<${HintHand} h=${hand} key=${hand.k} onDone=${() => setHand(null)}/>`;
+    const whoRef = tref('who');
 
     if (r.kind === 'garden') {
-      return html`<div class=${'want-scene want-garden' + (done ? ' done' : '')} ref=${root}>
+      return html`<div class=${'want-scene want-garden' + (done ? ' done' : '')}>
         <div class="want-bg" aria-hidden="true">${artScene('garden')}</div>
         <div class=${'want-who' + (huh ? ' huh' : '') + (done ? ' done' : '')} ref=${whoRef}>
           <div class="want-critter"><div class="want-body">${critter('bunny', { mood: got ? 'open' : 'waiting', look: huh ? 1 : 0 })}</div></div>
@@ -103,12 +95,11 @@
             ${art('basket', { fill: r.want.name, c: '#3a9dff' })}
           </div>
         </div>
-        ${handEl}
       </div>`;
     }
     const worn = got && use === 'wear' ? [{ n: got.name, ...propsOf(got) }] : [];
     const mood = !got ? 'waiting' : use === 'eat' ? 'eating' : use === 'hug' ? 'happy' : 'open';
-    return html`<div class=${'want-scene' + (done ? ' done' : '')} ref=${root}>
+    return html`<div class=${'want-scene' + (done ? ' done' : '')}>
       <div class="want-door" aria-hidden="true">${art('door', { c: '#3fca74', c2: '#ffd23d', open })}</div>
       <div class=${'want-who' + (huh ? ' huh' : '') + (done ? ' done' : '')} ref=${whoRef}>
         <div class="want-critter">
@@ -118,7 +109,6 @@
         <div class="want-bubble" ref=${sign}>${art('thoughtBubble')}
           <div class="want-wish" data-name=${r.want.name} data-grey=${r.grey ? '1' : '0'}>${art(r.want.name, propsOf(r.want, r.grey ? { grey: true } : null))}</div></div>
       </div>
-      ${handEl}
     </div>`;
   }
 
@@ -127,7 +117,7 @@
     [34, 50, 52, html`<svg viewBox="0 0 100 100" aria-hidden="true">${artG('thoughtBubble')}<g transform="translate(27 13) scale(.52)">${artG('ball', { c: '#ff4d5a' })}</g></svg>`]]);
 
   registerGame({
-    id: 'wantit', name: 'What Do I Want?', order: 'What Do I Want?', scene: 'hall', land: 'snow', replaces: ['feed', 'find'], hidden: true,
+    id: 'wantit', name: 'What Do I Want?', order: 'What Do I Want?', scene: 'hall', land: 'snow', replaces: ['feed', 'find'], hidden: false,
     mini, comp: () => html`<${DropGame} make=${make} Scene=${Scene} levels=${LEVELS} layout="give" cls="wantg"/>`,
   });
 })();

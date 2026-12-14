@@ -2,7 +2,6 @@
 /* the scene fills the target zone above the tray; only the friend (the target) takes touches */
 .want-scene{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
 .want-who{position:relative;display:flex;align-items:flex-start;height:min(50vmin,94%);margin-bottom:1vmin;pointer-events:auto;border-radius:28px}
-.want-who[data-faded]{opacity:1} /* DropGame's third-try fade would dim the friend; here the wrong choices fade instead */
 .want-critter{position:relative;flex:none;height:100%;aspect-ratio:200/304;animation:want-enter .6s cubic-bezier(.2,.8,.3,1) backwards}
 .want-body{width:100%;height:100%;transform-origin:50% 92%;transition:transform .25s ease-out}
 .want-body>svg{width:100%;height:100%;display:block;overflow:visible}
