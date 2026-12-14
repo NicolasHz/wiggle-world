@@ -8,20 +8,25 @@
 .bi-mech{position:relative;z-index:1;flex:none;height:min(46vmin,92%);aspect-ratio:200/304}
 .bi-mech>.critter,.bi-friend>.critter{width:100%;height:100%;display:block;overflow:visible}
 .bi-toolbox{position:absolute;z-index:3;left:50%;bottom:-3%;width:62%;aspect-ratio:1;border-radius:24px}
-.bi-toolbox.target{width:max(62%,27vmin)}
+/* top level: the toolbox is a target. It keeps its size; clear padding grows its box to a finger-sized 27vmin
+   (% of Bear's width in padding and left, of Bear's height in bottom: 62% of the width = 40.8% of the height) */
+.bi-toolbox.target{width:max(62%,27vmin);padding:calc((max(62%,27vmin) - 62%) / 2);left:calc(50% - (max(62%,27vmin) - 62%) / 2);bottom:calc(-3% - (max(40.8%,27vmin) - 40.8%) / 2)}
 .bi-toolbox>svg{width:100%;height:100%;display:block;overflow:visible}
 .bi-toolbox.pulse{animation:bi-pulse .7s ease-in-out infinite}
 .bi-in{position:absolute;left:24%;width:52%;top:-14%;height:42%;animation:pop-in .35s}
 .bi-in svg{width:100%;height:100%;display:block}
-.bi-build{position:relative;z-index:2;flex:none;height:min(calc(100% - 3vmin),calc((100vw - 64vmin) / var(--ar)))}
+.bi-build{position:relative;z-index:2;flex:none;height:min(calc(100% - 9vmin),calc((100vw - 76vmin) / var(--ar)))}
+/* a calm pale panel behind the outline: the dashes are the request, and the garage window behind them is busy (qa-r1 U4) */
+.bi-build::before{content:"";position:absolute;inset:-4% -3%;border-radius:5vmin;background:rgba(255,255,255,.62)}
 .bi-build>svg.build{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 .bi-ghost{position:absolute;overflow:visible;pointer-events:none;transform-box:fill-box;animation:bi-pulse .7s ease-in-out infinite}
-@keyframes bi-pulse{50%{opacity:.35;transform:scale(1.07)}}
+@keyframes bi-pulse{50%{opacity:.65;transform:scale(1.07)}}
 .bi-slot{position:absolute;border-radius:24px}
 .bi-friend{position:relative;z-index:1;flex:none;height:min(32vmin,64%);aspect-ratio:200/304;transform-origin:50% 100%}
 @media (orientation:portrait){
   .bi-mech{height:min(30vmin,40%);margin-right:-5vmin}
   .bi-friend{height:min(22vmin,30%);margin-left:-7vmin}
-  .bi-build{height:min(calc(100% - 3vmin),calc((100vw - 30vmin) / var(--ar)))}
+  .bi-build{height:min(calc(100% - 3vmin),calc((100vw - 36vmin) / var(--ar)))}
   .bi-room{gap:0}
+  .bi-build::before{inset:-4% 9%}   /* Bear and the friend stand at the vehicle's ends here: keep the panel off them */
 }

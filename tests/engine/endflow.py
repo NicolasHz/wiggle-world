@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 async def main():
     w,h=(int(x) for x in sys.argv[1].split('x')); name=sys.argv[2]; tag=sys.argv[3] if len(sys.argv)>3 else 'flow'
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking','--no-first-run'])
+        b=await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=__import__('chrome').ARGS)
         pg=await b.new_page(viewport={'width':w,'height':h}, has_touch=True)
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(800)

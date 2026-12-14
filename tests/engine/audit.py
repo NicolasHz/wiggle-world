@@ -6,7 +6,7 @@ from PIL import Image
 URL='file://' + __import__('os').environ.get('WW_ROOT', __import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', '..'))) + '/docs/index.html'
 VPS={'ipadL':(1180,820),'ipadP':(820,1180),'mini':(1133,744),'phoneP':(390,844),'phoneL':(844,390)}
 args=[a for a in sys.argv[1:] if not a.startswith('--')]; MAX='--max' in sys.argv
-only=args or list(VPS); OUT='/tmp/ww-shots'
+only=args or list(VPS); OUT='/tmp/ww-shots'; __import__('os').makedirs(OUT, exist_ok=True)
 CHECK=r'''() => {
   const W=innerWidth, H=innerHeight, vmin=Math.min(W,H), out=[], phone=vmin<500;
   const vis=(e)=>{const r=e.getBoundingClientRect(); const cs=getComputedStyle(e); return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.opacity!=='0';};
@@ -36,15 +36,17 @@ CHECK=r'''() => {
 }'''
 async def main():
     async with async_playwright() as p:
-        br=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking','--no-first-run'])
+        br=await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=__import__('chrome').ARGS)
         report={}
         for vp in only:
             w,h=VPS[vp]
             ctx=await br.new_context(viewport={'width':w,'height':h}, has_touch=True, device_scale_factor=1)
-            if MAX: await ctx.add_init_script("try{const ids=['shapehunt','bears','train','house','feedn','eats','tidy','sorter','puzzle','sort','find','shadow','_example'];const m={};ids.forEach(i=>m[i]={lv:9,best:9,streak:0,at:Date.now()});localStorage.setItem('ww-mastery',JSON.stringify(m));sessionStorage.setItem('ww-nudged','1')}catch(e){}")
-            else: await ctx.add_init_script("try{sessionStorage.setItem('ww-nudged','1')}catch(e){}")
+            await ctx.add_init_script("try{sessionStorage.setItem('ww-nudged','1')}catch(e){}")
             pg=await ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto(URL); await pg.wait_for_timeout(900)
+            if MAX:   # every game on the map at its top level
+                await pg.evaluate("()=>{const m={};WW.games().forEach(g=>{m[g.id]={lv:9,best:9,streak:0,at:Date.now()}});localStorage.setItem('ww-mastery',JSON.stringify(m))}")
+                await pg.reload(); await pg.wait_for_timeout(900)
             tag=vp+('-max' if MAX else '')
             await pg.screenshot(path=f'{OUT}/{tag}-00-map.png')
             home=await pg.evaluate(CHECK)

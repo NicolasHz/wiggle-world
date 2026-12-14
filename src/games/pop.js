@@ -25,7 +25,7 @@
   ];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const vmin = () => Math.min(innerWidth, innerHeight) / 100;
-  const sizeOf = (k) => { const v = vmin(); return k === 'big' ? clamp(30 * v, 130, 260) : k === 'small' ? clamp(17 * v, 88, 150) : clamp(26 * v, 120, 230); };
+  const sizeOf = (k) => { const v = vmin(); return k === 'big' ? clamp(30 * v, 130, 260) : k === 'small' ? clamp(17 * v, 96, 150) : clamp(26 * v, 120, 230); };
   const chuteP = () => clamp(18 * vmin(), 80, 160); // parachute canopy width
   const riderR = () => clamp(9 * vmin(), 40, 80);   // tiny Wiggle size
   const wig = (c, o) => { const A = ART(); return A && A.wiggle ? A.wiggle(c, o) : art('wiggle'); };

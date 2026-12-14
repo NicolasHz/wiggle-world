@@ -5,7 +5,7 @@ async def main():
     w,h=(int(x) for x in sys.argv[1].split('x')); out=sys.argv[2]
     label=sys.argv[3] if len(sys.argv)>3 and sys.argv[3] else None; wait=int(sys.argv[4]) if len(sys.argv)>4 else 1400
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking','--no-first-run'])
+        b=await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=__import__('chrome').ARGS)
         pg=await b.new_page(viewport={'width':w,'height':h}, has_touch=True)
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('file://' + __import__('os').environ.get('WW_ROOT', __import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', '..'))) + '/docs/index.html'); await pg.wait_for_timeout(900)

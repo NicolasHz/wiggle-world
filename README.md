@@ -8,15 +8,37 @@ Tiny, wordless, educational games for toddlers aged **2 to 2½**: big touch targ
 
 ## Games
 
-**Help a friend (each game remembers your child's level):** Shape Hunt (everyday things into shape outlines) · Bear Family (sizes) · Color Train (colors) · Build a House (shapes) · Feed My Friend (counting) · Who Eats What (matching) · Tidy Up (sorting)
+Every game remembers your child's level and moves it up or down by itself. A run is three short rounds.
 
-**Drag & sort:** Shape Sorter · Color Sort · Puzzles · Dress Up · Bath Time
+**Sort and match**
+- **Shape Box:** shapes into the holes of the toy box.
+- **Shape Shelf:** everyday things into the cubby with their outline (a ball is a circle, a gift is a square).
+- **Color Train:** each rider into the wagon of its own colour.
+- **Shadow Match:** each toy onto its shadow on the wall.
+- **Tidy Up:** toys in the toy box, clothes in the wardrobe, food in the fridge; and at the pond, fish in the bowl, rubbish in the bin.
+- **Yummy!:** give each animal the food it eats.
 
-**Pick the right one:** Find the Animal · Shadow Match · Hungry Monster · Let's Count
+**Big and little, one, two, three**
+- **Big and Little:** the big hat for Big Bear, the little one for Little Bunny.
+- **Snack Time:** fill a friend's plate with one, two or three pieces.
+- **Picnic for Two:** share the strawberries so both friends get the same.
 
-**Tap & play:** Balloon Pop · Fruit Bubbles · Animal Sounds (real recordings) · Things That Go · Music Bars · Peekaboo · My Face · Finger Paint · Grow a Flower · Birthday Cake · Day and Night
+**Parts and wholes**
+- **Picture Puzzle:** put a picture back together.
+- **Build It:** build a car, a truck, a train, a boat or a house from its parts.
+- **Dress Up:** dress a friend, then dress it for the sun or the snow.
 
-**Made for toddlers:** a swipeable map of islands (one per game, no reading), illustrated scenes, real recorded sounds, one back button, a short celebration and an automatic return to the map with the next island highlighted, levels that move up as your child masters a game, a helping hand that shows the move when your toddler is stuck, and grown-up settings behind a gear you press and hold for 3 seconds.
+**Give what is asked for**
+- **What Do I Want?:** a friend thinks of a thing; give it the same one.
+
+**Free play**
+- **Pop!:** pop the balloons.
+- **Music Bars:** a xylophone, and a bunny who dances.
+- **Finger Paint:** paint with a finger.
+
+**Older games, to be redrawn later:** Peekaboo, Animal Sounds, Bear Family, Bath Time, Grow a Flower, Birthday Cake, My Face, Color Sort, Day and Night.
+
+**Made for toddlers:** a swipeable map of islands (one per game, no reading), illustrated scenes, real recorded sounds, one back button, a short celebration and an automatic return to the map with the next island highlighted, a helping hand that shows the move when your toddler is stuck, no way to fail, and grown-up settings behind a gear you press and hold for 3 seconds.
 
 ## Put it on an iPad
 
@@ -42,6 +64,7 @@ npm run serve               # http://localhost:8080
 - `src/data.js`: content (colors, animals, shapes…) and the spoken lines (unused while voice is off).
 - `src/style.css`: styles.
 - Open `docs/index.html#play=<id>` to jump straight into one game while developing.
+- Tests: `bash tests/run_all.sh` (Python Playwright driving Chrome; setup and details in [HANDOFF.md](HANDOFF.md) section 4). `python3 tests/lint_games.py` checks the game files without a browser.
 - `assets/voice/`: pre-rendered voice clips, one MP3 per line (file name = md5 of the text).
 - `assets/animals/`: real animal recordings.
 

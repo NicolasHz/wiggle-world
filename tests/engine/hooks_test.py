@@ -29,10 +29,15 @@ PROBES = r"""() => {
       <button id="no" data-faded=${faded ? '' : null} style="width:150px;height:150px" onPointerDown=${(e) => tap(false, e)}>${art('gift')}</button>${ladder.hand}</div>`;
   }
   registerGame({ id: '_ladder', name: 'ladder probe', hidden: true, comp: TapGame });
+  // 4. wrong items in a give game: the friend wants the ball, which is NOT the first tray item; apple and gift are for nobody
+  const mk4 = () => { const items = ['apple', 'ball', 'gift'].map((n) => ({ id: uid(), n, label: n }));
+    return { id: uid(), items, tapTo: 'friend', targets: [{ key: 'friend', cap: 1, accepts: (it) => it.n === 'ball' }],
+      itemView: (it) => art(it.n), isDone: (pl) => Object.keys(pl).length >= 1 }; };
+  registerGame({ id: '_give', name: 'give probe', hidden: true, comp: () => html`<${DropGame} make=${mk4} Scene=${S1} levels=${1} layout="give"/>` });
 }"""
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking','--no-first-run'])
+        b=await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=__import__('chrome').ARGS)
         pg=await b.new_page(viewport={'width':1180,'height':820}, has_touch=True); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         res=[]
         def check(n, c, info=''): res.append(c); print(('PASS ' if c else 'FAIL ')+n, info)
@@ -83,6 +88,22 @@ async def main():
         check('useRun in a tap game: run ends on the map', not await pg.locator('.screen.game').count())
         m=await pg.evaluate("()=>WW.Mastery.all()._ladder")
         check('tap run recorded (3 wrong + help -> not clean, level stays)', m and m['lv']==0, str(m))
+        # 4. the ladder for a wrong item (give games): counted per round and pointed at the right item
+        await go('_give'); await pg.wait_for_timeout(1500)   # the first-round demo shows at 1.9 s
+        item=lambda n: pg.locator(f'.dtray .ditem[aria-label="{n}"]')
+        hb=await pg.locator('.hinthand').bounding_box(); bb=await item('ball').bounding_box()
+        check('give: the first-round demo starts at the right item, not the first one', hb is not None and abs(hb['x']-(bb['x']+bb['width']/2))<40, f'hand={hb} ball={bb}')
+        await item('apple').click(); await pg.wait_for_timeout(900)
+        check('give 1: a wrong item comes back, no hand yet', await pg.locator('.hinthand').count()==0 and await item('apple').count()==1)
+        await item('gift').click(); await pg.wait_for_timeout(1000)
+        hb=await pg.locator('.hinthand').bounding_box()
+        check('give 2 (another wrong item): the hand gives the right item', hb is not None and abs(hb['x']-(bb['x']+bb['width']/2))<40, f'hand={hb}')
+        await pg.wait_for_timeout(1400); await item('apple').click(); await pg.wait_for_timeout(400)
+        fade=[await item(n).evaluate("e=>e.hasAttribute('data-faded')") for n in ('apple','gift','ball')]
+        tf=await pg.locator('[data-target="friend"]').evaluate("e=>e.hasAttribute('data-faded')")
+        check('give 3: the wrong items fade, the right item and the friend do not', fade==[True,True,False] and not tf, f'faded={fade} friend={tf}')
+        await item('ball').click(); await pg.wait_for_timeout(600)
+        check('give: the right item still gives', await pg.locator('.dgame.done').count()==1)
         print(errs or 'no page errors'); print(f'{sum(res)}/{len(res)} passed')
         await b.close()
 if __name__ == "__main__": asyncio.run(main())

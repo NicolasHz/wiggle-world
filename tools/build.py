@@ -39,7 +39,7 @@ page = f'''<!DOCTYPE html>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <title>Wiggle World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>{css}{games_css.replace('</style', '')}</style></head><body><div id="app"></div>
 <script>window.BUILD={json.dumps({'ver': ver, 'date': datetime.date.today().isoformat()})};window.VOICE={json.dumps(voice, separators=(',', ':'))};window.RECS={json.dumps(recs, separators=(',', ':'))};window.SFX={json.dumps(sfx, separators=(',', ':'))};</script>
 <script>{lib('preact/dist/preact.min.umd.js')}</script>

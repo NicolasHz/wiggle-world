@@ -1,0 +1,19 @@
+/* Dress Up (src/games/dressup.js). Every class starts with dru-. Only transform and opacity animate; no filters. */
+/* the door and the friend stand on the floor; in landscape they keep to the left so the room's window stays in view */
+.dru-scene{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-start;gap:2vmin;padding:0 0 1vmin 4vmin;pointer-events:none}
+.dru-wall{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}   /* the weather in the room's window, drawn over the backdrop's */
+.dru-door{flex:none;width:min(40vmin,74%,70vh);aspect-ratio:1}
+.dru-doorsvg{width:100%;height:100%;display:block;overflow:visible}
+.dru-who{position:relative;flex:none;height:min(58vmin,97%);aspect-ratio:200/304;pointer-events:auto;border-radius:28px;transform-origin:50% 100%;animation:dru-in .5s cubic-bezier(.2,.8,.3,1) backwards}
+.dru-body{width:100%;height:100%;transform-origin:50% 92%}
+.dru-body>svg{width:100%;height:100%;display:block;overflow:visible}
+/* a tap on a worn thing takes it off */
+.dru-zone{position:absolute;border-radius:16px}
+/* wrong-weather try-on (1 s): too hot = slow puffing, too cold = a quick shiver */
+.dru-who.hot .dru-body{animation:dru-hot 1s ease-in-out}
+.dru-who.cold .dru-body{animation:dru-cold .25s linear 4}
+@keyframes dru-in{from{transform:translateX(-30vw);opacity:0}}
+@keyframes dru-hot{0%,100%{transform:none}25%{transform:scale(1.05,.95)}50%{transform:scale(.97,1.03)}75%{transform:scale(1.05,.95)}}
+@keyframes dru-cold{0%,100%{transform:none}25%{transform:translateX(-2.2%) rotate(-1.5deg)}75%{transform:translateX(2.2%) rotate(1.5deg)}}
+@media (orientation:portrait){.dru-scene{justify-content:center;padding-left:0}.dru-door{width:min(34vmin,40%)}}
+@media (prefers-reduced-motion:reduce){.dru-who{animation:none}}

@@ -418,3 +418,34 @@ Final build: `vd081943d` (0.79 MB). `art.js` (162 KB) is inlined, plus 1 game fi
 3. **`#play=<id>`:** stays in production, ungated.
 4. **Tier ordering:** kept. New games lead the map; old games follow.
 5. **Timing constants:** `WARMUP_MS` 20 h and the 4 s stale-drag timeout are kept.
+
+## 12. Engine changes after the hand-off (Dec 14)
+
+These came out of building the last nine games. Sections 1 to 11 above describe the engine as it was on Dec 11.
+
+**DropGame**
+- **Wrong items.** An item that no target accepts (the other choices in a give game, the wrong-weather clothes in Dress Up) is a wrong *item*. Dropped on a target it is a wrong try, with its own ladder counted per round (not per item) and pointed at the right item:
+  1. it slides back and the right item wiggles;
+  2. the hand gives the right item once (this counts as help);
+  3. the wrong items fade to 40% (`data-faded` on their `.ditem`); the targets do not fade.
+
+  A game needs no code for this. `onWrong` still runs first, so the character can react (What Do I Want? tilts its head; Dress Up tries the thing on).
+- **Which item the help shows.** Idle hop, idle hand, the first-round demo and the two-tap hand use the first tray item that has somewhere to go, wherever it sits in the tray. Games no longer need to keep the right item first.
+- **Several targets for one item.** The glow and the magnet pick the nearest target that would take the item now, not the first in `targets` (two plates in Picnic for Two, the two wheel spots in Build It).
+- **`onWrong` answers.** Besides a dragStart answer and `{ holdMs }`, it may return `{ quiet: true }`: the try is counted and the ladder runs, but no `oops` plays.
+- **Round data may change during the round.** `round.items` is read again on every refill, so a game may reorder it (Dress Up's free wardrobe moves a swapped-out thing to the back, so things not seen yet come out first).
+
+**Styles**
+- The target-glow rule is `.near:not(g)`. The art set's scenes use `<g class="near">` for their front layer; the old `.near` rule scaled that layer by 1.06 in every art-set scene.
+- Do not use `near`, `mid` or `far` as a class on anything inside a scene.
+
+**Patterns the new games use** (copy from the named file)
+- A character that walks to the rug and lies down at the end: `shapeshelf.js` (positions from a JS layout) and `tidyup.js` (`useNap`: measured when the round ends).
+- Two kinds of round in one game, the second with its own backdrop: `tidyup.js` (room and pond rounds), after `wantit.js` (item and garden rounds). The round draws its backdrop in a `position: fixed; z-index: -2` layer.
+- Something drawn over a fixed place of the backdrop (lamp light, pond water, a window): the backdrop is 1600 x 1000 with `xMidYMax slice`, so one backdrop unit is `--u: max(100vw / 1600, 100vh / 1000)` and a point (x, y) is at `left: calc(50vw + (x - 800) * var(--u))`, `bottom: calc((1000 - y) * var(--u))`. See `shadowmatch.css` and `tidyup.css`; `dressup.js` and `biglittle.js` use an overlay `<svg>` with the same viewBox instead.
+- Food-shaped spots on a plate: `art(food, { shadow: '#d6cfe3' })`. The art set's `ghost: true` is too faint on a white dish.
+- A thing the child can take off again: `dressup.js` (`unplace` from a tap zone over the worn thing).
+
+**Tests**
+- `ww_test.Session.solve_round` tries the tray items in turn and puts back any item no target glows for, so it also plays give games.
+- A test that counts DOM nodes must ignore the copy of the item that the demo hand carries (`.hinthand .ghost`): scope selectors to `.dtray`.

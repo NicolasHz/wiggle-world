@@ -1329,7 +1329,8 @@ function useLadder(stageRef, run) {
      trayMax?, trayCls?                               items on screen at once (default 3); extra class on the tray
      onPlace?(item, target, placed)                   reaction when an item lands (host hops, a note plays...)
      onWrong?(item, target, tries, el) -> answer?     reaction to a wrong drop (the animal sniffs and turns away). el is the dragged element.
-                                                      Return { holdMs } (alone or with rest) to start the ladder's wiggle and hand later.
+                                                      Return { holdMs } (alone or with rest) to start the ladder's wiggle and hand later,
+                                                      and { quiet: true } when the wrong try should make no "oops" sound (a full plate).
                                                       Return nothing to spring back, or a dragStart answer such as
                                                       { rest: {x, y} } (slide to the board edge) or 'stay'.
      tapTo?: key | (item) -> key                      a tap gives the item to that target (give-by-tap games)
@@ -1342,6 +1343,9 @@ function useLadder(stageRef, run) {
    The engine does the rest: sizes and margins, pickup, one drag at a time, sticky drops, glide on accept,
    wrong-try ladder (slide back + right target wiggles / demo hand / wrong targets fade to 40%), idle help
    (next item hops at 5 s, demo hand at 10 s), first-round demo, saved level, 3 rounds per run,
+   A wrong *item* (one that no target accepts: the other choices in a give game) gets the same ladder counted per round and
+   pointed at the right item: the right item wiggles / the hand gives it / the wrong items fade to 40%. Idle help, the
+   first-round demo and the two-tap hand always use the first tray item that has somewhere to go, wherever it sits.
    round celebration, and the end of the run (the shell then celebrates and returns to the map). */
 const TRAY_MAX = 3; // items on screen at a time (addendum A3 rule 8)
 const IDLE = { hop: 5000, hand: 10000, maxHands: 3 };
@@ -1355,7 +1359,7 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
   const later = useTimers();
   const stage = useRef(null), tRefs = useRef({}), iRefs = useRef({}), slotsRef = useRef([]), S = useRef(null);
   const trayOf = (r) => r.items.slice(0, r.trayMax || TRAY_MAX).map((i) => i.id); // round.trayMax: more at once (puzzles)
-  const fresh = (r) => ({ r, placed: {}, shown: new Set(trayOf(r)), wrongs: {}, taps: 0, done: false, idle: [], hands: 0, touched: false });
+  const fresh = (r) => ({ r, placed: {}, shown: new Set(trayOf(r)), wrongs: {}, misses: 0, taps: 0, done: false, idle: [], hands: 0, touched: false });
   if (!S.current) S.current = fresh(make(run.level, null));
   const G = () => S.current;
   const [round, setRound] = useState(S.current.r);
@@ -1367,9 +1371,13 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
   slotsRef.current = slots;
   const valid = (it, pl) => G().r.targets.filter((t) => t.accepts(it) && (t.cap == null || Object.values(pl).filter((k) => k === t.key).length < t.cap));
   const targetEl = (it) => { const t = it && valid(it, G().placed)[0]; return t ? tRefs.current[t.key] : null; };
-  const nextItem = () => { const g = G(), id = slotsRef.current.find((x) => x && !g.placed[x]); return id ? g.r.items.find((i) => i.id === id) : null; };
+  const stray = (it) => !G().r.targets.some((t) => t.accepts(it)); // a wrong *item*: no target takes it (the choices in give games)
+  const nextItem = () => { // the item the help shows: the first one in the tray that has somewhere to go
+    const g = G(), its = slotsRef.current.filter((x) => x && !g.placed[x]).map((id) => g.r.items.find((i) => i.id === id)).filter(Boolean);
+    return its.find((it) => valid(it, g.placed).length) || its[0] || null;
+  };
   const clearGlow = () => Object.values(tRefs.current).forEach((el) => el && el.classList.remove('near'));
-  const unfade = () => Object.values(tRefs.current).forEach((el) => el && el.removeAttribute('data-faded'));
+  const unfade = () => [...Object.values(tRefs.current), ...Object.values(iRefs.current)].forEach((el) => el && el.removeAttribute('data-faded'));
   const showHand = (it, passes, counts = true) => {
     const h = it && handFor(stage.current, iRefs.current[it.id], targetEl(it), passes); if (!h || G().done) return;
     if (counts) run.help();
@@ -1387,7 +1395,12 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     return clearIdle;
   }, [round]);
   const touch = () => { const g = G(); g.touched = true; setHand(null); armIdle(); };
-  const glow = (it, pt) => { const el = targetEl(it); clearGlow(); if (!el) return; const c = center(el); if (dist(pt, c) < Math.max(c.w, c.h) * 0.9) el.classList.add('near'); };
+  const nearest = (it, pt, reach) => { // the closest target that would take the item now, within `reach` x its largest side
+    let best = null, bd = Infinity;
+    valid(it, G().placed).forEach((t) => { const el = tRefs.current[t.key]; if (!el) return; const c = center(el), d = dist(pt, c); if (d < Math.max(c.w, c.h) * reach && d < bd) { best = t; bd = d; } });
+    return best;
+  };
+  const glow = (it, pt) => { clearGlow(); const t = nearest(it, pt, 0.9); if (t) tRefs.current[t.key].classList.add('near'); };
   const tapItem = (it, el) => { // a tap never places (unless round.tapTo): the item hops and its target glows; two taps bring the hand
     clearGlow();
     const g0 = G(), to = typeof g0.r.tapTo === 'function' ? g0.r.tapTo(it) : g0.r.tapTo, tel = to != null && tRefs.current[to];
@@ -1395,7 +1408,7 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     boop(el, 'jump');
     const t = targetEl(it); if (t) { t.classList.add('near'); later(() => t.classList.remove('near'), 700); }
     const g = G(); if (g.r.tap) say(g.r.tap(it));
-    if (++g.taps >= 2) { g.taps = 0; later(() => showHand(it, 1), 300); }
+    if (++g.taps >= 2) { g.taps = 0; later(() => showHand(stray(it) ? nextItem() : it, 1), 300); }
   };
   const finish = () => {
     const g = G(); clearIdle(); setHand(null); unfade(); setDone(true);
@@ -1411,12 +1424,12 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     const g = G(); if (g.done) return false;
     const ok = valid(it, g.placed), hits = g.r.targets.filter((t) => hitTarget(tRefs.current[t.key], pt));
     let t = hits.find((x) => ok.includes(x));
-    if (!t && !hits.length && ok[0]) { const c = center(tRefs.current[ok[0].key]); if (dist(pt, c) < Math.max(c.w, c.h) * 0.85) t = ok[0]; } // magnet: open scene only, a drop on another target is a wrong try
+    if (!t && !hits.length) t = nearest(it, pt, 0.85); // magnet: open scene only, a drop on another target is a wrong try
     if (t) { // right: glide in, squash, refill the tray
       g.taps = 0; g.placed = { ...g.placed, [it.id]: t.key }; sfx.plunk(); setHand(null);
       const fin = g.r.isDone ? g.r.isDone(g.placed) : g.r.items.every((i) => g.placed[i.id]);
       if (fin) g.done = true;
-      if (g.wrongs[it.id] >= 3) unfade();
+      if (g.wrongs[it.id] >= 3 || g.misses >= 3) unfade();
       const tel = tRefs.current[t.key];
       return { to: tel, then: () => {
         if (g !== G()) return;
@@ -1432,11 +1445,20 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
       } };
     }
     if (hits.length) { // wrong target: the ladder (educator.md 4)
-      run.wrong(); const n = (g.wrongs[it.id] || 0) + 1; g.wrongs[it.id] = n; trace('wrong' + n);
-      sfx.oops(); say(g.r.wrong ? g.r.wrong(it, hits[0]) : P.tryAgain);
+      const odd = stray(it); // a wrong item has no right target, so its ladder is counted per round and points at the right item
+      run.wrong(); const n = odd ? ++g.misses : (g.wrongs[it.id] || 0) + 1; if (!odd) g.wrongs[it.id] = n; trace('wrong' + n);
+      say(g.r.wrong ? g.r.wrong(it, hits[0]) : P.tryAgain);
       let own = g.r.onWrong ? g.r.onWrong(it, hits[0], n, iRefs.current[it.id]) : undefined;
-      let hold = 0; // onWrong may return { holdMs } so its own reaction (a try-on) finishes before the ladder starts
-      if (own && typeof own === 'object' && 'holdMs' in own) { const { holdMs, ...rest } = own; hold = +holdMs || 0; own = Object.keys(rest).length ? rest : undefined; }
+      let hold = 0, quiet = false; // onWrong may return { holdMs } so its own reaction (a try-on) finishes before the ladder starts, and { quiet } for no oops sound
+      if (own && typeof own === 'object' && ('holdMs' in own || 'quiet' in own)) { const { holdMs, quiet: q, ...rest } = own; hold = +holdMs || 0; quiet = !!q; own = Object.keys(rest).length ? rest : undefined; }
+      if (!quiet) sfx.oops();
+      if (odd) {
+        const good = nextItem(), gel = good && !stray(good) && iRefs.current[good.id];
+        if (gel) later(() => { if (g === G() && !g.done) boop(gel, 'wiggle', 480); }, 150 + hold);                 // 1: back it goes, the right item wiggles
+        if (n === 2) later(() => { if (g === G()) showHand(nextItem(), 1); }, 650 + hold);                         // 2: the hand gives the right item once
+        if (n >= 3) later(() => { if (g === G()) slotsRef.current.forEach((id) => { const x = id && g.r.items.find((i) => i.id === id), el = x && iRefs.current[id]; if (el && stray(x)) el.setAttribute('data-faded', ''); }); }, hold); // 3: the wrong items fade
+        return own === undefined ? false : own;
+      }
       const right = targetEl(it); later(() => boop(right, 'wiggle', 480), 150 + hold);   // 1: back it goes, the right one wiggles
       if (n === 2) later(() => showHand(it, 1), 650 + hold);                            // 2: the hand shows the move once
       if (n >= 3) later(() => g.r.targets.forEach((x) => { const el = tRefs.current[x.key]; if (el && !x.accepts(it)) el.setAttribute('data-faded', ''); }), hold); // 3: wrong ones fade

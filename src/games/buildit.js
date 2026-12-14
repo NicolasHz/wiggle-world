@@ -18,8 +18,9 @@
     { builds: ['car', 'truck', 'train', 'boat', 'house'], given: [], odd: true }, // L5: + one part of another build
   ];
   const PAIR = { wheel1: 'wheel', wheel2: 'wheel', ring1: 'ring', ring2: 'ring' };  // identical parts fit either spot
+  // the odd part never looks like a part of the build (no cab for a train, no load box for a boat or a house)
   const ODD = { car: [['boat', 'sail'], ['house', 'roof'], ['train', 'chimney']], truck: [['boat', 'sail'], ['house', 'door'], ['train', 'chimney']],
-    train: [['boat', 'sail'], ['house', 'window'], ['car', 'cab']], boat: [['car', 'wheel1'], ['house', 'door'], ['truck', 'box']], house: [['car', 'wheel1'], ['boat', 'sail'], ['truck', 'box']] };
+    train: [['boat', 'sail'], ['house', 'window'], ['house', 'door']], boat: [['car', 'wheel1'], ['house', 'door'], ['house', 'window']], house: [['car', 'wheel1'], ['boat', 'sail'], ['boat', 'ring1']] };
   const COLS = ['#ff4d5a', '#3a9dff', '#3fca74', '#ff9a1f', '#9d6bff', '#ff78c4', '#2ec4c4', '#ffd23d'];
   const FRIENDS = ['bunny', 'kitty', 'puppy', 'penguin', 'mouse', 'duck'];
   const SOUND = { car: () => vehicleSnd.car(), truck: () => vehicleSnd.bus(), train: () => vehicleSnd.train(), boat: () => vehicleSnd.boat(), house: () => sfx.sparkle() };
@@ -92,7 +93,7 @@
 
   const car = () => vehicle('car');
   registerGame({
-    id: 'buildit', name: 'Build It', order: 'Build It', scene: 'garage', land: 'sand', replaces: ['house', 'vehicles'], hidden: true,
+    id: 'buildit', name: 'Build It', order: 'Build It', scene: 'garage', land: 'sand', replaces: ['house', 'vehicles'], hidden: false,
     mini: () => (car() ? Mini([[0, 0, 62, car().build(['body', 'cab', 'light', 'wheel1'], { c: '#ff4d5a' })], [70, 0, 30, car().part('wheel2')]]) : null),
     comp: () => html`<${DropGame} make=${make} Scene=${Garage} levels=${5} layout="assemble" cls="bi"/>`,
   });

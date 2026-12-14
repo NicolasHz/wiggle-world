@@ -35,7 +35,7 @@ CHECK=r"""() => { const W = innerWidth, H = innerHeight, out = [];
   return out; }"""
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME', '/usr/bin/google-chrome'), args=['--disable-background-networking','--no-first-run'])
+        b=await p.chromium.launch(executable_path=__import__('chrome').chrome(), args=__import__('chrome').ARGS)
         rep={}; errs=[]
         for vp,(w,h) in VPS.items():
             pg=await b.new_page(viewport={'width':w,'height':h}, has_touch=True); pg.on('pageerror', lambda e: errs.append(str(e)))
