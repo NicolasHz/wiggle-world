@@ -7,10 +7,13 @@
 .yum-body>svg{width:100%;height:100%;display:block;overflow:visible}
 .yum-basket{position:relative;flex:none;width:min(27vmin,60%);aspect-ratio:1;pointer-events:auto;border-radius:28px}
 .yum-basket>svg{width:100%;height:100%;display:block;overflow:visible}
-/* portrait: no room for three in a row at full size, so two rows of two (a third or the basket sits centred below) */
+/* portrait: the animals are the main characters, so they use the height: two stand side by side at about 50vmin, three or four go in two rows of two
+   (a third or the basket sits centred below), and the cluster stands on the ground line, not at the tray */
 @media (orientation:portrait){
-  .yum-row.n3,.yum-row.n4{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:end;justify-items:center;align-items:end;gap:max(24px,3vmin) max(32px,8vmin)}
-  .yum-row.n3 .yum-who,.yum-row.n4 .yum-who{height:min(58vmin,32vh)}
+  .yum-row{padding-bottom:8vh}
+  .yum-row.n2 .yum-who{height:min(60vmin,96%)}
+  .yum-row.n3,.yum-row.n4{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:end;justify-items:center;align-items:end;gap:max(20px,2.5vmin) max(24px,6vmin)}
+  .yum-row.n3 .yum-who,.yum-row.n4 .yum-who{height:min(56vmin,33vh)}
   .yum-row.n3>:last-child{grid-column:1 / 3}
   .yum-basket{width:27vmin}}
 /* right: the food at the animal's mouth goes in three bites while it munches, then a happy bounce */

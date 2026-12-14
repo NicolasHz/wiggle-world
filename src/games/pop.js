@@ -26,8 +26,8 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const vmin = () => Math.min(innerWidth, innerHeight) / 100;
   const sizeOf = (k) => { const v = vmin(); return k === 'big' ? clamp(30 * v, 130, 260) : k === 'small' ? clamp(17 * v, 96, 150) : clamp(26 * v, 120, 230); };
-  const chuteP = () => clamp(18 * vmin(), 80, 160); // parachute canopy width
-  const riderR = () => clamp(9 * vmin(), 40, 80);   // tiny Wiggle size
+  const chuteP = () => clamp(22 * vmin(), 88, 180); // parachute canopy width
+  const riderR = () => clamp(14 * vmin(), 56, 130); // freed Wiggle size
   const wig = (c, o) => { const A = ART(); return A && A.wiggle ? A.wiggle(c, o) : art('wiggle'); };
   const HILL = html`<svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 200V92C120 44 300 10 500 10C700 10 880 44 1000 92V200Z" fill="#93d176"/>
@@ -161,7 +161,7 @@
     /* ---- popping ---- */
     const spotOnHill = (x0) => { // where a freed Wiggle lands: on the hill face, spread out, clear of the basket and the bottom 48 px
       const st = stage.current, W = st.clientWidth, hh = hillRef.current ? hillRef.current.clientHeight : 120, R = riderR();
-      const lo = W * 0.06, hi = W * 0.94, taken = g.ws.map((w) => (w.x / 100) * W);
+      const lo = Math.max(W * 0.06, R * 0.7), hi = Math.min(W * 0.94, W - R * 0.7), taken = g.ws.map((w) => (w.x / 100) * W);
       let bl = null, br = null;
       if (basketOn() && basketRef.current) { const sr = st.getBoundingClientRect(), b = basketRef.current.getBoundingClientRect(); bl = b.left - sr.left - R * 0.6; br = b.right - sr.left + R * 0.6; }
       let best = null, bs = -1;

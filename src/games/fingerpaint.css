@@ -1,18 +1,19 @@
 /* src/games/fingerpaint.css: Finger Paint. A big easel (art set) whose page is the canvas; in landscape the pots stand
    in a column at the right and the bin at the bottom left; in portrait the pots stand in a row at the bottom and the
    bin at the top right. The page is kept clear of the back-button corner and 72 px above the bottom edge. No filters. */
-.fp{--pot:clamp(64px,15vmin,124px)}
+/* the pots are never smaller than 96 px; in landscape they are as big as one column of five fits (22vmin when the height allows) */
+.fp{--g:clamp(8px,2vmin,18px);--pot:clamp(96px,min(22vmin,calc((100vh - 144px) / 5.2)),190px);--bin:clamp(96px,15vmin,124px)}
 .fp-easel{position:absolute;left:50%;width:var(--eb);height:var(--eb);transform:translateX(-50%);pointer-events:none}
 .fp-easel-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fp-page{position:absolute;left:17%;top:13%;width:66%;height:50%;pointer-events:auto;overflow:hidden;border-radius:4px}
 .fp-page canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .fp-a,.fp-b{position:absolute;width:2px;height:2px;pointer-events:none}
 .fp-a{left:22%;top:64%}.fp-b{left:74%;top:34%}
-.fp-pots{position:absolute;display:flex;gap:clamp(8px,2vmin,18px);z-index:2}
+.fp-pots{position:absolute;display:flex;gap:var(--g);z-index:2}
 .fp-pot,.fp-bin{position:relative;width:var(--pot);height:var(--pot);flex:none;border:none;background:none;padding:clamp(4px,1vmin,10px);border-radius:28%;touch-action:none;transition:transform .15s,background .15s,box-shadow .15s}
 .fp-pot svg,.fp-bin svg{width:100%;height:100%;display:block;pointer-events:none}
 .fp-pot.on{background:rgba(255,255,255,.8);box-shadow:0 0 0 4px var(--ink),0 6px 0 4px rgba(43,33,64,.16);transform:translateY(-8%) scale(1.08)}
-.fp-bin{position:absolute;z-index:2}
+.fp-bin{position:absolute;z-index:2;width:var(--bin);height:var(--bin)}
 .fp-bin.armed{background:rgba(255,255,255,.6)}
 @media (orientation:landscape){
   .fp{--eb:min(calc((100vh - 96px) / .63),calc((100vw - 2 * var(--pot) - 110px) / .74))}
@@ -20,16 +21,22 @@
   .fp-pots{right:max(24px,3vmin);top:50%;transform:translateY(-50%);flex-direction:column}
   .fp-bin{left:max(24px,3vmin);bottom:max(56px,6vmin)}
 }
-@media (orientation:landscape) and (max-height:520px){
-  .fp{--pot:clamp(64px,19vmin,96px)}
+@media (orientation:landscape) and (max-height:620px){
+  .fp{--pot:clamp(96px,19vmin,120px);--eb:min(calc((100vh - 96px) / .63),calc((100vw - 2 * (2 * var(--pot) + var(--g) + 32px)) / .74))}
   .fp-pots{display:grid;grid-template-columns:repeat(2,var(--pot));top:calc(50% - 20px)}
 }
+/* portrait: the pots stand in one row where the width allows (iPad) and in two rows of three and two on a phone. The easel is sized
+   to the room left between the bin's row and the pots, so its legs end above the pots; its visible part runs from 9% to 93% of its box. */
 @media (orientation:portrait){
-  .fp{--eb:calc((100vw - 24px) / .74)}
-  .fp-easel{top:calc((130px + 100% - 72px - var(--pot)) / 2 - .38 * var(--eb))}
-  .fp-pots{left:50%;bottom:48px;transform:translateX(-50%);flex-direction:row}
+  .fp{--pot:clamp(96px,22vmin,calc((94vw - 4 * var(--g)) / 5));--rows:1;
+    --potsh:calc(var(--rows) * var(--pot) + (var(--rows) - 1) * var(--g));
+    --top:calc(var(--bin) + max(16px,3vmin) + 8px);
+    --eb:min(calc((100vw - 24px) / .74),calc((100vh - 58px - var(--potsh) - var(--top)) / .84))}
+  .fp-easel{top:calc((var(--top) + 100% - 58px - var(--potsh)) / 2 - .51 * var(--eb))}
+  .fp-pots{left:50%;bottom:48px;transform:translateX(-50%);flex-direction:row;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
   .fp-bin{right:max(16px,3vmin);top:max(16px,3vmin)}
 }
+@media (orientation:portrait) and (max-width:540px){.fp{--rows:2}}
 /* the easel is drawn far bigger than the art's usual size: keep its outline at the art set's on-screen weight
    (outlines are the art's 3.5-unit strokes; the legs are drawn as wide strokes 12/5 and 11/4 units) */
 .fp-easel-art path{vector-effect:non-scaling-stroke}

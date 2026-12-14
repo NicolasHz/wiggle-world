@@ -20,11 +20,13 @@
 .mb-star svg{width:100%;height:100%;display:block;pointer-events:none}
 .mb-star.on{background:#fff6c9;animation:pulse 1s ease-in-out infinite}
 @media (orientation:portrait){
-  .mb{flex-direction:column;align-items:center;justify-content:flex-end;gap:2.5vh;padding:max(116px,11vh) 5vw 48px}
-  .mb-bunny{height:min(30vh,44vmin)}
+  .mb{flex-direction:column;align-items:center;justify-content:flex-end;gap:2.5vh;padding:24px 5vw 48px}
+  .mb-bunny{height:min(24vh,40vmin)}
   .mb-xylo{flex:1;width:100%;max-width:700px;height:auto;max-height:820px;flex-direction:column-reverse;justify-content:center;gap:clamp(6px,1.2vh,14px)}
   .mb-frame.land{display:none}.mb-frame.port{display:block}
   .mb-bar{flex:1;height:auto;width:calc(100% - var(--i) * 6%)}
   .mb-hl{left:8%;top:14%;width:28%;height:20%}
   .mb-nail{left:18%;top:50%}.mb-nail.b{left:82%;top:50%}
 }
+/* on phones the lit ring is a 6 px yellow band outside a 3 px white one */
+@media (max-width:600px),(max-height:600px){.mb-bar.lit{box-shadow:0 0 0 3px #fff,0 0 0 9px rgba(255,210,61,.95),inset 0 calc(-1 * clamp(8px,1.6vmin,14px)) 0 var(--d)}}

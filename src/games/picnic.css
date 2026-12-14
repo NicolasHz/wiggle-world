@@ -24,5 +24,8 @@
 @keyframes pic-offer{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
 @keyframes pic-cup-l{0%{transform:translate(-40%,40%) scale(.4);opacity:0}45%{transform:translate(calc(var(--clink) + 8%),-10%) rotate(18deg);opacity:1}60%{transform:translate(calc(var(--clink) - 10%),-10%) rotate(8deg)}100%{transform:translate(var(--clink),-10%) rotate(14deg);opacity:1}}
 @keyframes pic-cup-r{0%{transform:translate(40%,40%) scale(.4);opacity:0}45%{transform:translate(calc(var(--clink) * -1 - 8%),-10%) rotate(-18deg);opacity:1}60%{transform:translate(calc(var(--clink) * -1 + 10%),-10%) rotate(-8deg)}100%{transform:translate(calc(var(--clink) * -1),-10%) rotate(-14deg);opacity:1}}
-@media (orientation:portrait){.pic-scene{gap:0}.pic-basket{width:16vmin;margin:0 -1vmin 1vmin}.pic-cup{--clink:46%}}
+/* portrait: the seats use the width (two at about 42vmin, the friend about 51vmin tall) and the basket is a small thing between them */
+@media (orientation:portrait){.pic-scene{gap:0;padding-bottom:2vmin}
+  .pic-seat{width:min(42vmin,41.5vw);height:min(60.7vmin,96%)}
+  .pic-basket{width:12vmin;margin:0 -1vmin 1vmin}.pic-cup{--clink:17%;width:27%;bottom:56%}}
 @media (prefers-reduced-motion:reduce){.pic-seat,.pic-plate.offer .pic-dish,.pic-plate.offer .pic-spot{animation:none}}
