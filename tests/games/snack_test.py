@@ -65,6 +65,17 @@ with Session() as s:
     check('payoff: the friend eats the pieces one at a time', n >= 2 and left[0] == n and left[-1] == 0 and sorted(set(left), reverse=True) == list(range(n, -1, -1)), f'on the plate over time: {left} of {n}')
     pg.context.close()
 
+    # three pieces: the spots on the plate never overlap, at any size (r1-layout-b U26)
+    SPOTS = """() => [...document.querySelectorAll('.snk-spot')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right]; })"""
+    for name in ('ipadL', 'ipadP', 'phoneP', 'phoneL'):
+        for _ in range(12):
+            pg = s.open(GAME, VIEWPORTS[name], level=2); sp = pg.evaluate(SPOTS)
+            if len(sp) == 3: break
+            pg.context.close()
+        sp.sort()
+        check(f'three spots do not overlap {name}', len(sp) == 3 and all(b[0] >= a[1] - 1 for a, b in zip(sp, sp[1:])), f'{[(round(a), round(b)) for a, b in sp]}')
+        pg.context.close()
+
     for name, vp in (('ipadL', VIEWPORTS['ipadL']), ('ipadP', VIEWPORTS['ipadP']), ('phoneL', VIEWPORTS['phoneL'])):
         for lv in (0, 1, LEVELS - 1):
             pg = s.open(GAME, vp, level=lv); lay = s.layout(pg)

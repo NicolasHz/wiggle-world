@@ -15,5 +15,6 @@
 @keyframes dru-in{from{transform:translateX(-30vw);opacity:0}}
 @keyframes dru-hot{0%,100%{transform:none}25%{transform:scale(1.05,.95)}50%{transform:scale(.97,1.03)}75%{transform:scale(1.05,.95)}}
 @keyframes dru-cold{0%,100%{transform:none}25%{transform:translateX(-2.2%) rotate(-1.5deg)}75%{transform:translateX(2.2%) rotate(1.5deg)}}
-@media (orientation:portrait){.dru-scene{justify-content:center;padding-left:0}.dru-door{width:min(34vmin,40%)}}
+/* portrait: the friend uses the height (about 78vmin tall, so about 50vmin wide) and the door stays a smaller thing beside it */
+@media (orientation:portrait){.dru-scene{justify-content:center;padding-left:0;padding-bottom:2vmin}.dru-door{width:min(30vmin,36%)}.dru-who{height:min(78vmin,97%)}}
 @media (prefers-reduced-motion:reduce){.dru-who{animation:none}}

@@ -37,5 +37,8 @@
 /* portrait: the helper stands behind, above the row of containers */
 @media (orientation:portrait){
   .tdy-scene{flex-direction:column;align-items:center;justify-content:flex-end;gap:1vmin}
-  .tdy-who{height:min(40vmin,36%);margin:0}}
+  .tdy-who{height:min(50vmin,46%);margin:0}
+  .tdy-scene.n2 .tdy-box{width:min(38vmin,calc((94vw - 3vmin) / 2))}
+  .tdy-row{gap:1.5vmin}
+  .tdy-box{width:min(31vmin,calc((94vw - 3vmin) / 3))}}
 @media (prefers-reduced-motion:reduce){.tdy-float{animation:none}.tdy-who.nap{animation-duration:.6s}}
