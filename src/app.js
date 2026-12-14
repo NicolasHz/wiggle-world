@@ -1502,15 +1502,15 @@ function makeBears(lv, prev) {
   return {
     id: uid(), lv, items, firstHint: !prev, intro: lv === 2 ? P.bearsIntro2 : P.bearsIntro,
     targets: sizes.map((z) => ({ key: z.n, size: z, cap: kinds.length, accepts: (it) => it.size === z })),
-    itemView: (it) => html`<div class="bsitem" style=${`--s:${it.size.s}`}>${it.kind === 'bowl' ? Bowl() : Chair()}</div>`,
+    itemView: (it) => html`<div class="bsitem" style=${`--s:${it.size.s}`}>${it.kind === 'bowl' ? art('bowl') : art('chair')}</div>`,
     placed: (it) => L.sizeFor(it.kind, it.size.n), tap: (it) => L.name(it.size.n),
     wrong: (it, t) => (it.size.s > t.size.s ? P.tooBig : P.tooSmall), doneLine: P.bearsDone,
   };
 }
 function BearsScene({ round, placed, done, tref }) {
   return html`<div class="bears">${round.targets.map((t) => html`<div class=${'bearcol' + (done ? ' happy' : '')} ref=${tref(t.key)} style=${`--s:${t.size.s}`}>
-    <${Critter} kind="bear"/>
-    <div class="mat">${placedAt(round, placed, t.key).map((it) => html`<div class="bsplaced">${it.kind === 'bowl' ? Bowl() : Chair()}</div>`)}</div>
+    ${critter('bear', { mood: done ? 'happy' : undefined })}
+    <div class="mat">${placedAt(round, placed, t.key).map((it) => html`<div class="bsplaced">${it.kind === 'bowl' ? art('bowl') : art('chair')}</div>`)}</div>
   </div>`)}</div>`;
 }
 
@@ -1821,7 +1821,7 @@ const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'me
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
 /* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
-const ART_SCENE_OF = { peek: 'meadow', animals: 'farm' };
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom' };
 
 /* ================= games list ================= */
 const mini = {
@@ -1855,7 +1855,7 @@ const COMP = {
   flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: '🌻', comp: Flower },
   cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: '🎂', comp: Cake },
   daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: mini.daynight, comp: DayNight },
-  bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: html`<svg viewBox="0 -40 200 200"><${CritterHead} kind="bear"/></svg>`, comp: Story(makeBears, BearsScene, 'bearsg') },
+  bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: critter('bear'), comp: Story(makeBears, BearsScene, 'bearsg') },
   train: { bg: 'linear-gradient(#bfe9ff,#e8f7ff 62%,#9fdc82 62%)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 160 100"><rect x="4" y="30" width="44" height="40" rx="8" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="54" y="30" width="44" height="40" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><rect x="104" y="14" width="50" height="56" rx="8" fill="#3fca74" stroke="#fff" stroke-width="4"/><circle cx="26" cy="78" r="9" fill="#2b2140"/><circle cx="76" cy="78" r="9" fill="#2b2140"/><circle cx="128" cy="78" r="9" fill="#2b2140"/></svg>`, comp: Story(makeTrain, TrainScene, 'traing') },
   house: { bg: 'linear-gradient(#cdeeff,#eef9ff 70%,#8fd66b 70%)', tile: '#ff4d5a', icon: html`<svg viewBox="0 0 100 100"><path d="M8 46 L50 8 L92 46Z" fill="#ff4d5a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><rect x="20" y="44" width="60" height="48" rx="4" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="38" cy="62" r="9" fill="#3a9dff"/><path d="M64 76 c-6-5-8-8-5-11 2-2 4-1 5 1 1-2 3-3 5-1 3 3 1 6-5 11z" fill="#ff78c4"/></svg>`, comp: Story(makeHouse, HouseScene, 'houseg') },
   feedn: { bg: 'linear-gradient(#e6ffe9,#b8f0c4)', tile: '#ff9a1f', icon: html`<div class="stackico"><svg viewBox="0 -40 200 200"><${CritterHead} kind="bunny"/></svg><span>🥕</span></div>`, comp: Story(makeFeedN, FeedNScene, 'feedng') },
@@ -1907,7 +1907,7 @@ const withArt = (name, fallback) => () => (hasArt(name) ? Mini([[18, 0, 100, art
 const MINI = {
   balloons: () => Mini([[8, 16, 92, html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`], [44, 4, 70, html`<svg viewBox="0 0 60 96"><${Balloon} c="#3a9dff"/></svg>`]]),
   peek: () => Mini([[22, 26, 66, wig('#ff78c4', { ears: 'bunny', mood: 'open' })], [4, 0, 64, art('bush')]]),
-  bears: () => Mini([[0, 0, 100, html`<${Critter} kind="bear"/>`], [42, 0, 64, html`<${Critter} kind="bear"/>`], [70, 0, 26, Bowl()]]),
+  bears: () => Mini([[0, 0, 100, critter('bear')], [44, 0, 62, critter('bear')], [70, 0, 30, art('bowl')]]),
   train: () => Mini([[0, 2, 56, html`<svg viewBox="0 0 120 96"><rect x="6" y="34" width="108" height="44" rx="12" fill="#ffd23d"/><rect x="6" y="66" width="108" height="12" rx="6" fill="#000" opacity=".12"/><circle cx="34" cy="80" r="11" fill="#2b2140"/><circle cx="86" cy="80" r="11" fill="#2b2140"/></svg>`],
     [10, 34, 46, html`<${Blob} color="#3fca74" ears="bunny"/>`], [46, 0, 70, ENGINE]]),
   shapehunt: () => Mini([[0, 0, 62, html`<svg viewBox="0 0 100 100">${THINGS.circle[0][1]}</svg>`], [30, 6, 96, html`<svg viewBox="0 0 100 100">${THINGS.triangle[0][1]}</svg>`], [62, 0, 58, html`<svg viewBox="0 0 100 100">${THINGS.square[1][1]}</svg>`]]),

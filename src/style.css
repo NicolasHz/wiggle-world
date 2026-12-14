@@ -382,9 +382,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 /* bear family */
 .bears{display:flex;align-items:flex-end;justify-content:center;gap:4vmin;height:100%;width:100%}
 .bearcol{display:flex;flex-direction:column;align-items:center;width:calc(min(30vmin,30vh) * var(--s));border-radius:24px;padding:1vmin;transition:transform .15s,filter .15s}
-.bearcol .critter{width:100%;height:auto}
-.bearcol.happy .critter{animation:winjump 1s ease}
-.mat{width:120%;min-height:calc(min(14vmin,16vh) * var(--s));margin-top:-2vmin;background:#fff;border-radius:50%/40%;box-shadow:0 6px 0 rgba(43,33,64,.1);display:flex;align-items:center;justify-content:center;gap:4%;padding:4% 6%}
+.bearcol>svg{width:100%;height:auto;display:block}
+.bearcol.happy>svg{animation:winjump 1s ease}
+.mat{width:120%;min-height:calc(min(14vmin,16vh) * var(--s));margin-top:-2vmin;background:#fff;border:3px solid #2b2140;border-radius:50%/40%;box-shadow:inset 0 -8px 0 rgba(43,33,64,.08),0 6px 0 rgba(43,33,64,.1);display:flex;align-items:center;justify-content:center;gap:4%;padding:4% 6%}
 .bsplaced{width:44%;animation:pop-in .4s}
 .bsplaced svg{width:100%;height:auto;display:block}
 .bsitem{width:calc(100% * (.35 + .65 * var(--s)));display:flex;align-items:center;justify-content:center}

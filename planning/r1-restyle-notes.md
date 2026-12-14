@@ -10,7 +10,7 @@ New art (planning/art-tools/parts/51-restyle.js, documented in art-manifest.md):
 |---|---|---|
 | peek | done | Wiggles (`wig()` helper), `bush`, scene `meadow` (its sun replaces the CSS sun) |
 | animals | done | `art(name)` cards from `Board` (`it.art`), scene `farm`, Mini cow + pig; recordings and tap/boop unchanged |
-| bears | todo | |
+| bears | done | `critter('bear')`, `art('bowl')`, `art('chair')`, scene `kidsroom`, Mini of two bears and a bowl, mat restyled with ink outline |
 | bath | todo | |
 | flower | todo | |
 | cake | todo | |
