@@ -25,6 +25,10 @@ echo "=== engine"; py 400 engine_tests.py
 echo "=== registry"; py 400 registry_tests.py
 echo "=== hooks"; py 200 hooks_test.py
 echo "=== choose"; py 200 choose_test.py
+echo "=== offline"; py 300 offline_test.py
+if ls -d "$HOME"/Library/Caches/ms-playwright/webkit-* "$HOME"/.cache/ms-playwright/webkit-* 2>/dev/null | grep -q .; then   # Safari's engine, when Playwright's WebKit is installed
+  echo "=== webkit"; py 900 webkit_smoke.py
+else echo "=== webkit (skipped: python3 -m playwright install webkit)"; fi
 if [ "$1" != quick ]; then
   cd "$HERE/games"
   for f in *_test.py; do [ "$f" = ww_test.py ] && continue; echo "=== $f"; py 1800 "$f"; done   # ww_test.py is the harness

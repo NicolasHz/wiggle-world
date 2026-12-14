@@ -26,7 +26,7 @@
   Object.keys(THING).forEach((n) => { (KINDS[THING[n].k] = KINDS[THING[n].k] || []).push(n); });
   const SAME = ['hat', 'feet', 'toy']; // kinds with three different shapes (levels 3 and 5)
   const FRIENDS = ['puppy', 'bunny', 'kitty', 'bear', 'penguin'];
-  const VEG_SETS = [['carrot', 'radish', 'beet'], ['carrot', 'radish', 'turnip']]; // never beet and turnip together: both tops are purple
+  const VEG_SETS = [['carrot', 'potato', 'onion']]; // vegetables a 2-year-old names, with tops that differ (radish, beet and turnip did not pass the review)
   const GARDEN = 3, LEVELS = 5;
   const PULSE = [{ transform: 'scale(1)' }, { transform: 'scale(1.13)' }, { transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }];
   const propsOf = (it, extra) => ({ ...(THING[it.name] && !THING[it.name].plain ? { c: it.c } : {}), ...((THING[it.name] || {}).p || {}), ...(extra || {}) });

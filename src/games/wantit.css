@@ -54,4 +54,6 @@
 .want-veg svg,.want-it svg{width:100%;height:100%;display:block;overflow:visible}
 .want-it{width:100%;height:100%}
 .want-carrot svg{transform:rotate(-38deg)} /* the carrot is drawn lying diagonally: stand it up like the others */
+.want-veg.want-onion svg{transform:translateY(-20%)}.want-veg.want-potato svg{transform:translateY(-24%)} /* in the soil bed: lifted so the onion's and the potato's own colour shows above the mound */
+.want-got.want-onion svg,.want-got.want-potato svg{transform:none}
 @media (prefers-reduced-motion:reduce){.want-use{animation:none}}
