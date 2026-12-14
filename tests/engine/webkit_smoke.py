@@ -24,7 +24,8 @@ ROOT = os.environ.get('WW_ROOT', os.path.abspath(os.path.join(HERE, '..', '..'))
 URL = f'file://{ROOT}/docs/index.html'
 LAND, PORT = (1180, 820), (820, 1180)
 DROP_GAMES = ['shapebox', 'yummy', 'snack', 'picnic', 'dressup', 'buildit']   # six different layouts
-FONT_NOISE = ('fonts.googleapis', 'fonts.gstatic', 'ERR_NAME_NOT_RESOLVED', 'Failed to load resource', 'due to access control')
+FONT_NOISE = ('fonts.googleapis', 'fonts.gstatic', 'ERR_NAME_NOT_RESOLVED', 'Failed to load resource', 'due to access control',
+              'Origin null is not allowed')   # WebKit refuses the file:// manifest fetch (CORS from origin null); a harness effect of file://, not served over https
 POKES = ['.opt', '.acard', '.citem', '.bar', '.spot', '.floater', '.part', '.cakewrap', '.toolbtn.can', '.sky-orb', '.ditem', '.piece', '.garment', '.pop-f']
 
 results = []

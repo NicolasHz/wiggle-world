@@ -4,30 +4,31 @@ Branch r1-safari. Author: QA engineer for Safari. Date: 2026-12-14.
 
 ## Summary (read this first)
 
-WebKit never ran. `python -m playwright install webkit` fails on every mirror with
-`self-signed certificate in certificate chain` (a TLS-intercepting proxy on this machine). I did not switch TLS
-verification off. So everything below that says "WebKit" is a code audit or a script that has only run on Chrome.
+WebKit ran. Playwright WebKit 26.4 (the engine of Safari 26, with the `iPad Pro 11` device descriptor) passes the
+whole smoke script: **18 passed, 0 failed**. The WebKit-vs-Chrome screenshot comparison (map plus all 16 Release 1
+games at level 1, two sizes, three payoff states, the entry wipe half way) found **no real rendering difference**
+(no layout, clipping, missing art or size difference). No engine change was needed after the WebKit run.
 
-- Task 1 (live WebKit smoke): script written and validated on Chromium with the same iPad context. Not run on WebKit.
-- Task 2 (WebKit vs Chrome screenshot diff): NOT done. It needs a WebKit binary. Nothing in this file claims a
-  rendering difference was observed. Section (b) lists what to look at first.
-- Task 3 (audit): done, from the source.
-- Task 4 (fixes): two small ones in `src/app.js`.
+- Task 1 (live WebKit smoke): done, 18/18 PASS. One harness difference (below), no app FAIL.
+- Task 2 (WebKit vs Chrome screenshots): done, nothing real found. Real iPad Safari can still differ (see (e)).
+- Task 3 (audit): done, from the source, section (c).
+- Task 4 (fixes): two small ones in `src/app.js` (section d), made in the first round.
 
-To finish tasks 1 and 2 on a machine where WebKit installs:
-`cd tests/engine && python -m playwright install webkit && python webkit_smoke.py`
+Run again: `cd tests/engine && python -m playwright install webkit && python webkit_smoke.py` and
+`python webkit_shots.py` (needs Pillow too).
 
 ## (a) What ran, and the results
 
-`tests/engine/webkit_smoke.py` (new). Context: Playwright `iPad Pro 11` descriptor (iPad Safari UA, DSF 2, touch,
+`tests/engine/webkit_smoke.py`. Context: Playwright `iPad Pro 11` descriptor (iPad Safari UA, DSF 2, touch,
 mobile), viewport overridden to 1180x820 and 820x1180. Network is blocked (the web font is aborted, not logged).
+`--browser chromium` runs the same script on Chrome 159 to validate the script itself.
 
 Input: taps (islands, back button, balloons, pokes) are real touch, `page.touchscreen.tap`. Playwright has no touch
 drag, so drags are untrusted `PointerEvent`s with `pointerType:'touch'` dispatched on the dragged element
 (down, 6 moves, up). They test the app's drag code. They do NOT test WebKit's own touch-to-pointer path or real
 `setPointerCapture`. That gap needs the real-iPad checklist (section e).
 
-Results on **Chromium 159 (script validation only, not Safari)**, `python webkit_smoke.py --browser chromium`:
+Results on **WebKit 26.4**, `python webkit_smoke.py` (same 18 lines on Chromium 159):
 
 ```
 PASS map 1180x820: map shows islands (25)
@@ -41,24 +42,49 @@ PASS run shapebox / yummy / snack 820x1180, PASS run pop 820x1180 (41 taps, 25 s
 18 passed, 0 failed
 ```
 
-WebKit result: none (could not install). Existing Chrome suites after the fixes: engine_tests 30/30, registry_tests
-27/27, hooks_test 14/14, smoke.py 1180x820 "no errors".
+Harness difference WebKit vs Chromium (script fixed, not the app): the first WebKit run had 14 FAILs, all
+`console.error: Origin null is not allowed by Access-Control-Allow-Origin. Status code: 0`. Cause: the page is opened
+from `file://`, and WebKit refuses the CORS-mode fetch of `manifest.webmanifest` from origin `null` (Chromium
+ignores it). Confirmed with the `requestfailed` event. It is an effect of `file://`, not of the app: served over
+https the manifest loads normally. `FONT_NOISE` in the script now ignores that one message. No other difference:
+timing, taps, drags and the rotation check behave the same.
+
+Chrome suites (engine not changed since the fixes of round 1): engine_tests 30/30, registry_tests 27/27,
+hooks_test 14/14, smoke.py 1180x820 "no errors".
 
 ## (b) Rendering differences
 
-Not measured (no WebKit). Read from the source; nothing in the engine CSS looks unsupported in Safari 16+.
-The risks to eyeball first on a real iPad or a WebKit run, in order:
+`tests/engine/webkit_shots.py` takes, in the same iPad context in WebKit and Chromium, at 1180x820 and 820x1180:
+the map, the entry wipe paused at 50 percent (WAAPI paused, so it is deterministic), and each game at level 1
+(biglittle, buildit, colortrain, dressup, fingerpaint, musicbars, picnic, picpuzzle, pop, shadowmatch, shapebox,
+shapeshelf, snack, tidyup, wantit, yummy). At 1180x820 it also takes three payoff states (shapeshelf, picnic,
+dressup): after round 1 plus 1.8 s, and after round 3. Then it ranks the pairs by the share of pixels that differ a
+lot (Pillow, downscaled by 4).
 
-1. Games with `preserveAspectRatio="none"` hills and `slice` backdrops (pop.js hill, scene backdrops): check no seams.
-2. SVG `clip-path="url(#id)"` on nested `<svg x y>` in `src/games/biglittle.js:73`, `src/games/dressup.js:87`,
-   `src/games/picpuzzle.js:93,122`. WebKit resolves clipPath ids per document, so the ids must be unique (they use a
-   generated id). Look at the dressup wardrobe thumbnails and the picture-puzzle pieces.
-3. `aspect-ratio` with `--ar` custom property inside `max()`/`calc()` in `src/games/buildit.js:78,85` (27vmin floor).
-4. Map float animation on about 25 islands: smoothness, not looks.
-5. Wipe: the circle clip-path is animated with WAAPI. The fill is now removed after the grow (see (d)).
+Ranking: 0.0 to 0.3 percent for the map (both sizes), fingerpaint, shapebox 1180, yummy 820, picnic 1180. Top of the
+list: payoffEnd_dressup 15 percent, payoffEnd_shapeshelf 14, wipe_820x1180 11, pop_1180x820 10, payoffEnd_picnic 10,
+snack_820x1180 8, wipe_1180x820 8, wantit 8, dressup 8.
 
-No game-file Safari bug was found by reading, so none is reported with file and line. Items 2 and 3 are
-"check", not "bug".
+I looked at the top pairs, and at the pairs for shadowmatch, shapebox, tidyup, buildit and both maps. **Every large
+diff is a different random scene, not a rendering difference**: a different Wiggle or outfit (bear vs penguin in
+dressup), different colours and items in the room (pink vs purple gift, green vs red ball), balloons at other
+places, the pointing-hand hint visible in one browser and faded in the other, the confetti or float phase. Same
+layout, same art, same sizes, same clipping in both browsers. The two entry-wipe frames (half open circle,
+both orientations) have the same circle position and edge in both. The map is the same in both (0.2 to 0.3 percent,
+sub-pixel text and shadows only).
+
+Real differences found: **none**. Fixed: not applicable. Not fixed: none.
+
+Limits of this comparison: the scenes are random, so a pixel rank cannot separate noise from a real difference;
+that is why the top pairs were looked at one by one. Playwright WebKit is not iPad Safari: no real GPU memory
+limits, no safe-area insets (the iPad has none in Safari tabs), no silent switch, no standalone mode.
+Items to still eyeball on a real iPad (from reading the source; nothing in the engine CSS looks unsupported in
+Safari 16+):
+
+1. SVG `clip-path="url(#id)"` on nested `<svg x y>` in `src/games/biglittle.js:73`, `src/games/dressup.js:87`,
+   `src/games/picpuzzle.js:93,122`: dressup wardrobe looked right in WebKit 26.4; picpuzzle (rank 1.7 percent) was not looked at in detail.
+2. `aspect-ratio` with `--ar` inside `max()`/`calc()` in `src/games/buildit.js:78,85`: looked right in WebKit.
+3. Map float animation on about 25 islands: smoothness, not looks (cannot be judged from screenshots).
 
 ## (c) Code audit (safe / at risk / broken)
 
