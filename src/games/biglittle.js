@@ -32,7 +32,7 @@
     return {
       id: uid(), level, kinds, flip, items,
       targets: [{ key: 'big', cap, accepts: (it) => it.size === 'big' }, { key: 'little', cap, accepts: (it) => it.size === 'little' }],
-      itemView: (it) => art(it.n, { size: it.size === 'big' ? 1 : LITTLE[level], c: it.c, c2: it.c2, pat: it.pat }),
+      itemView: (it) => html`<span class=${'bl-z' + (level >= 3 ? ' near' : '')}>${art(it.n, { size: it.size === 'big' ? 1 : LITTLE[level], c: it.c, c2: it.c2, pat: it.pat })}</span>`,
       onPlace: (it, t) => bus.twirl && bus.twirl(t.key),
       // the try-on lasts 1 s; holdMs makes the ladder (right animal wiggles, hand on the 2nd try) start after it
       onWrong: (it, t, n, el) => { const p = bus.wearAt && bus.wearAt(t.key, it.at); return p ? { to: p, then: () => tryOn(it, t.key, el), holdMs: 1000 } : undefined; },

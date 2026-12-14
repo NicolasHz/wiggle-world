@@ -7,13 +7,13 @@
    Payoff: Kitty hops down onto the tidy rug and lies down for a nap.
    Engine: DropGame (rows layout). The cubbies are SVG <g> targets laid on ART.shelf's slot boxes; a cubby's hit area is its
    whole compartment (120 x 136 shelf units), so the magnet (0.85 x 136 = 116 units) stays inside the 124-unit pitch.
-   Layout is computed in JS (useLay): landscape = Kitty, the shelf and the bed side by side on the floor; portrait = the shelf
+   Layout is computed in JS (useLay): landscape = Kitty, the bed (top level) and the shelf side by side on the floor, 5vmin inside the screen; portrait = the shelf
    across the screen with Kitty sitting on top of it and the bed below. */
 (function () {
   const { h, html, useRef, useMemo, useState, useEffect, useLayoutEffect, useTimers, DropGame, art, artG, critter, ART, Mini, uid, shuffle, sample, pick, boop, placedAt, registerGame } = WW;
 
-  const SETS = { circle: ['ball', 'clock', 'cookie', 'plate'], square: ['gift', 'frame', 'block', 'cushion'],
-    triangle: ['watermelon', 'partyHat', 'tent', 'cheeseWedge'], star: ['starfish', 'wand'] };
+  const SETS = { circle: ['ball', 'clock', 'cookie', 'orange'], square: ['gift', 'frame', 'block', 'cushion'],
+    triangle: ['watermelon', 'partyHat', 'cheeseWedge', 'pizza'], star: ['starfish', 'starCushion'] };
   const COLS = ['#ff4d5a', '#3a9dff', '#3fca74', '#9d6bff', '#ff9a1f', '#ff78c4'];
   const CW = 124, SH = 196;                      // ART.shelf: cubby pitch and shelf height, in shelf units
   const LEVELS = 5;
@@ -50,18 +50,22 @@
       const el = ref.current; if (!el) return;
       const fit = () => {
         const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
-        const vm = Math.min(innerWidth, innerHeight) / 100, SW = n * CW + 28, gap = Math.max(14, 3 * vm), bs = bed ? 28 * vm : 0;
+        const vm = Math.min(innerWidth, innerHeight) / 100, SW = n * CW + 28, gap = Math.max(14, 3 * vm), bs = bed ? 30 * vm : 0;
         const item = Math.max(96, Math.min(22 * vm, 190));
         let k, kit, shelf, bedAt = null;
         if (innerWidth > innerHeight) {
-          const kh = Math.min(46 * vm, 0.96 * H), kw = (kh * 200) / 304, kpack = kw * 0.8; // Kitty's drawing has empty margins
-          k = Math.min((W - kpack - gap - (bed ? bs + gap : 0)) / SW, (0.92 * H) / SH, (34 * vm) / 136);
-          const x0 = (W - (kpack + gap + SW * k + (bed ? gap + bs : 0))) / 2;
+          // pad keeps the whole group 5vmin inside the screen edge (the zone spans the screen)
+          const pad = 5 * vm, inner = W - 2 * pad, tail = bed ? gap + bs : 0, kmin = (26.6 * vm) / 136;
+          // Kitty first (40-50vmin tall); she gives up height only when the cubbies would fall under the 26vmin floor
+          const kh = Math.min((bed ? 42 : 48) * vm, 0.96 * H, (inner - gap - tail - SW * kmin) * 1.9), kw = (kh * 200) / 304, kpack = kw * 0.8; // Kitty's drawing has empty margins
+          k = Math.min((inner - kpack - gap - tail) / SW, (0.92 * H) / SH, (34 * vm) / 136);
+          const x0 = pad + (inner - (kpack + gap + SW * k + tail)) / 2;
           kit = { x: x0 - kw * 0.1, y: H - kh, w: kw, h: kh };
-          shelf = { x: x0 + kpack + gap, y: H - SH * k };
-          if (bed) bedAt = { x: shelf.x + SW * k + gap, y: H - bs, s: bs };
+          if (bed) bedAt = { x: x0 + kpack + gap, y: H - bs, s: bs };            // the bed stands next to Kitty, the shelf beyond it
+          shelf = { x: x0 + kpack + gap + (bed ? bs + gap : 0), y: H - SH * k };
         } else {
-          k = Math.min(W / SW, (34 * vm) / 136);
+          k = Math.min((W - 6 * vm) / SW, (34 * vm) / 136);       // 3vmin of wall on each side, unless that would shrink a cubby under 26vmin
+          if (k * 136 < 26.5 * vm) k = Math.min(W / SW, (34 * vm) / 136);
           const sh = SH * k, row = bed ? bs + gap : 0, kh = Math.max(20 * vm, Math.min(42 * vm, H - sh - row - 4 * vm)), kw = (kh * 200) / 304;
           shelf = { x: (W - SW * k) / 2, y: H - row - sh };
           kit = { x: Math.max(0, shelf.x) + 2 * vm, y: shelf.y + 9 * k - kh, w: kw, h: kh };

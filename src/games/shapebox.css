@@ -33,3 +33,10 @@
   52%{transform:translateY(-42%) rotate(-9deg)}64%{transform:translateY(-38%) rotate(9deg)}76%{transform:translateY(-42%) rotate(-9deg)}
   88%{transform:translateY(-38%) rotate(9deg)}100%{transform:translateY(-40%) rotate(0)}}
 @media (prefers-reduced-motion:reduce){.sbx-box.done .sbx-wig{animation-duration:1s}}
+/* phone landscape: too short for the box above a row of pieces (the holes shrink to ~60 px), so the box takes the width and the
+   pieces stand in a column on the right, like the pair layout; the box keeps 48 px clear of the bottom edge */
+@media (orientation:landscape) and (max-height:520px){
+  .sbx.lay{flex-direction:row}
+  .sbx .lay-items{flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:10px 3vmin 48px 2vmin}
+  .sbx-zone{bottom:48px}
+}
