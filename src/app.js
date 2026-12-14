@@ -408,6 +408,7 @@ function critter(kind, opts = {}) {
   return html`<${Critter} kind=${DRESS_LOOK[kind] ? kind : 'bear'}/>`;
 }
 const artG = (name, props = {}) => { const A = artSet(); if (A && typeof A.g === 'function') { try { return A.g(name, props); } catch (e) { artWarn('g', name, e); } } return null; };
+const houseArt = (o) => { const v = vehicle('house'); return v ? v.whole(o) : art('house'); };
 const vehicle = (name) => { const A = artSet(); return (A && A.vehicles && A.vehicles[name]) || null; };
 const shelf = (shapes) => { const A = artSet(); if (A && typeof A.shelf === 'function') { try { return A.shelf(shapes); } catch (e) { artWarn('shelf', String(shapes), e); } } return null; };
 
@@ -1190,7 +1191,7 @@ function DayNight() {
     else { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => xylo(f, 0.8), i * 110)); say(P.morning, 300); }
   };
   const star = (e) => { e.stopPropagation(); boop(e.currentTarget, 'wiggle', 600); sfx.sparkle(); say(P.twinkleStar); };
-  const critter = (e) => {
+  const perch = (e) => {
     boop(e.currentTarget, 'jump');
     if (night) { playRec('owl'); say(L.sound(ANIMALS.find((a) => a.n === 'owl')), 1800); }
     else { for (let i = 0; i < 5; i++) tone(rand(2400, 3400), 0.08, 'sine', 0.08, i * 0.1, rand(2800, 3800)); say(P.tweet, 600); }
@@ -1199,33 +1200,22 @@ function DayNight() {
     boop(e.currentTarget, 'squish');
     if (night) { const l = !lights; setLights(l); sfx.tap(); say(l ? P.lightsOn : P.lightsOff); } else { sfx.boing(); say(P.hello); }
   };
+  const lit = night && lights;
   return html`<div class=${'stage daynight' + (night ? ' night' : '')}>
     <div class="nightsky"></div>
-    ${stars.map((s) => html`<button class="nstar" style=${`left:${s.x}%;top:${s.y}%;--k:${s.k}`} aria-label="star" onPointerDown=${star}>${Icon.star}</button>`)}
-    <button class="sky-orb" aria-label=${night ? 'Moon' : 'Sun'} onPointerDown=${toggle}>
-      ${night ? html`<svg viewBox="0 0 64 64"><path d="M40 6 A26 26 0 1 0 58 44 A20 20 0 1 1 40 6Z" fill="#fff2b0"/><path d="M24 36 q3 3 6 0 M36 40 q3 3 6 0" stroke="#2b2140" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M28 46 q5 3 10 0" stroke="#2b2140" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>` : Icon.sun}
-    </button>
-    <div class="hill"></div>
+    ${stars.map((s) => html`<button class="nstar" style=${`left:${s.x}%;top:${s.y}%;--k:${s.k}`} aria-label="star" onPointerDown=${star}>${art('star')}</button>`)}
+    <button class="sky-orb" aria-label=${night ? 'Moon' : 'Sun'} onPointerDown=${toggle}>${art(night ? 'moon' : 'sun')}</button>
     <div class="house" onPointerDown=${house}>
-      <svg viewBox="0 0 200 190">
-        <path d="M20 86 L100 18 L180 86Z" fill="#ff4d5a"/><rect x="36" y="82" width="128" height="100" rx="6" fill="#fff4dc"/>
-        <rect x="88" y="120" width="34" height="62" rx="8" fill="#9d6bff"/><circle cx="114" cy="152" r="3" fill="#ffd23d"/>
-        <rect x="46" y="100" width="34" height="34" rx="6" fill=${night ? (lights ? '#ffd23d' : '#3b3560') : '#bfe9ff'} stroke="#fff" stroke-width="4"/>
-        <rect x="130" y="100" width="26" height="26" rx="6" fill=${night ? (lights ? '#ffd23d' : '#3b3560') : '#bfe9ff'} stroke="#fff" stroke-width="4"/>
-        ${night && html`<g transform="translate(49 106) scale(.28)"><${BlobPaths} color="#3a9dff"/></g>`}
-      </svg>
+      ${houseArt()}
+      <div class=${'hwin' + (night ? (lit ? ' lit' : ' dark') : '')}>${lit && wig('#3a9dff', { mood: 'sleepy' })}</div>
     </div>
-    <div class="treebox" onPointerDown=${critter}>
-      <svg viewBox="0 0 120 200"><rect x="52" y="100" width="18" height="96" rx="6" fill="#8a5a2b"/><circle cx="60" cy="70" r="50" fill=${night ? '#1f6b45' : '#3cbf6a'}/><circle cx="30" cy="96" r="28" fill=${night ? '#1f6b45' : '#3cbf6a'}/><circle cx="92" cy="94" r="28" fill=${night ? '#1f6b45' : '#3cbf6a'}/></svg>
-      <span class="critter-emo">${night ? '🦉' : '🐦'}</span>
+    <div class="treebox" onPointerDown=${perch}>
+      ${art('tree')}
+      <div class="treepal">${night ? critter('owl') : art('bird')}</div>
     </div>
-    ${!night && html`<div class="friend-out"><${Blob} color="#ff9a1f" ears="round" cls="bob"/></div>`}
+    ${!night && html`<div class="friend-out">${wig('#ff9a1f', { ears: 'round', mood: 'happy' })}</div>`}
   </div>`;
 }
-function BlobPaths({ color }) { // sleeping blob, for inside the window
-  return html`<g><path d="M50 22 C79 22 93 42 93 64 C93 85 74 95 50 95 C26 95 7 85 7 64 C7 42 21 22 50 22Z" fill=${color}/><path d="M28 56 Q36 63 44 56 M56 56 Q64 63 72 56" stroke="#2b2140" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
-}
-
 /* ================= helping hand =================
    handFor(stageEl, fromEl, toEl, passes) -> description for <HintHand>; fromEl === toEl makes it a tap.
    A drag demo carries a 40% ghost of the item (ux.md 4.3), so the child sees what moves where. */
@@ -1797,7 +1787,7 @@ const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'me
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
 /* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
-const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden', cake: 'playroom', face: 'nursery', sort: 'picnic' };
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden', cake: 'playroom', face: 'nursery', sort: 'picnic', daynight: 'meadow' };
 
 /* ================= games list ================= */
 const mini = {
@@ -1806,7 +1796,6 @@ const mini = {
   sorter: html`<svg viewBox="0 0 100 100"><rect x="8" y="30" width="84" height="62" rx="10" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="4" y="22" width="92" height="20" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="26" cy="32" r="7" fill="#3b2a1a"/><rect x="43" y="25" width="14" height="14" rx="3" fill="#3b2a1a"/><path d="M74 25 L82 39 H66Z" fill="#3b2a1a"/><circle cx="50" cy="12" r="10" fill="#3a9dff" stroke="#fff" stroke-width="3"/></svg>`,
   dress: html`<svg viewBox="0 -40 200 200"><${CritterHead} kind="bear"/><g transform="translate(0 -4)">${itemArt('crown')}</g></svg>`,
   puzzle: html`<svg viewBox="0 0 100 100"><path d="M10 10 H44 Q40 2 50 2 Q60 2 56 10 H90 V44 Q98 40 98 50 Q98 60 90 56 V90 H10Z" fill="#3fca74" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="38" cy="46" r="5" fill="#2b2140"/><circle cx="62" cy="46" r="5" fill="#2b2140"/><path d="M40 62 Q50 72 60 62" stroke="#2b2140" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
-  daynight: html`<svg viewBox="0 0 100 100"><circle cx="38" cy="50" r="30" fill="#ffd23d" stroke="#fff" stroke-width="4"/><path d="M70 20 A30 30 0 1 0 92 72 A24 24 0 1 1 70 20Z" fill="#fff2b0" stroke="#fff" stroke-width="3"/></svg>`,
 };
 const COMP = {
   balloons: { bg: 'linear-gradient(#7fcfff,#d9f2ff)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`, comp: () => html`<${Floaters} kind="balloon"/>` },
@@ -1828,7 +1817,7 @@ const COMP = {
   shadow: { bg: 'linear-gradient(#fff7e0,#ffd7a8)', tile: '#5a4d7a', icon: html`<span class="shadowtile">🐰</span>`, comp: () => html`<${Choose} make=${makeShadow} mascot="#9d6bff" ears="bunny"/>` },
   flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: art('flower'), comp: Flower },
   cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: art('cake'), comp: Cake },
-  daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: mini.daynight, comp: DayNight },
+  daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: houseArt(), comp: DayNight },
   bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: critter('bear'), comp: Story(makeBears, BearsScene, 'bearsg') },
   train: { bg: 'linear-gradient(#bfe9ff,#e8f7ff 62%,#9fdc82 62%)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 160 100"><rect x="4" y="30" width="44" height="40" rx="8" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="54" y="30" width="44" height="40" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><rect x="104" y="14" width="50" height="56" rx="8" fill="#3fca74" stroke="#fff" stroke-width="4"/><circle cx="26" cy="78" r="9" fill="#2b2140"/><circle cx="76" cy="78" r="9" fill="#2b2140"/><circle cx="128" cy="78" r="9" fill="#2b2140"/></svg>`, comp: Story(makeTrain, TrainScene, 'traing') },
   house: { bg: 'linear-gradient(#cdeeff,#eef9ff 70%,#8fd66b 70%)', tile: '#ff4d5a', icon: html`<svg viewBox="0 0 100 100"><path d="M8 46 L50 8 L92 46Z" fill="#ff4d5a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><rect x="20" y="44" width="60" height="48" rx="4" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="38" cy="62" r="9" fill="#3a9dff"/><path d="M64 76 c-6-5-8-8-5-11 2-2 4-1 5 1 1-2 3-3 5-1 3 3 1 6-5 11z" fill="#ff78c4"/></svg>`, comp: Story(makeHouse, HouseScene, 'houseg') },
@@ -1892,6 +1881,7 @@ const MINI = {
   tidy: () => Mini([[0, 0, 84, html`<svg viewBox="0 0 160 130">${ToyBox()}</svg>`], [54, 0, 62, html`<${Basket} c="#3fca74" n=${0}/>`]]),
   dress: () => Mini([[22, 0, 100, html`<${Critter} kind="bear" worn=${{ head: 'crown', neck: 'scarf' }} shirtC="#3a9dff"/>`]]),
   feedn: () => Mini([[4, 0, 100, html`<${Critter} kind="bunny"/>`], [52, 0, 30, html`<svg viewBox="0 0 120 50"><ellipse cx="60" cy="30" rx="56" ry="18" fill="#e9e3f5"/><ellipse cx="60" cy="26" rx="44" ry="12" fill="#fff"/></svg>`]]),
+  daynight: () => Mini([[2, 52, 44, art('sun')], [54, 52, 44, art('moon')], [14, 0, 60, houseArt()]]),
   sort: () => Mini([[36, 0, 70, art('basket', { c: '#ffd23d' })], [0, 6, 40, art('shapePiece', { type: 'circle', c: '#ff4d5a' })], [4, 50, 34, art('shapePiece', { type: 'square', c: '#3a9dff' })]]),
   animals: () => (hasArt('cow') && hasArt('pig') ? Mini([[0, 22, 74, art('cow')], [40, 0, 60, art('pig')]]) : null), find: withArt('dog', null), vehicles: withArt('bus', null), bubbles: withArt('strawberry', null),
 };

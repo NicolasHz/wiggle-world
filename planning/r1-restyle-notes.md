@@ -16,7 +16,7 @@ New art (planning/art-tools/parts/51-restyle.js, documented in art-manifest.md):
 | cake | done | Scene playroom. Art `cake{candles:false}` (new prop, documented) with up to five `candle`s placed per tap; blow button is a Wiggle with an O mouth; guest is an orange bunny-ear Wiggle that cheers during the song. Smoke is a grey puff line. Island: cake plus guest. Nothing left. |
 | face | done | Scene nursery. Face drawn by art `kidFace` (parts ears, hair, cheeks, eyes, nose, mouth, each still a tappable `.part`). Voice button is a Wiggle with an open mouth. Island: Mini of kidFace. |
 | sort | done | Scene picnic. Baskets are art `basket` with a big disc of the basket colour (`shapePiece` circle) on the front; pieces are `shapePiece`. Island: basket plus two pieces. |
-| daynight | todo | |
+| daynight | done | Scene meadow under a night-blue overlay. `sun` / `moon` / `star`, house from `ART.vehicles.house.whole()` with a lit-window overlay holding a sleepy Wiggle, `tree` with `bird` (day) or `critter(owl)` (night), orange Wiggle on the grass by day. Island: sun, moon, house. |
 
 ## Check results
 
