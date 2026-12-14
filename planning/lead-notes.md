@@ -61,3 +61,10 @@
 - Built, in map order: yummy, shapeshelf, shadowmatch, snack, picnic, tidyup, dressup. Each with its test; screenshots in `tests/games/shots/` (not committed; rerun the test to get them).
 - Found while testing Dress Up's free wardrobe: a swapped-out thing went straight back to the same tray spot, so the glasses and the scarf could never come out. Now it goes to the back of the wardrobe; a test covers it.
 - Not done: phase 3 review (`planning/qa-r1.md`), real-iPad test, deleting the replaced legacy games, README game list. Nothing committed or pushed (the session had no instruction to commit). Details: HANDOFF.md sections 5 to 9.
+
+## Dec 14, later: phase 3 review (branch `r1-review`, on top of PR #1)
+- PR #1 (fork `franco-holzman-globallogic/wiggle-world`, branch `rebuild` -> `NicolasHz:rebuild`) holds the Dec 14 build work.
+- Review: two independent reviewer agents (education, UX), read-only, from one contact sheet per game (`planning/pictures/qa-r1/`: every level at 1180x820, payoffs, portrait, phone landscape) and the sources. Outputs `qa-r1-education.md`, `qa-r1-ux.md`; triage in `qa-r1.md`.
+- Fixed from the review: celebration star moved to the top band and shrunk; Shadow Match light pools; Picture Puzzle look-alike objects and critter pairs; Build It panel, pulse, fit and odd parts; pale doors; plate spots; snowflakes in the Dress Up door; Picnic rest point; Tidy Up net; Pop! 96 px floor.
+- README game list is the new one.
+- Not done: the owner's decisions in qa-r1.md, real-iPad test, deleting the replaced legacy games (left for the owner: it removes about a third of `app.js` and the `#play` routes to the old games).
