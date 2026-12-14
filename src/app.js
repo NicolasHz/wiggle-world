@@ -1129,24 +1129,21 @@ function Flower() {
   const water = (e) => { boop(e.currentTarget, 'wiggle'); sfx.water(); setRain((x) => x + 1); say(P.water); later(grow, 700); };
   const sun = (e) => { boop(e.currentTarget, 'jump'); sfx.sparkle(); setShine((x) => x + 1); say(P.sun); later(grow, 700); };
   const tapFlower = () => { if (stage < 5) return; sfx.whoosh(); setStage(0); setColor(pickNot(COLORS, color)); say(P.another); };
-  const h = STEM_H[stage], top = 200 - h;
+  const h = STEM_H[stage], top = 186 - h;
   return html`<div class="stage flower">
-    <button class="toolbtn can" aria-label="Water" onPointerDown=${water}>${Icon.can}</button>
-    <button class=${'toolbtn sunb' + (shine ? ' shining' : '')} key=${'s' + shine} aria-label="Sun" onPointerDown=${sun}>${Icon.sun}</button>
+    <button class="toolbtn can" aria-label="Water" onPointerDown=${water}>${art('wateringCan')}</button>
+    <button class=${'toolbtn sunb' + (shine ? ' shining' : '')} key=${'s' + shine} aria-label="Sun" onPointerDown=${sun}>${art('sun')}</button>
     ${rain > 0 && html`<div class="raindrops" key=${rain}>${Array.from({ length: 14 }, (_, i) => html`<i style=${`left:${40 + rand(0, 20)}%;animation-delay:${rand(0, 0.5)}s`}></i>`)}</div>`}
     <svg class="plant" viewBox="0 0 200 270" onPointerDown=${tapFlower}>
-      ${stage >= 1 && html`<rect x="96" y=${top} width="8" height=${h} rx="4" fill="#3cbf6a" style="transition:all .6s"/>`}
-      ${stage >= 1 && html`<g style="transition:all .6s" transform=${`translate(0 ${Math.max(top, 130) - 184})`}><path d="M100 196 Q80 176 70 186 Q82 200 100 196Z" fill="#4cd07d" class="popin"/><path d="M100 196 Q120 176 130 186 Q118 200 100 196Z" fill="#4cd07d" class="popin"/></g>`}
-      ${stage >= 3 && html`<g class="popin"><path d="M100 170 Q72 150 58 162 Q76 180 100 170Z" fill="#3fca74"/><path d="M100 150 Q128 130 142 142 Q124 160 100 150Z" fill="#3fca74"/></g>`}
-      ${stage === 4 && html`<ellipse cx="100" cy=${top} rx="12" ry="16" fill=${color.c} class="popin"/>`}
-      ${stage === 5 && html`<g class="bloom" style=${`transform-origin:100px ${top}px`}>
-        ${[0, 60, 120, 180, 240, 300].map((a) => html`<ellipse cx="100" cy=${top - 26} rx="16" ry="24" fill=${color.c} transform=${`rotate(${a} 100 ${top})`}/>`)}
-        <circle cx="100" cy=${top} r="20" fill="#ffd23d"/><circle cx="93" cy=${top - 3} r="3" fill="#2b2140"/><circle cx="107" cy=${top - 3} r="3" fill="#2b2140"/>
-        <path d=${`M92 ${top + 6} Q100 ${top + 13} 108 ${top + 6}`} stroke="#2b2140" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`}
-      <path d="M50 196 H150 L138 262 Q136 268 128 268 H72 Q64 268 62 262Z" fill="#e0703a"/><rect x="44" y="190" width="112" height="18" rx="7" fill="#f08a4b"/><ellipse cx="100" cy="194" rx="50" ry="5" fill="#6b4423"/>
-      ${stage === 0 && html`<ellipse cx="100" cy="192" rx="9" ry="6" fill="#8a5a2b" class="popin"/>`}<circle cx="84" cy="236" r="4" fill="#2b2140"/><circle cx="116" cy="236" r="4" fill="#2b2140"/><path d="M90 246 Q100 254 110 246" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/>
+      ${stage >= 1 && html`<rect x="96" y=${top} width="8" height=${h + 14} rx="4" fill="#3cbf6a" stroke="#2b2140" stroke-width="3.2" style="transition:all .6s"/>`}
+      ${stage >= 1 && html`<g style="transition:all .6s" transform=${`translate(0 ${Math.max(top, 126) + 10})`}><g class="popin"><g transform="translate(97 0) scale(.5) translate(-73 -90)">${artG('leaf')}</g></g><g class="popin"><g transform="translate(103 0) scale(-.5 .5) translate(-73 -90)">${artG('leaf')}</g></g></g>`}
+      ${stage >= 3 && html`<g class="popin"><g transform="translate(97 168) scale(.64) translate(-73 -90)">${artG('leaf')}</g><g transform="translate(103 146) scale(-.64 .64) translate(-73 -90)">${artG('leaf')}</g></g>`}
+      ${stage === 4 && html`<g class="popin" style=${`transform-origin:100px ${top + 20}px`}><g transform=${`translate(76 ${top - 36}) scale(.48)`}>${artG('bud', { c: color.c })}</g></g>`}
+      ${stage === 5 && html`<g class="bloom" style=${`transform-origin:100px ${top}px`}><g transform=${`translate(32 ${top - 68}) scale(1.36)`}>${artG('bloom', { c: color.c })}</g></g>`}
+      <g transform="translate(35 148) scale(1.3)">${artG('pot')}</g>
+      ${stage === 0 && html`<g class="popin" style="transform-origin:100px 180px"><g transform="translate(80 154) scale(.4)">${artG('seed')}</g></g>`}
     </svg>
-    ${stage === 5 && html`<div class="flutter">🦋</div>`}
+    ${stage === 5 && html`<div class="flutter">${art('butterfly')}</div>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1821,7 +1818,7 @@ const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'me
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
 /* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
-const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom' };
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden' };
 
 /* ================= games list ================= */
 const mini = {
@@ -1852,7 +1849,7 @@ const COMP = {
   bath: { bg: 'linear-gradient(#e2f6ff,#a9dcff)', tile: '#55b8f0', icon: art('bathtub', { foam: true }), comp: Bath },
   vehicles: { bg: 'linear-gradient(#cfefff,#9fd7a0)', tile: '#ff7a3d', icon: '🚂', comp: Vehicles },
   shadow: { bg: 'linear-gradient(#fff7e0,#ffd7a8)', tile: '#5a4d7a', icon: html`<span class="shadowtile">🐰</span>`, comp: () => html`<${Choose} make=${makeShadow} mascot="#9d6bff" ears="bunny"/>` },
-  flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: '🌻', comp: Flower },
+  flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: art('flower'), comp: Flower },
   cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: '🎂', comp: Cake },
   daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: mini.daynight, comp: DayNight },
   bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: critter('bear'), comp: Story(makeBears, BearsScene, 'bearsg') },
@@ -1907,6 +1904,7 @@ const withArt = (name, fallback) => () => (hasArt(name) ? Mini([[18, 0, 100, art
 const MINI = {
   balloons: () => Mini([[8, 16, 92, html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`], [44, 4, 70, html`<svg viewBox="0 0 60 96"><${Balloon} c="#3a9dff"/></svg>`]]),
   peek: () => Mini([[22, 26, 66, wig('#ff78c4', { ears: 'bunny', mood: 'open' })], [4, 0, 64, art('bush')]]),
+  flower: () => Mini([[28, 0, 100, art('flower')], [0, 0, 50, art('pot', { c: '#e2865a' })]]),
   bath: () => Mini([[24, 30, 62, art('dog')], [0, 0, 64, art('bathtub', { foam: true })]]),
   bears: () => Mini([[0, 0, 100, critter('bear')], [44, 0, 62, critter('bear')], [70, 0, 30, art('bowl')]]),
   train: () => Mini([[0, 2, 56, html`<svg viewBox="0 0 120 96"><rect x="6" y="34" width="108" height="44" rx="12" fill="#ffd23d"/><rect x="6" y="66" width="108" height="12" rx="6" fill="#000" opacity=".12"/><circle cx="34" cy="80" r="11" fill="#2b2140"/><circle cx="86" cy="80" r="11" fill="#2b2140"/></svg>`],

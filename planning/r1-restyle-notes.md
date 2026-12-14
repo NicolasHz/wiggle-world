@@ -12,7 +12,7 @@ New art (planning/art-tools/parts/51-restyle.js, documented in art-manifest.md):
 | animals | done | `art(name)` cards from `Board` (`it.art`), scene `farm`, Mini cow + pig; recordings and tap/boop unchanged |
 | bears | done | `critter('bear')`, `art('bowl')`, `art('chair')`, scene `kidsroom`, Mini of two bears and a bowl, mat restyled with ink outline |
 | bath | done | art pet (`dog/pig/cow/horse/sheep/cat`), `bathtub` (foam heap when clean), `mud` spots, `sponge`, scene `bathroom`, Mini of dog in tub; soap bubbles outlined; mud spots limited to upper 58% so the tub never hides them |
-| flower | todo | |
+| flower | done | Scene garden. Plant is art `pot`, `seed`, `leaf`, `bud`, `bloom` (stem is an inked bar). Water and sun buttons use `wateringCan` and `sun`; butterfly is `butterfly`; raindrops have an ink outline. Island: flower plus pot. Nothing left. |
 | cake | todo | |
 | face | todo | |
 | sort | todo | |

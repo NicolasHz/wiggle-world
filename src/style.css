@@ -251,13 +251,14 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 @keyframes bloom{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1)}}
 .toolbtn{position:absolute;width:clamp(84px,16vmin,150px);aspect-ratio:1;border:none;border-radius:50%;background:#fff;box-shadow:0 8px 0 rgba(43,33,64,.15);display:flex;align-items:center;justify-content:center;z-index:5}
 .toolbtn svg{width:70%;height:70%}
+.flutter>svg{width:100%;height:100%;display:block}
 .toolbtn.can{left:6vmin;top:max(130px,30%)}
 .toolbtn.sunb{right:6vmin;top:4vmin;background:#fff7c8}
 .toolbtn.sunb.shining{box-shadow:0 0 0 2vmin rgba(255,217,61,.35),0 8px 0 rgba(43,33,64,.15)}
 .raindrops{position:absolute;inset:0;pointer-events:none}
-.raindrops i{position:absolute;top:18%;width:10px;height:22px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#3a9dff;animation:drop .8s ease-in forwards;opacity:0}
+.raindrops i{position:absolute;top:18%;width:14px;height:24px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#8cc8ff;border:3px solid #2b2140;box-sizing:border-box;animation:drop .8s ease-in forwards;opacity:0}
 @keyframes drop{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(40vh)}}
-.flutter{position:absolute;font-size:9vmin;left:58%;top:24%;animation:flutter 3s ease-in-out infinite}
+.flutter{position:absolute;width:11vmin;height:11vmin;left:58%;top:24%;animation:flutter 3s ease-in-out infinite}
 @keyframes flutter{0%,100%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(-14vmin,-5vmin) rotate(10deg)}}
 .growbar{position:absolute;top:5vmin;left:50%;transform:translateX(-50%);display:flex;gap:10px}
 .growbar i{width:clamp(16px,3vmin,28px);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.6)}
