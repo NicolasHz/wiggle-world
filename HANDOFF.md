@@ -1,4 +1,4 @@
-# Wiggle World: hand-off (Dec 13, 2026)
+# Wiggle World: hand-off (updated Dec 14, 2026)
 
 Read this first. It is everything a new session needs to continue the rebuild without the earlier chat.
 
@@ -7,6 +7,7 @@ Wiggle World is a wordless, offline web app of small games for toddlers aged 2 t
 
 - **Live site:** https://nicolashz.github.io/wiggle-world/, served by GitHub Pages from `main` → `/docs`. It is the old version.
 - **Rebuild:** new engine, new art and the "Release 1" games. It lives on the branch **`rebuild`** (this branch). `main` stays untouched until Release 1 is finished and tested; then `rebuild` is merged into `main`.
+- **Where it stands (Dec 14):** all 16 Release 1 games are built and pass their play-through tests (section 5). Next is the review (phase 3), then fix and ship (phase 4): section 8. The Dec 14 work is in the working tree, not committed: section 9.
 
 ## 2. The owner's requirements (settled; don't reopen them)
 - **Bimi Boo as the benchmark.** Navigation as easy as Bimi Boo's toddler apps: a child alone can pick a game and go back. Use the same *kinds* of games and mechanics, with **original characters and art only**. Never copy Bimi Boo's characters, artwork or screen compositions. The look should feel *like* Super Simple Songs (friendly, round, bright) without using their characters.
@@ -29,7 +30,7 @@ Wiggle World is a wordless, offline web app of small games for toddlers aged 2 t
 | `planning/` | Plans, reviews, specs, progress notes; table below |
 | `planning/pictures/` | `art/` (final art sheets), `games/` (new games' screenshots), `engine/` (engine and layout audits), `ux-review/` and `old-version/` (the old version, as reviewed) |
 | `planning/pictures.zip` | The same 620 pictures in one file (23 MB), to download or upload in one go. Unzip inside `planning/` |
-| `tests/` | `engine/` (engine, registry, smoke, play-through, hooks, audit), `games/` (`ww_test.py` harness + one test per game), `run_all.sh` |
+| `tests/` | `engine/` (engine, registry, smoke, play-through, hooks, audit, `chrome.py`), `games/` (`ww_test.py` harness + one test per game), `lint_games.py`, `run_all.sh` |
 
 ### Planning documents (read in this order)
 1. `planning/release1-plan.md`: the Release 1 plan. 16 games, a card per game (scene, cast, layout, levels, payoff, art, island picture), the 10-point definition of done, map order. **The cards win over everything else.**
@@ -52,43 +53,51 @@ python3 -m http.server -d docs 8080
 # open http://localhost:8080/            the island map
 # open http://localhost:8080/#play=pop   one game directly (dev route; works for hidden games)
 ```
-- **Tests:** Python Playwright driving Chrome with touch (`pip install playwright`; Chrome at `/usr/bin/google-chrome`, or set `CHROME`). The repo root is found from the test's location, or set `WW_ROOT`.
-  - `bash tests/run_all.sh` runs the full regression (log in `/tmp/ww-regression.log`).
+- **Tests:** Python Playwright driving Chrome with touch. Setup once: `python3 -m venv .venv && .venv/bin/pip install playwright pillow` (`run_all.sh` uses `.venv` when it is there; Pillow is only for the audit's contact sheets). Chrome is found by `tests/engine/chrome.py` (the usual Linux and macOS paths), or set `CHROME`. The repo root is found from the test's location, or set `WW_ROOT`.
+  - `bash tests/run_all.sh` runs the full regression: build, lint, smoke at 3 sizes, generic play-through at 2 sizes, engine, registry, hooks, choose, every game's test, the 5-viewport audit. It prints a summary and exits 1 when anything failed (log in `/tmp/ww-regression.log`). About 50 minutes. `bash tests/run_all.sh quick` skips the per-game tests and the audit.
   - `cd tests/games && python3 pop_test.py` runs one game.
-- **Run browser tests one at a time.** On a 2-CPU machine, parallel browsers make timing-based checks flaky. The earlier setup serialized them with `flock /tmp/ww-chrome.lock`.
+  - `python3 tests/lint_games.py`: no emoji, no CSS filter, no network call, no synthesized sound in `src/games/`, and every file parses.
+- **Run browser tests one at a time** on a small machine: on 2 CPUs, parallel browsers make timing-based checks flaky. On a 16-core Mac, two or three at once were fine.
+- **A second build to test against:** `tools/build.py` writes to `docs/`, which the running tests read. To build while a test run is going, copy `src tools assets node_modules package.json` to a scratch folder, build there, and run the test with `WW_ROOT=<that folder>`.
+- **npm behind a company registry:** `npm install --registry https://registry.npmjs.org/` (only preact and htm).
 - Islands animate, so tests click them via `locator.evaluate("e=>{e.scrollIntoView({inline:'center'}); e.click()}")`.
 - **Grown-up gear:** hold the top-right corner for 3 s. It holds mute, level resets and the build stamp.
 
-## 5. Status of Release 1 (Dec 13)
-The map order and engineer assignment come from `planning/release1-plan.md`. "Done" means it met the definition of done and passed its play-through test in the engineer's worktree. "Integrated" means its test passed again on `rebuild`.
+## 5. Status of Release 1 (Dec 14)
+The map order comes from `planning/release1-plan.md`. "Done" means the game is on the map (`hidden: false`), follows its card and passes its play-through test (every level at 1180x820 and 390x844, zero page errors) on this branch's working tree.
 
-**7 of 16 are done and integrated; 2 are in progress; 7 are not started.** The last full check on `rebuild` (Dec 13) found zero page errors:
-- registry 27/27
-- smoke: 27 islands
-- every integrated game's test passed
+**16 of 16 are built.** The map shows 25 islands: the 16 new games in the order below, then the 9 legacy games.
 
-| # | Game | id | Status | Replaces |
-|---|---|---|---|---|
-| 1 | Pop! | `pop` | Done, integrated | balloons, bubbles |
-| 2 | What Do I Want? | `wantit` | **In progress**, `hidden: true`. Item rounds work; see eng-b notes and request 2 | feed, find |
-| 3 | Shape Box | `shapebox` | Done, integrated | sorter |
-| 4 | Color Train | `colortrain` | Done, integrated | train |
-| 5 | Music Bars | `musicbars` | Done, integrated | music |
-| 6 | Yummy! | `yummy` | Not started | eats |
-| 7 | Big and Little | `biglittle` | Done, integrated | – |
-| 8 | Shape Shelf | `shapeshelf` | Not started | shapehunt |
-| 9 | Shadow Match | `shadowmatch` | Not started | shadow |
-| 10 | Finger Paint | `fingerpaint` | Done, integrated | paint |
-| 11 | Snack Time | `snack` | Not started | count, feedn |
-| 12 | Tidy Up (+ Pond Clean-up rounds) | `tidyup` | Not started | tidy |
-| 13 | Picture Puzzle | `picpuzzle` | Done, integrated | puzzle |
-| 14 | Build It | `buildit` | **In progress**, `hidden: true` (test written) | house, vehicles |
-| 15 | Dress Up | `dressup` | Not started | dress |
-| 16 | Picnic for Two | `picnic` | Not started | – |
+| # | Game | id | Status | Built | Replaces |
+|---|---|---|---|---|---|
+| 1 | Pop! | `pop` | Done | Dec 11-13 | balloons, bubbles |
+| 2 | What Do I Want? | `wantit` | Done | Dec 13-14 | feed, find |
+| 3 | Shape Box | `shapebox` | Done | Dec 11 | sorter |
+| 4 | Color Train | `colortrain` | Done | Dec 11-13 | train |
+| 5 | Music Bars | `musicbars` | Done | Dec 11 | music |
+| 6 | Yummy! | `yummy` | Done | Dec 14 | eats |
+| 7 | Big and Little | `biglittle` | Done | Dec 11 | – |
+| 8 | Shape Shelf | `shapeshelf` | Done | Dec 14 | shapehunt |
+| 9 | Shadow Match | `shadowmatch` | Done | Dec 14 | shadow |
+| 10 | Finger Paint | `fingerpaint` | Done | Dec 11 | paint |
+| 11 | Snack Time | `snack` | Done | Dec 14 | count, feedn |
+| 12 | Tidy Up (+ Pond Clean-up rounds) | `tidyup` | Done | Dec 14 | tidy |
+| 13 | Picture Puzzle | `picpuzzle` | Done | Dec 13 | puzzle |
+| 14 | Build It | `buildit` | Done | Dec 13-14 | house, vehicles |
+| 15 | Dress Up | `dressup` | Done | Dec 14 | dress |
+| 16 | Picnic for Two | `picnic` | Done | Dec 14 | – |
+
+**Where the Dec 14 games differ from their cards** (each is a judgement call; the phase-3 review should confirm or undo it):
+- **Tidy Up, pond rounds:** a floating thing is dragged straight to the bowl, the bin or the nest. The card had "tap to net it, then drag". The duck and the frog go to a `nest` on the bank (the card said "the bank").
+- **Shadow Match:** "the lamp comes on" uses the lamp in the playroom backdrop. The room is slightly dusky during play (a flat overlay, no filter); at the end the dusk lifts and warm light spreads from the lamp. No separate lamp object: an outlined lamp beside the toys read as one more toy.
+- **Dress Up:** the weather shows through the open door beside the friend as well as in the window, because the room's window is cropped on portrait and phone screens. One target (the whole friend); the thing snaps to its body part. Free wardrobe (level 5): the round ends when head, eyes, neck, body and feet are dressed.
+- **Snack Time:** the friend stands beside the plate (a plate wide enough for three pieces hid the friend when held in front). Top level: the pile has two spare pieces, like level 3.
+- **Picnic for Two:** level 4 picks 1 to 3 strawberries each per round. The basket between the friends is scenery; the strawberries come from the tray.
+- **Yummy!:** second foods at the top level are lettuce (bunny), milk (kitty) and a cheese wedge (mouse). No animal voices: three of the five animals have no recording.
 
 - **What the map shows:** the new games lead the map in this order. After them come the legacy games that have no replacement yet. When a new game becomes visible (`hidden: false`), the games in its `replaces` leave the map; their code stays in `app.js`.
-- **Legacy games that stay after Release 1:** Peekaboo, Animal Sounds, Bear Family, Bath Time, Grow a Flower, Birthday Cake, My Face, Color Sort, Day and Night. Their replacements come in Releases 2 and 3 (`planning/educator.md` section 5).
-- **Already removed:** Shapes, Colors, Big and Small, Feelings, Stop and Go. Find the Animal goes when What Do I Want? lands.
+- **Legacy games that stay after Release 1:** Peekaboo, Animal Sounds, Bear Family, Bath Time, Grow a Flower, Birthday Cake, My Face, Color Sort, Day and Night. Their replacements come in Releases 2 and 3 (`planning/educator.md` section 5). Several still show emoji and old layouts.
+- **Already removed:** Shapes, Colors, Big and Small, Feelings, Stop and Go. The 16 replaced games are off the map; their code is still in `app.js` (reachable through `#play=<id>`), to delete at ship time.
 
 ## 6. Decisions made along the way
 - **Mastery:** 3 rounds per run. A game moves up one level after **2 clean runs in a row** (at most 1 wrong try per round, no demo hand), and down one level after a run where the hand was needed every round (`UP_AFTER = 2`, educator rule).
@@ -118,30 +127,54 @@ The map order and engineer assignment come from `planning/release1-plan.md`. "Do
   - `onWrong(item, target, tries, el)` may return `{ holdMs }` to delay the ladder.
   - The press animation uses no CSS filter.
   - A hidden game replaces nothing.
+- **Engine changes** (Dec 14):
+  - **Wrong item in give games** (the old open item 1). An item that no target accepts gets its own ladder, counted per round and pointed at the right item: the right item wiggles, the hand gives it on the second wrong try, the wrong items fade on the third. Idle help, the first-round demo and the two-tap hand use the first tray item that has somewhere to go, wherever it sits. `wantit.js` lost its local workaround.
+  - **Glow and magnet** use the nearest target that would take the item, not the first one in the list (two plates, two wheel spots).
+  - **`onWrong` may return `{ quiet: true }`:** the wrong try is counted and the ladder runs, but no `oops` plays (Picnic for Two: a full plate turns a strawberry away).
+  - **`.near` no longer scales the scenery.** The art set's scenes name a depth layer `<g class="near">`, and the engine's target-glow rule `.near { transform: scale(1.06) }` was applying to it: floors, rugs, the pond and the picnic blanket were drawn 6% too big and off-centre in every art-set scene. The rule is now `.near:not(g)`. Backdrops shifted slightly (rugs are centred, the floor meets the wall).
 - **Kept as is:** legacy games keep their old backdrops (`'old:<kind>'`). The `#play=<id>` route stays in production. New games lead the map (tier 0), legacy games follow (tier 1).
 - **Never draw again:** the old Shape Hunt composition (snowy hill, pines, crate, striped ball, decorated tree) was too close to a Bimi Boo screen.
 
 ## 7. Open engineering items
-1. **Engine: wrong *item* in "give" layouts** (eng-b request 2). The ladder assumes "right item, wrong target". In give games (What Do I Want?, later Yummy! and Snack Time), a wrong item has no valid target. Step 1 wiggles nothing, the step-2 hand is null, step 3 fades the friend, and idle help always uses the first tray item. `wantit.js` works around this locally. Fix it in `DropGame` before building Yummy! and Snack Time.
-2. **Test harness** (eng-b request 1): `again()` sometimes re-applied the forced start level after a reload. It is now seeded only when nothing is saved (`tests/games/ww_test.py`). Recheck the level-up checks in every game test.
-3. **To review in Phase 3:**
+1. **To review in phase 3** (carried over):
    - Big and Little's little items are drawn at 0.56 scale (the hit area stays at least 96 px). Check they read well on phone landscape.
    - Color Train's wagons in portrait.
    - Pop! level 4 has small balloons at 88 px on phone portrait, under the 96 px floor; decide whether the floor applies to Pop!'s "small" balloons.
-4. Every game's `mini` (island picture) must match its scene.
+   - Every game's `mini` (island picture) must match its scene.
+   - The card differences listed in section 5.
+2. **Engine celebration covers the payoff.** The round-complete star and confetti (`Party`) draw over the middle of the screen for about a second, on top of each game's own payoff (the lit shadows, the clinking cups). Consider making it smaller or moving it to the top.
+3. **Free wardrobe ending** (Dress Up level 5): a child who only swaps hats never finishes the round. The back button is the way out. Decide whether the free level should end after N actions instead.
+4. **Legacy code to delete at ship time:** the 16 replaced games, `Choose`, their data in `data.js` and their CSS. About a third of `app.js`.
+5. **Not tested on a real iPad** (unchanged): the clip-path wipe, pointer capture, safe areas, audio unlock, and performance with the art set. Chrome with touch emulation only.
+6. **Sound choices:** still the defaults; the owner has not sent his picks.
 
 ## 8. How to continue
 The plan has four phases (`planning/release1-plan.md`):
 1. **Engine and art.** Done.
-2. **Build the 16 games.** 9 are done or in progress (section 5). Each game is one file pair in `src/games/`, following its card, the definition of done and `planning/phase2-brief.md`, with a play-through test in `tests/games/<id>_test.py`. Copy `_example.js` and the done games for patterns: `shapebox` and `colortrain` are DropGame sorting, `pop` is a tap game, `picpuzzle` uses the assemble layout, `biglittle` the pair layout.
-3. **Review.** A toddler-education review and a kids'-UX review of all 16 games against `educator.md` and `ux.md`, written to `planning/qa-r1.md`.
-4. **Fix and ship.** Fix what the review finds, run the full regression at 5 viewports, merge `rebuild` → `main` (that updates the live site), and update the README.
+2. **Build the 16 games.** Done (section 5). Each game is one file pair in `src/games/` with a play-through test in `tests/games/<id>_test.py`.
+3. **Review.** Next. A toddler-education review and a kids'-UX review of all 16 games against `educator.md` and `ux.md`, written to `planning/qa-r1.md`, issues ranked P0 / P1 / P2. Every game test saves screenshots to `tests/games/shots/` (level 1 and the top level at 1180x820, 820x1180 and 844x390, plus payoffs): review from those. Start with the section 5 card differences and the section 7 items.
+4. **Fix and ship.** Fix what the review finds, run `bash tests/run_all.sh`, test on the real iPad, delete the replaced legacy games, merge `rebuild` → `main` (that updates the live site), and update the README's game list.
 
-**Lesson on cost:** running three Opus agents in parallel used the owner's whole weekly Claude allowance in about two days, which also blocked his own use. Work in fewer, longer sessions, or one game at a time. Keep progress notes so a stopped session can resume.
+**Lesson on cost:** running three Opus agents in parallel used the owner's whole weekly Claude allowance in about two days, which also blocked his own use. Work in fewer, longer sessions, or one game at a time. The Dec 14 session built the last nine games in one session, one game at a time, with no sub-agents.
 
-**Integration routine used so far:**
-- build;
-- syntax-check each game file;
-- check each game file for emoji, CSS filters and network calls;
-- run that game's test plus `tests/engine/registry_tests.py` and `smoke.py`;
-- commit on `rebuild` with a message describing the games.
+**Routine per game (used on Dec 14):**
+- write `src/games/<id>.js` and `.css` from the card; build; look at screenshots at 1180x820, 820x1180, 390x844 and 844x390;
+- write `tests/games/<id>_test.py` (copy `yummy_test.py`: level rules per round, wrong try, payoff, layout) and run it;
+- look at the level-1, top-level and payoff screenshots the test saved;
+- `python3 tests/lint_games.py`, then the full regression before committing.
+
+## 9. Dec 14 session: what changed and what is not committed
+The session ran on a Mac (the earlier ones on Linux). **Nothing was committed or pushed**: everything below is in the working tree of `rebuild`, for the owner to review and commit.
+- **New games:** `yummy`, `shapeshelf`, `shadowmatch`, `snack`, `picnic`, `tidyup`, `dressup` (`src/games/<id>.js` + `.css`, `tests/games/<id>_test.py`).
+- **Finished:** `wantit` (uses the engine's wrong-item ladder now) and `buildit` (the top-level toolbox no longer covers Bear; the friend fits in portrait). Both `hidden: false`.
+- **Engine:** `src/app.js` (wrong-item ladder, nearest-target glow and magnet), `src/style.css` (`.near:not(g)`). Section 6.
+- **Tests:**
+  - they run on macOS and Linux without edits (`tests/engine/chrome.py`, `.venv`, `timeout` optional);
+  - `run_all.sh` reports crashes and returns an exit code. Before, a crashed script was silent: `play.py` had been dying on "Shape Sorter" (replaced on Dec 13) and `engine_tests.py` was reading the mastery of `train` instead of `colortrain`, and the summary showed neither;
+  - `play.py` and `audit.py` take their game list from the map instead of a fixed list;
+  - the glow-probe solver skips items no target wants (wrong choices in give games);
+  - `hooks_test.py` covers the wrong-item ladder; `lint_games.py` is new.
+- **Page:** the Google Fonts stylesheet no longer blocks the first paint (`tools/build.py`: `media="print"` until loaded). The tests block the network (`chrome.ARGS`): one test run had timed out waiting for that stylesheet.
+- **`docs/`** is rebuilt from the working tree (the old `docs/` on this branch was the Dec 13 build).
+- **Last check (Dec 14):** full `run_all.sh` on the working tree: lint clean; smoke 25 islands at 3 sizes; generic play-through 15 DropGame games at 2 sizes; engine 30/30; registry 27/27; hooks 14/14; choose 3/3; all 16 game tests pass; zero page errors. Audit at 5 viewports, level 1 and top level: one known item (Shape Box hole hit areas on phone landscape, 87 x 96 px, under 26vmin). The first full run had three failure lines (a stale registry check, and Dress Up's test dying on the font timeout); both were fixed and those tests rerun.
+- **`.gitignore`:** `.venv/`.

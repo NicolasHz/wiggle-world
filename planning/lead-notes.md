@@ -52,3 +52,12 @@
 - In progress, copied in as hidden: wantit (B) and buildit (C).
 - Harness fix (eng-b request 1): ww_test.open() seeds the level only when nothing is saved (no more sessionStorage flag).
 - The owner asked for everything in the repo for a new session (Fable): HANDOFF.md, planning/ (docs and pictures, minus the Bimi Boo reference sheets), tests/ (portable paths).
+
+## Dec 14 (new session, on a Mac, from HANDOFF.md alone; one session, no sub-agents)
+- Set up: `npm install` needs `--registry https://registry.npmjs.org/` here; tests run from a `.venv` with playwright and pillow; Chrome found by `tests/engine/chrome.py`.
+- Baseline run of `tests/run_all.sh` on the Dec 13 commit showed two silent failures the Dec 13 summary had missed: `play.py` crashed on the replaced "Shape Sorter", and `engine_tests.py` failed 2 mastery checks (it read `train`, the game is `colortrain`). Both were stale test data, not game bugs. Fixed, and `run_all.sh` now reports crashes and returns an exit code.
+- Engine: wrong-item ladder (eng-b request 2), nearest-target glow and magnet, `onWrong` `{ quiet }`, `.near:not(g)` (the scenery's front layer had been scaled 6% by the glow rule). dev-notes.md section 12.
+- Finished: wantit (workaround removed, unhidden), buildit (toolbox and portrait fit, unhidden).
+- Built, in map order: yummy, shapeshelf, shadowmatch, snack, picnic, tidyup, dressup. Each with its test; screenshots in `tests/games/shots/` (not committed; rerun the test to get them).
+- Found while testing Dress Up's free wardrobe: a swapped-out thing went straight back to the same tray spot, so the glasses and the scarf could never come out. Now it goes to the back of the wardrobe; a test covers it.
+- Not done: phase 3 review (`planning/qa-r1.md`), real-iPad test, deleting the replaced legacy games, README game list. Nothing committed or pushed (the session had no instruction to commit). Details: HANDOFF.md sections 5 to 9.
