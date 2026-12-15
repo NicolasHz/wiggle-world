@@ -108,6 +108,13 @@ function useRun({ levels = 3, rounds = RUN_ROUNDS } = {}) {
 
 /* ================= audio engine ================= */
 let actx = null, sfxBus = null, voiceBus = null;
+/* Calm mode (grown-up gear, saved as ww-calm): no music, no confetti, quieter effects. For the evening or a tired child. */
+const Calm = (() => {
+  let on = false; try { on = localStorage.getItem('ww-calm') === '1'; } catch (e) {}
+  const show = () => { try { document.documentElement.classList.toggle('calm', on); } catch (e) {} };
+  show();
+  return { get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('ww-calm', on ? '1' : '0'); } catch (e) {} show(); if (sfxBus) sfxBus.gain.value = on ? 0.4 : 0.8; Theme.apply(); } };
+})();
 let muted = false;
 const voiceOn = !!(window.VOICE && Object.keys(window.VOICE).length); // the build ships no voice: games explain themselves with pictures and wiggles
 try { muted = localStorage.getItem('ww-muted') === '1'; } catch (e) {}
@@ -115,7 +122,7 @@ function ac() {
   try {
     if (!actx) {
       actx = new (window.AudioContext || window.webkitAudioContext)();
-      sfxBus = actx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(actx.destination);
+      sfxBus = actx.createGain(); sfxBus.gain.value = Calm.on ? 0.4 : 0.8; sfxBus.connect(actx.destination);
       voiceBus = actx.createGain(); voiceBus.gain.value = 1; voiceBus.connect(actx.destination);
       const b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start(0);
     }
@@ -143,7 +150,7 @@ const Theme = (() => {
   const VOL = { map: 0.2, game: 0.11, off: 0 }, QUIET = ['musicbars', 'music', 'animals'];
   let on = true, where = 'map', src = null, gain = null, loading = false;
   try { on = localStorage.getItem('ww-music') !== '0'; } catch (e) {}
-  const level = () => (on && !muted ? VOL[where] : 0);
+  const level = () => (on && !muted && !Calm.on ? VOL[where] : 0);
   const edges = (buf) => { // an mp3 decodes with a few ms of silence at each end: loop between the first and the last real sample
     const d = buf.getChannelData(0), n = d.length; let a = 0, b = n - 1;
     while (a < n && Math.abs(d[a]) < 2e-4) a++; while (b > a && Math.abs(d[b]) < 2e-4) b--;
@@ -166,7 +173,7 @@ const Theme = (() => {
     if (gain) { try { gain.gain.cancelScheduledValues(c.currentTime); gain.gain.setTargetAtTime(level(), c.currentTime, 0.35); } catch (e) { gain.gain.value = level(); } }
   }
   return { get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('ww-music', on ? '1' : '0'); } catch (e) {} apply(); },
-    at(gameId) { where = !gameId ? 'map' : QUIET.includes(gameId) ? 'off' : 'game'; apply(); }, apply, level };
+    at(gameId, rest) { where = rest ? 'off' : !gameId ? 'map' : QUIET.includes(gameId) ? 'off' : 'game'; apply(); }, apply, level };
 })();
 function tone(f, d = 0.25, type = 'sine', v = 0.25, at = 0, f2 = null) {
   if (muted) return; const c = ac(); if (!c) return;
@@ -204,7 +211,7 @@ const sfx = {
   pop() { playSfx('pop', rand(0.92, 1.12), 0.9); },
   tap() { playSfx('pop', 1.35, 0.45); },
   boing() { playSfx('wiggle', 0.85, 0.7); },
-  oops() { playSfx('oops', 1, 0.8); },
+  oops() { playSfx('oops', 1, 0.6); },   // never louder than plunk (ux.md 6.2); the files share one loudness
   yay() { playSfx('yay', 1, 0.9); },
   chomp() { playSfx('chomp', 1, 1); playSfx('chomp', 1.08, 0.8, 0.3); },
   sparkle() { playSfx('snap', 1.5, 0.6); },
@@ -337,6 +344,13 @@ function restSpot(cx, cy, w, h) { // nearest centre where a w x h item may rest
   if (x < cr && y < cb) { if (cr - x < cb - y) x = cr; else y = cb; }
   return { x, y };
 }
+/* A held or gliding piece must paint above the whole scene, but its z-index only counts inside its tray, and the tray
+   (.lay-items, z-index 2) is its own stacking layer: a scene layer with a higher z-index (Shape Box's holes) painted over
+   the piece in the child's hand. So the tray rides at 70 while one of its pieces is held or glides; the back button and
+   the hint hand stay above at 80. Counted per tray, so two pieces in flight do not leave it raised. */
+const lifted = new Map();
+const liftTray = (el) => { if (el._tray) return; const t = el.closest && el.closest('.lay-items'); if (!t) return; el._tray = t; lifted.set(t, (lifted.get(t) || 0) + 1); t.style.zIndex = 70; };
+const dropTray = (el) => { const t = el._tray; if (!t) return; el._tray = null; const n = (lifted.get(t) || 1) - 1; if (n > 0) lifted.set(t, n); else { lifted.delete(t); t.style.zIndex = ''; } };
 function dragStart(e, opts = {}) {
   const el = e.currentTarget;
   if (!el || (e.button != null && e.button > 0)) return;
@@ -354,7 +368,7 @@ function dragStart(e, opts = {}) {
   let x = cur.x, y = cur.y, moved = false, over = false;
   const put = () => { el.style.transform = `translate(${x}px,${y}px)` + (lift ? '' : ` translateY(${-0.1 * base.h}px) scale(1.12)`); };
   drag = { el, last: performance.now() };
-  el.style.transition = 'none'; el.style.zIndex = 60; el.classList.add('dragging'); put();
+  el.style.transition = 'none'; el.style.zIndex = 60; liftTray(el); el.classList.add('dragging'); put();
   sfx.tap();
   if (onPick) onPick(el);
   const move = (ev) => {
@@ -373,7 +387,7 @@ function dragStart(e, opts = {}) {
     if (el._rest) resting.add(el); else resting.delete(el);
     el.style.transition = `transform ${ms}ms ${ease}`;
     el.style.transform = el._rest ? `translate(${p.x}px,${p.y}px)` : '';
-    setTimeout(() => { if (drag && drag.el === el) return; el.style.zIndex = el._rest ? 5 : ''; }, ms);
+    setTimeout(() => { if (drag && drag.el === el) return; el.style.zIndex = el._rest ? 5 : ''; dropTray(el); }, ms);
   };
   const finish = (kind, ev) => {
     if (over || (ev && ev.pointerId !== pid)) return;
@@ -398,11 +412,11 @@ function dragStart(e, opts = {}) {
       settle({ x: spot.x - base.x, y: spot.y - base.y }, res === 'stay' ? 200 : 350, 'cubic-bezier(.2,.8,.2,1)');
     } else if (res && typeof res === 'object') { // accepted: glide onto res.to, then res.then()
       const c = res.to && res.to.getBoundingClientRect ? center(res.to) : res.to || { x: base.x + x, y: base.y + y };
-      el._gliding = true; el.style.zIndex = 60;
+      el._gliding = true; el.style.zIndex = 60; liftTray(el);
       el.style.transition = 'transform 180ms cubic-bezier(.2,.8,.2,1)';
       el.style.transform = `translate(${c.x - base.x}px,${c.y - base.y}px)`;
-      setTimeout(() => { el._gliding = false; resting.delete(el); if (res.then) res.then(); }, 180);
-    } else if (res) { el._rest = null; resting.delete(el); el.style.transition = 'none'; el.style.transform = ''; el.style.zIndex = ''; }
+      setTimeout(() => { el._gliding = false; resting.delete(el); if (res.then) res.then(); dropTray(el); }, 180);
+    } else if (res) { el._rest = null; resting.delete(el); el.style.transition = 'none'; el.style.transform = ''; el.style.zIndex = ''; dropTray(el); }
     else settle(rest0, 450, 'cubic-bezier(.3,1.6,.5,1)');
   };
   const up = (ev) => finish('up', ev), cancel = (ev) => finish('cancel', ev);
@@ -670,7 +684,7 @@ function Board({ items, onTap, move = 'jump', cls = '' }) {
   </div>`;
 }
 function Animals() {
-  const items = useMemo(() => ANIMALS.map((a) => ({ ...a, art: a.n, bubble: a.s + '!' })), []);
+  const items = useMemo(() => ANIMALS.filter((a) => a.rec).map((a) => ({ ...a, art: a.n, bubble: a.s + '!' })), []); // real recordings only (educator.md 4): the lion's synthesized roar is out
   return html`<${Board} items=${items} onTap=${async (a) => {
     hush(); const d = await animalSound(a);
     say(a.rec ? L.says(a) : [L.sound(a), L.says(a)], Math.min(d, 2.2) * 1000 + 150);
@@ -1047,7 +1061,8 @@ function PuzzleScene({ round: r, placed, done, tref }) {
 /* ================= color sort: things into the basket of their colour (DropGame, containers layout) ================= */
 function makeSort(lv, prev) { // level 0: two basic colours, all round; 1: three of each, shapes vary; 2: three colours
   const nc = lv < 2 ? 2 : 3, per = lv === 1 ? 3 : 2;
-  let pair; do { pair = sample(lv === 0 ? COLOR_BASICS : COLORS, nc); } while (prev && pair.some((c) => prev.pair.includes(c)) && Math.random() < 0.7);
+  const redGreen = (p) => p.some((c) => c.n === 'red') && p.some((c) => c.n === 'green'); // never side by side: the commonest colour-vision confusion
+  let pair; do { pair = sample(lv === 0 ? COLOR_BASICS : COLORS, nc); } while (redGreen(pair) || (prev && pair.some((c) => prev.pair.includes(c)) && Math.random() < 0.7));
   return {
     id: uid(), pair,
     items: shuffle(pair.flatMap((c) => Array.from({ length: per }, () => ({ id: uid(), c, s: lv === 0 ? 'circle' : pick(SHAPES), label: c.n })))),
@@ -1176,7 +1191,7 @@ function Cake() {
   const cakeRef = useRef(null), later = useTimers();
   const add = () => {
     if (busy) return;
-    if (n >= 5) { boop(cakeRef.current, 'squish'); say([P.yummyCake, P.blow]); return; }
+    if (n >= 5) { blow({ currentTarget: cakeRef.current }); return; }   // five candles: the cake itself is the blow target (a child keeps poking the cake, not the button)
     const k = n + 1; setN(k); setLit(true); boop(cakeRef.current, 'squish', 400);
     sfx.note([523.25, 587.33, 659.25, 698.46, 783.99][k - 1]); say(k === 5 ? [L.num(k), P.blow] : L.num(k));
   };
@@ -1336,6 +1351,7 @@ function useLadder(stageRef, run) {
      onDone?()                                        payoff when the round is complete (the train leaves...)
      wrong?(item, target), tap?(item), placed?(...), intro, doneLine   (voice hooks; silent in this build)
    Scene({ round, placed, done, tref, unplace }) draws the targets: put ref=${tref(target.key)} on each target element.
+     finishRound() ends the round from the scene when `isDone` cannot say it (a round that ends when the child stops).
      placed = { [itemId]: targetKey }; placedAt(round, placed, key) lists the items on one target;
      unplace(item or itemId) takes a placed item back off (Dress Up: tap a worn item) and returns it to the tray.
    Host (optional) draws the character in the host zone: Host({ round, placed, done, unplace }).
@@ -1347,6 +1363,7 @@ function useLadder(stageRef, run) {
    first-round demo and the two-tap hand always use the first tray item that has somewhere to go, wherever it sits.
    round celebration, and the end of the run (the shell then celebrates and returns to the map). */
 const TRAY_MAX = 3; // items on screen at a time (addendum A3 rule 8)
+const REACH = 1.1;   // glow and magnet: a release on open scene within 1.1 x the target's largest side of its centre goes in (a toddler drops short; was 0.85)
 const IDLE = { hop: 5000, hand: 10000, maxHands: 3 };
 const placedAt = (round, placed, key) => round.items.filter((i) => placed[i.id] === key);
 const hitTarget = (el, pt, slop = 0.2) => { // the target rect grown by 20% per side (educator.md 4)
@@ -1358,7 +1375,7 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
   const later = useTimers();
   const stage = useRef(null), tRefs = useRef({}), iRefs = useRef({}), slotsRef = useRef([]), S = useRef(null);
   const trayOf = (r) => r.items.slice(0, r.trayMax || TRAY_MAX).map((i) => i.id); // round.trayMax: more at once (puzzles)
-  const fresh = (r) => ({ r, placed: {}, shown: new Set(trayOf(r)), wrongs: {}, misses: 0, taps: 0, done: false, idle: [], hands: 0, touched: false });
+  const fresh = (r) => ({ r, placed: {}, shown: new Set(trayOf(r)), wrongs: {}, misses: 0, stays: 0, taps: 0, done: false, idle: [], hands: 0, touched: false });
   if (!S.current) S.current = fresh(make(run.level, null));
   const G = () => S.current;
   const [round, setRound] = useState(S.current.r);
@@ -1399,7 +1416,7 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     valid(it, G().placed).forEach((t) => { const el = tRefs.current[t.key]; if (!el) return; const c = center(el), d = dist(pt, c); if (d < Math.max(c.w, c.h) * reach && d < bd) { best = t; bd = d; } });
     return best;
   };
-  const glow = (it, pt) => { clearGlow(); const t = nearest(it, pt, 0.9); if (t) tRefs.current[t.key].classList.add('near'); };
+  const glow = (it, pt) => { clearGlow(); const t = nearest(it, pt, REACH); if (t) tRefs.current[t.key].classList.add('near'); };
   const tapItem = (it, el) => { // a tap never places (unless round.tapTo): the item hops and its target glows; two taps bring the hand
     clearGlow();
     const g0 = G(), to = typeof g0.r.tapTo === 'function' ? g0.r.tapTo(it) : g0.r.tapTo, tel = to != null && tRefs.current[to];
@@ -1423,9 +1440,9 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     const g = G(); if (g.done) return false;
     const ok = valid(it, g.placed), hits = g.r.targets.filter((t) => hitTarget(tRefs.current[t.key], pt));
     let t = hits.find((x) => ok.includes(x));
-    if (!t && !hits.length) t = nearest(it, pt, 0.85); // magnet: open scene only, a drop on another target is a wrong try
+    if (!t && !hits.length) t = nearest(it, pt, REACH); // magnet: open scene only, a drop on another target is a wrong try
     if (t) { // right: glide in, squash, refill the tray
-      g.taps = 0; g.placed = { ...g.placed, [it.id]: t.key }; sfx.plunk(); setHand(null);
+      g.taps = 0; g.stays = 0; g.placed = { ...g.placed, [it.id]: t.key }; sfx.plunk(); setHand(null);
       const fin = g.r.isDone ? g.r.isDone(g.placed) : g.r.items.every((i) => g.placed[i.id]);
       if (fin) g.done = true;
       if (g.wrongs[it.id] >= 3 || g.misses >= 3) unfade();
@@ -1463,9 +1480,11 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
       if (n >= 3) later(() => g.r.targets.forEach((x) => { const el = tRefs.current[x.key]; if (el && !x.accepts(it)) el.setAttribute('data-faded', ''); }), hold); // 3: wrong ones fade
       return own === undefined ? false : own;
     }
+    if (++g.stays >= 2 && !stray(it)) { g.stays = 0; later(() => { if (g === G() && !g.done) showHand(it, 1); }, 700); } // two drops that reached nothing: show the move now, not after 10 s idle (qa-r2 T4)
     return 'stay'; // dropped on the scene: it stays where it was put
   };
   const tref = (k) => (el) => { tRefs.current[k] = el; if (el) el.setAttribute('data-target', k); };
+  const finishRound = () => { const g = G(); if (!g.done) { g.done = true; finish(); } }; // for a round whose end the game decides (Snack Time: the child stops by itself)
   const unplace = (itemOrId) => { // a placed item goes back to the tray (first free spot, else it queues)
     const g = G(), want = String(itemOrId && itemOrId.id != null ? itemOrId.id : itemOrId), it = g.r.items.find((i) => String(i.id) === want);
     if (!it || g.done || !g.placed[it.id]) return;
@@ -1474,8 +1493,8 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     setSlots((sl) => { const j = sl.indexOf(null); if (j < 0) { g.shown.delete(id); return sl; } const out = [...sl]; out[j] = id; return out; });
   };
   return html`<div class=${'stage dgame lay ' + layout + (Host ? ' has-host' : '') + ' ' + cls + (done ? ' done' : '')} ref=${stage} onPointerDownCapture=${touch}>
-    ${Host && html`<div class="lay-host"><${Host} round=${round} placed=${placed} done=${done} unplace=${unplace}/></div>`}
-    <div class="lay-targets dscene" key=${'s' + round.id}><${Scene} round=${round} placed=${placed} done=${done} tref=${tref} unplace=${unplace}/></div>
+    ${Host && html`<div class="lay-host"><${Host} round=${round} placed=${placed} done=${done} unplace=${unplace} finishRound=${finishRound}/></div>`}
+    <div class="lay-targets dscene" key=${'s' + round.id}><${Scene} round=${round} placed=${placed} done=${done} tref=${tref} unplace=${unplace} finishRound=${finishRound}/></div>
     <div class=${'lay-items dtray ' + (round.trayCls || '')} key=${'t' + round.id}>
       ${slots.map((id, j) => {
         const it = id && round.items.find((i) => i.id === id);
@@ -1704,7 +1723,38 @@ function Finale() {
    No feedback for the first 600 ms, then a thin ring fills over the remaining 2.4 s. Moving more than
    12 px cancels. A short tap does nothing at all. Panel: sound, full screen, tips, levels reset, build. */
 const GATE = { hold: 3000, quiet: 600, slop: 12 };
-function ParentGear({ isMuted, toggleMute, musicOn, toggleMusic }) {
+/* "Things to say" (grown-up panel only; qa-r2 H10): the app is wordless, so the parent brings the words.
+   Per game: a few words to say while playing, and one thing to do together afterwards. */
+const TALK = {
+  pop: ['Up, up... pop! Down it comes.', 'Count the parachutes together.'],
+  wantit: ['Hat. Ball. Which one does she want?', 'Name the thing in the bubble before your child gives it.'],
+  shapebox: ['Circle. Square. In it goes!', 'Trace the hole with a finger first.'],
+  colortrain: ['Red. Blue. The same!', 'Find something red in the room.'],
+  musicbars: ['High. Low. Loud. Soft.', 'Take turns: you play two notes, your child copies.'],
+  yummy: ['Hungry! Carrot. Yum.', 'Ask "who eats the banana?" and wait.'],
+  biglittle: ['Big. Little. Too big!', 'Put your hands together: big hand, little hand.'],
+  shapeshelf: ['Round, like a ball.', 'Find a round thing nearby.'],
+  shadowmatch: ['Shadow. The same shape.', 'Make hand shadows on the wall afterwards.'],
+  fingerpaint: ['Line. Dot. Round and round.', 'Name the colour your child picks.'],
+  snack: ['One. Two. Three. All gone!', 'Count the pieces as they land, then stop together.'],
+  tidyup: ['Toys here. Clothes there.', 'Tidy three real toys together afterwards.'],
+  picpuzzle: ['Head. Tummy. Legs.', 'Say what is missing before the last piece.'],
+  buildit: ['Wheel. Door. Roof.', 'Ask "what does the car need?"'],
+  dressup: ['Hat on the head. Shoes on the feet. Cold! Warm.', 'Look out of the window: what is the weather today?'],
+  picnic: ['One for you, one for you. The same!', 'Share a real snack the same way.'],
+  peek: ['Where is it? There!', 'Play peekaboo with your hands.'],
+  animals: ['Cow: moo. Duck: quack.', 'Make the sounds together.'],
+  bath: ['Muddy. Wash, wash. Clean!', 'Name the body parts at bath time.'],
+  bears: ['Big bowl. Little bowl.', 'Line up two spoons by size.'],
+  sort: ['Red with red.', 'Sort socks by colour together.'],
+  flower: ['Water. Sun. It grows!', 'Look at a real plant.'],
+  face: ['Eyes. Nose. Mouth.', 'Touch your own nose, then your child\'s.'],
+  cake: ['One candle. Two candles. Blow!', 'Sing the birthday song.'],
+  daynight: ['Day. Night. Sleep.', 'Say good night to the moon.'],
+};
+function ParentGear({ isMuted, toggleMute, musicOn, toggleMusic, toggleCalm, toggleRest }) {
+  const [tips, setTips] = useState(false);
+  const openedAt = useRef(0), armedAt = useRef(0);
   const [open, setOpen] = useState(false), [holding, setHolding] = useState(false), [armed, setArmed] = useState(false), [note, setNote] = useState('');
   const t = useRef([]), start = useRef(null);
   const stop = () => { t.current.forEach(clearTimeout); t.current = []; start.current = null; setHolding(false); };
@@ -1712,14 +1762,15 @@ function ParentGear({ isMuted, toggleMute, musicOn, toggleMusic }) {
     e.preventDefault(); stop(); start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {}
     t.current.push(setTimeout(() => setHolding(true), GATE.quiet));
-    t.current.push(setTimeout(() => { stop(); setOpen(true); setArmed(false); setNote(''); sfx.tap(); }, GATE.hold));
+    t.current.push(setTimeout(() => { stop(); openedAt.current = performance.now(); setOpen(true); setArmed(false); setNote(''); sfx.tap(); }, GATE.hold));
   };
   const move = (e) => { const s = start.current; if (s && e.pointerId === s.id && Math.hypot(e.clientX - s.x, e.clientY - s.y) > GATE.slop) stop(); };
   useEffect(() => stop, []);
   const full = () => { try { const d = document.documentElement; if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d); else document.exitFullscreen(); } catch (e) {} };
   const saved = Object.keys(Mastery.all()).length;
   const resetLevels = () => { // two taps: the first asks, the second resets
-    if (!armed) { setArmed(true); setNote(''); return; }
+    if (!armed) { armedAt.current = performance.now(); setArmed(true); setNote(''); return; }
+    if (performance.now() - armedAt.current < 1000) return;   // a second tap within a second is a double tap, not a decision
     Mastery.reset(); setArmed(false); setNote('Levels reset. Every game starts from the beginning.');
   };
   const B = window.BUILD || {};
@@ -1728,15 +1779,19 @@ function ParentGear({ isMuted, toggleMute, musicOn, toggleMusic }) {
       onPointerDown=${down} onPointerMove=${move} onPointerUp=${stop} onPointerCancel=${stop} onLostPointerCapture=${stop} onContextMenu=${(e) => e.preventDefault()}
       onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') setOpen(true); }}>
       <span class="gv">${Icon.gear}</span><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></button>
-    ${open && html`<div class="panelwrap" onClick=${(e) => { if (e.target === e.currentTarget) setOpen(false); }}><div class="panel" role="dialog" aria-label="Grown-up settings">
+    ${open && html`<div class="panelwrap" onClick=${(e) => { if (e.target === e.currentTarget && performance.now() - openedAt.current > 700) setOpen(false); }}><div class="panel" role="dialog" aria-label="Grown-up settings">
       <h2>For grown-ups</h2>
       <button class="prow" onClick=${toggleMute}><span>Sound</span><b class=${isMuted ? '' : 'on'}>${isMuted ? 'Off' : 'On'}</b></button>
       ${window.MUSIC && html`<button class="prow" onClick=${toggleMusic}><span>Music</span><b class=${musicOn && !isMuted ? 'on' : ''}>${musicOn ? 'On' : 'Off'}</b></button>`}
+      <button class="prow" onClick=${toggleCalm}><span>Calm mode</span><b class=${Calm.on ? 'on' : ''}>${Calm.on ? 'On' : 'Off'}</b></button>
+      <button class="prow" onClick=${toggleRest}><span>Rest cue after ${REST_AFTER} games</span><b class=${Rest.on ? 'on' : ''}>${Rest.on ? 'On' : 'Off'}</b></button>
       ${CAN_FULL && html`<button class="prow" onClick=${full}><span>Full screen</span><b>Toggle</b></button>`}
       <button class=${'prow' + (armed ? ' warn' : '')} onClick=${resetLevels}><span>${armed ? 'Tap again to reset' : 'Game levels'}</span><b>${armed ? 'Reset' : saved ? saved + ' saved' : 'None yet'}</b></button>
+      <button class="prow" onClick=${() => setTips(!tips)}><span>Things to say while playing</span><b>${tips ? 'Hide' : 'Show'}</b></button>
+      ${tips && html`<div class="ptips">${GAMES.filter((g) => TALK[g.id]).map((g) => html`<p><b>${g.name}${/[!?.]$/.test(g.name) ? '' : '.'}</b> ${TALK[g.id][0]} <i>${TALK[g.id][1]}</i></p>`)}</div>`}
       ${note && html`<p class="pnote">${note}</p>`}
       <p>Turn the iPad's silent switch off for sound. Settings → Accessibility → Guided Access keeps your toddler inside the app. Guided Access also disables the bottom-edge swipe, which is the main cause of accidental exits.</p>
-      <p class="credits">Each game remembers how far your child got and moves up after two smooth runs in a row. Farm animal sounds: GCompris, © Bruno Coudoin (GPL-3.0).${B.date ? ` Build ${B.ver} (${B.date}).` : ''}</p>
+      <p class="credits">Each game remembers how far your child got and moves up after two smooth runs in a row. Sounds and music: CC0 recordings (list in the project's assets/sfx/README.md); the duck, the owl and the munch are from GCompris, © Bruno Coudoin (GPL-3.0).${B.date ? ` Build ${B.ver} (${B.date}).` : ''}</p>
       <button class="prow done" onClick=${() => setOpen(false)}><span>Done</span></button>
     </div></div>`}
   </div>`;
@@ -1969,8 +2024,18 @@ const islandPicture = (g) => { // the game's mini() scene if it has one, else it
   if (g.mini) { try { const v = g.mini(g); if (v) return v; } catch (e) { console.warn('[mini]', g.id, e); } }
   return g.icon;
 };
+/* Rest cue (educator.md 4, qa-r2 H1): after REST_AFTER finished runs in one sitting the map turns to dusk, the moon comes out,
+   the music stops and no island is highlighted. Nothing is locked: the parent decides. It clears after REST_GAP without play.
+   Grown-up gear: on or off (saved as ww-rest). */
+const REST_AFTER = 4, REST_GAP = 20 * 60e3;
+const Rest = (() => {
+  let on = true; try { on = localStorage.getItem('ww-rest') !== '0'; } catch (e) {}
+  const read = () => { try { const v = JSON.parse(sessionStorage.getItem('ww-runs') || 'null'); return v && Date.now() - v.at < REST_GAP ? v.n : 0; } catch (e) { return 0; } };
+  return { get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('ww-rest', on ? '1' : '0'); } catch (e) {} },
+    runs: read, add() { try { sessionStorage.setItem('ww-runs', JSON.stringify({ n: read() + 1, at: Date.now() })); } catch (e) {} }, due: () => on && read() >= REST_AFTER };
+})();
 const SS = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
-function Home({ open, away, back, gear }) {
+function Home({ open, away, back, gear, rest }) {
   const el = useRef(null), rowsEl = useRef(null), later = useTimers(), idleT = useRef(null), swipes = useRef(0);
   const [geo, setGeo] = useState(() => mapGeom(innerWidth, innerHeight));
   const [fx, setFx] = useState(null);     // { played, next, k }: landing hop + next-island highlight
@@ -1998,7 +2063,7 @@ function Home({ open, away, back, gear }) {
   // idle swipe hint: after 8 s without a touch, a hand swipes right to left once; every 12 s; at most 3 times
   const armSwipe = (ms = 8000) => {
     clearTimeout(idleT.current);
-    if (swipes.current >= 3) return;
+    if (swipes.current >= 3 || rest) return;   // resting: the map stops inviting
     idleT.current = setTimeout(() => {
       if (away || !el.current) return;
       const W = el.current.clientWidth, H = el.current.clientHeight;
@@ -2029,7 +2094,8 @@ function Home({ open, away, back, gear }) {
   const lands = useMemo(() => landColors(GAMES, geo.rows), [geo.rows]);
   const rows = Array.from({ length: geo.rows }, (_, r) => GAMES.map((g, i) => [g, i]).filter(([, i]) => i % geo.rows === r));
   const vars = `--rows:${geo.rows};--base:${geo.base}px;--pitch:${geo.pitch}px;--sky:${geo.sky}px;--rowh:${geo.rowh}px;--land:${geo.land}px;--pic:${geo.pic}px`;
-  return html`<div class=${'screen home sea' + (away ? ' away' : '')} style=${vars} onPointerDownCapture=${() => { setHand(null); armSwipe(); }}>
+  return html`<div class=${'screen home sea' + (away ? ' away' : '') + (rest ? ' rest' : '')} style=${vars} onPointerDownCapture=${() => { setHand(null); armSwipe(); }}>
+    ${rest && html`<div class="restsky" aria-hidden="true"><div class="restmoon">${art('moon')}</div>${[[18, 30, 5], [34, 62, 4], [68, 24, 4.5], [84, 58, 5]].map(([x, y, w]) => html`<div class="reststar" style=${`left:${x}%;top:${y}%;width:${w}vmin`}>${art('star')}</div>`)}</div>`}
     <div class="map" ref=${el} onScroll=${(e) => SS.set('ww-map-x', Math.round(e.currentTarget.scrollLeft))}>
       <div class="maprows" ref=${rowsEl}>
         ${rows.map((row, r) => html`<div class=${'maprow' + (r % 2 ? ' shift' : '')}>
@@ -2110,11 +2176,11 @@ function App() {
     if (!auto && (performance.now() - openedAt.current < 600 || isDragging())) return; // the back button's two guards (ux.md 2.2, 2.3)
     clearTimeout(finT.current); hush(); busy.current = true;
     if (!auto) sfx.boing();
-    const i = MAP_ORDER.indexOf(scr), next = auto && i >= 0 && i + 1 < MAP_ORDER.length ? MAP_ORDER[i + 1] : null;
+    const i = MAP_ORDER.indexOf(scr), next = auto && !Rest.due() && i >= 0 && i + 1 < MAP_ORDER.length ? MAP_ORDER[i + 1] : null; // resting: no next island is pointed out
     setBack({ played: scr, next, k: uid() });
     setPhase('out');
   };
-  const end = () => { setFin(true); clearTimeout(finT.current); finT.current = setTimeout(() => leave(true), PACE.finale); };
+  const end = () => { Rest.add(); setFin(true); clearTimeout(finT.current); finT.current = setTimeout(() => leave(true), PACE.finale); };
   useEffect(() => () => clearTimeout(finT.current), []);
   const toggleMute = () => {
     muted = !muted; setMuted(muted);
@@ -2124,11 +2190,15 @@ function App() {
   };
   const [musicOn, setMusicOn] = useState(Theme.on);
   const toggleMusic = () => { Theme.set(!Theme.on); setMusicOn(Theme.on); unlock(); };
-  useEffect(() => { Theme.at(scr); }, [scr]);   // quieter inside a game, silent in the games that make their own music
-  const gear = html`<${ParentGear} isMuted=${isMuted} toggleMute=${toggleMute} musicOn=${musicOn} toggleMusic=${toggleMusic}/>`;
+  const rest = Rest.due();
+  useEffect(() => { Theme.at(scr, rest); }, [scr, rest]);   // quieter inside a game, silent in the games that make their own music and while resting
+  const [prefs, setPrefs] = useState(0);        // re-render after a gear switch
+  const toggleCalm = () => { Calm.set(!Calm.on); setPrefs((n) => n + 1); };
+  const toggleRest = () => { Rest.set(!Rest.on); setPrefs((n) => n + 1); };
+  const gear = html`<${ParentGear} isMuted=${isMuted} toggleMute=${toggleMute} musicOn=${musicOn} toggleMusic=${toggleMusic} toggleCalm=${toggleCalm} toggleRest=${toggleRest}/>`;
   const C = g && g.comp, scene = g && g.scene, ctx = g && ctxFor(g.id, visit, end);
   const o = from.current || { x: 0, y: 0 };
-  return html`<${Home} open=${open} away=${phase === 'game'} back=${back} gear=${gear}/>
+  return html`<${Home} open=${open} away=${phase === 'game'} back=${back} gear=${gear} rest=${rest}/>
     ${g && html`<div class=${'screen game' + (scene ? ' has-scene' : '')} ref=${gameEl} key=${'g' + visit}
         style=${'--bg:' + g.bg + (phase === 'in' && CAN_CLIP && !REDUCED ? `;clip-path:circle(0px at ${o.x}px ${o.y}px)` : '')}>
       ${scene && html`<${SceneBg} kind=${scene}/>`}
@@ -2148,6 +2218,7 @@ D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id],
    src/boot.js renders WW.App after every game file has run. */
 window.WW = Object.assign(window.WW || {}, {
   version: (window.BUILD || {}).ver,
+  Calm, Rest, REST_AFTER, // gear switches: Calm.on / Calm.set(bool); Rest.on, Rest.runs(), Rest.due()
   Theme, // the background theme: Theme.on, Theme.set(bool), Theme.level() (0 when off or muted)
   // preact and hooks
   h, html, render, createContext: preact.createContext, Fragment: preact.Fragment,
@@ -2176,7 +2247,16 @@ window.WW = Object.assign(window.WW || {}, {
 });
 
 ['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
-document.addEventListener('pointerdown', unlock, { capture: true, passive: true }); // the first touch anywhere starts the audio (and the theme), also on the map
+/* every touch answers: a small ring where the finger lands, also on scenery that does nothing else (qa-r2 T5).
+   Not in the games that draw their own touch feedback (Pop!, Finger Paint, Music Bars) or over the grown-up panel. */
+function tapRing(e) {
+  try {
+    const t = e.target; if (!t || !t.closest || !t.closest('.screen') || t.closest('.pop,.fp,.mb,.panelwrap,.gear')) return;
+    const r = document.createElement('i'); r.className = 'tapring'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+    document.body.appendChild(r); setTimeout(() => r.remove(), 450);
+  } catch (err) {}
+}
+document.addEventListener('pointerdown', (e) => { unlock(); tapRing(e); }, { capture: true, passive: true }); // the first touch anywhere starts the audio (and the theme), also on the map
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (actx && actx.state !== 'running') actx.resume().catch(() => {}); } });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });

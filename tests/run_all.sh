@@ -27,6 +27,7 @@ echo "=== hooks"; py 200 hooks_test.py
 echo "=== choose"; py 200 choose_test.py
 echo "=== offline"; py 300 offline_test.py
 echo "=== music"; py 200 music_test.py
+echo "=== drag layer"; py 900 drag_layer_test.py
 echo "=== no emoji or text"; py 600 noemoji_test.py
 if ls -d "$HOME"/Library/Caches/ms-playwright/webkit-* "$HOME"/.cache/ms-playwright/webkit-* 2>/dev/null | grep -q .; then   # Safari's engine, when Playwright's WebKit is installed
   echo "=== webkit"; py 900 webkit_smoke.py

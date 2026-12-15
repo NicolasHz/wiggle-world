@@ -142,6 +142,8 @@ async def main():
         g=await ctr(pg.locator('.gear')); await pg.mouse.move(*g); await pg.mouse.down(); await pg.wait_for_timeout(3200); await pg.mouse.up(); await pg.wait_for_timeout(300)
         rows=pg.locator('.prow'); txts=await rows.all_inner_texts(); idx=[i for i,t in enumerate(txts) if 'level' in t.lower()][0]
         await rows.nth(idx).click(); await pg.wait_for_timeout(100); await rows.nth(idx).click(); await pg.wait_for_timeout(200)
+        check('panel reset: a double tap does not reset (the second tap must come a second later)', bool(await pg.evaluate("()=>Object.keys(WW.Mastery.all()).length")))
+        await pg.wait_for_timeout(1000); await rows.nth(idx).click(); await pg.wait_for_timeout(200)
         check('panel reset clears levels', await pg.evaluate("()=>Object.keys(WW.Mastery.all()).length")==0)
         await pg.locator('.prow.done').click()
         # ---- 10. storage blocked: the app still runs
