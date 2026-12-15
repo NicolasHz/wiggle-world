@@ -369,7 +369,7 @@ Moods: `happy`, `open`, `waiting`, `eating`, `sleepy`.
 
 | build | viewBox | parts (draw order) and boxes [x, y, w, h] |
 |---|---|---|
-| `car` | `0 0 300 200` | `cab` [58, 32, 188, 66], `body` [10, 86, 280, 74], `wheel1` [50, 116, 72, 72], `wheel2` [180, 116, 72, 72], `light` [256, 90, 40, 40] |
+| `car` | `-26 0 326 200` | `exhaust` [-30, 150, 84, 32], `cab` [58, 32, 188, 66], `body` [10, 86, 280, 74], `bumper1` [-5, 126, 46, 31], `bumper2` [257, 126, 46, 31], `door` [126, 93, 50, 58], `wheel1` [50, 116, 72, 72], `wheel2` [180, 116, 72, 72], `light` [256, 90, 40, 40], `lightB` [3, 91, 29, 34]. 10 parts. The two wheels and the two bumpers are identical (either spot). The toy car (`toyCar`) leaves out the door, the bumpers and the exhaust, so it stays simple at 100 px. |
 | `truck` | `0 0 300 200` | `box` [12, 28, 178, 92], `cab` [184, 40, 108, 82], `body` [8, 110, 284, 50], `wheel1` [46, 118, 68, 68], `wheel2` [194, 118, 68, 68] |
 | `train` | `0 0 300 200` | `chimney` [184, 28, 68, 56], `body` [24, 56, 268, 96], `cab` [16, 26, 114, 108], `wheel1` [58, 122, 68, 68], `wheel2` [158, 122, 68, 68] |
 | `boat` | `0 0 300 200` | `sail` [166, 6, 110, 116], `cab` [44, 66, 124, 58], `body` [8, 112, 284, 70], `ring1` [78, 124, 44, 44], `ring2` [198, 124, 44, 44] |

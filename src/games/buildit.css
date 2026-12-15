@@ -7,6 +7,8 @@
 .bi-room{position:relative;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:2vmin;padding:0 1vmin 1.5vmin}
 .bi-mech{position:relative;z-index:1;flex:none;height:min(46vmin,92%);aspect-ratio:200/304}
 .bi-mech>.critter,.bi-friend>.critter{width:100%;height:100%;display:block;overflow:visible}
+/* the levels with an odd part: Bear and his toolbox stand in front of the build's pale panel, so the toolbox's own dashed panel is not greyed by it */
+.bi-room.odd .bi-mech{z-index:3}
 /* levels 1-4: the toolbox is scenery. It is small, half faded and tucked behind Bear's feet so it does not look touchable (qa-r1 U30) */
 .bi-toolbox{position:absolute;z-index:-1;left:52%;bottom:-1%;width:44%;aspect-ratio:1;border-radius:24px;opacity:.55;pointer-events:none}
 /* top level: the toolbox is a target. It keeps its size; clear padding grows its box to a finger-sized 27vmin
@@ -24,6 +26,12 @@
 .bi-build>svg.build{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 .bi-ghost{position:absolute;overflow:visible;pointer-events:none;transform-box:fill-box;animation:bi-pulse .7s ease-in-out infinite}
 @keyframes bi-pulse{50%{opacity:.65;transform:scale(1.07)}}
+/* an empty spot: a darker dashed outline (about 4 px, in screen pixels at every size; 3:1 or better on the pale panel) and a soft flat tint,
+   drawn over the build's own faint ghost. The pulsing outline of a held part uses the same look. Ink only: no new colour (qa-r2 V4). */
+.bi-build>svg.build path[stroke-dasharray]{display:none}   /* the build's own faint dashes: replaced by the stronger ones below */
+.bi-empty{position:absolute;overflow:visible;pointer-events:none}
+.bi-empty path[stroke-dasharray],.bi-ghost path[stroke-dasharray]{vector-effect:non-scaling-stroke;stroke-width:4px;stroke-dasharray:11 8;opacity:.78}
+.bi-empty path:not([stroke-dasharray]),.bi-ghost path:not([stroke-dasharray]){opacity:.15}
 .bi-slot{position:absolute;border-radius:24px}
 .bi-friend{position:relative;z-index:1;flex:none;height:min(32vmin,64%);aspect-ratio:200/304;transform-origin:50% 100%}
 @media (orientation:portrait){
