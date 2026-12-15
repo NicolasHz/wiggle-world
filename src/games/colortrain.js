@@ -21,9 +21,10 @@
 
   function make(level, prev) {
     let cols;
-    if (level <= 0) cols = sample(BASIC, 2);
-    else if (level <= 2) cols = sample(BASIC, 3);
-    else { const pair = pick(ALIKE); cols = shuffle([...pair, pick(BASIC.filter((c) => !pair.includes(c)))]); }
+    // red and green never ride in one train: it is the commonest colour-vision confusion (qa-r2 H12)
+    if (level <= 0) do { cols = sample(BASIC, 2); } while (cols.includes('red') && cols.includes('green'));
+    else if (level <= 2) cols = shuffle(pick([['red', 'blue', 'yellow'], ['blue', 'yellow', 'green']]));
+    else { const pair = pick(ALIKE); cols = shuffle([...pair, pick(BASIC.filter((c) => !pair.includes(c) && !(pair.includes('red') && c === 'green')))]); }
     if (prev && cols.join() === prev.cols.join()) cols = [...cols.slice(1), cols[0]]; // a new train every round
     const plain = level < 2, ears = pick(['round', 'bunny', 'antenna', null]);   // levels 1-2: one look for every rider
     return {

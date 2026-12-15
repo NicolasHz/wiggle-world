@@ -78,7 +78,7 @@ with Session() as s:
     for _ in range(4):   # put on right things until the other-weather thing is on show
         el = next((e for e in pg.query_selector_all('.dtray .ditem:not(.empty)') if e.get_attribute('aria-label') in WEAR[other]), None)
         if el: break
-        drag(s, pg, pg.query_selector('.dtray .ditem:not(.empty)'), who); pg.wait_for_timeout(500)
+        s.drag_to_right_target(pg, pg.query_selector('.dtray .ditem:not(.empty)')); pg.wait_for_timeout(200)
     check('weather level: the first thing on show is a right one', first[0] in WEAR[view], f'{first} for {view}')
     name = el.get_attribute('aria-label'); drag(s, pg, el, who); pg.wait_for_timeout(450)
     react = pg.evaluate("() => document.querySelector('.dru-who').className"); hidden = el.evaluate("e => e.style.visibility")
@@ -92,9 +92,22 @@ with Session() as s:
     check('payoff: the friend walks out of the open door', pg.locator('.dru-door.open').count() == 1 and float(op) < 1, f'opacity {op}')
     pg.context.close()
 
+    # level 2: the friend is three targets (head, body, feet). A right thing on the wrong part slides back and the right part lights up
+    BAND = {'head': 'head', 'eyes': 'head', 'neck': 'body', 'body': 'body', 'legs': 'feet', 'feet': 'feet'}
+    pg = s.open(GAME, VIEWPORTS['ipadL'], level=1); pg.wait_for_timeout(300)
+    pg.evaluate('() => { WW.tracing = true; WW.trace.length = 0; }')
+    keys = pg.evaluate("() => [...document.querySelectorAll('[data-target]')].map((e) => e.dataset.target)")
+    el = pg.query_selector('.dtray .ditem:not(.empty)'); right = BAND[SLOT[el.get_attribute('aria-label')]]; wrong = next(k for k in ('feet', 'head', 'body') if k != right)
+    drag(s, pg, el, pg.query_selector(f'[data-target="{wrong}"]')); pg.wait_for_timeout(300)
+    lit = pg.evaluate("() => [...document.querySelectorAll('.dru-band.hint')].map((e) => e.dataset.target)"); pg.wait_for_timeout(500)
+    tr = pg.evaluate('() => WW.trace.slice()'); x = pg.evaluate(STATE)
+    check('level 2: three targets; a right thing on the wrong part slides back and the right part lights up',
+          sorted(keys) == ['body', 'feet', 'head'] and lit == [right] and 'wrong1' in tr and x['worn'] == 0 and el.evaluate('e => e.isConnected'), f'targets={keys} {el.get_attribute("aria-label")}: on {wrong}, lit={lit} trace={tr}')
+    pg.context.close()
+
     # a tap on a worn thing takes it off
     pg = s.open(GAME, VIEWPORTS['ipadL'], level=1); pg.wait_for_timeout(300)
-    who = pg.query_selector('[data-target]'); drag(s, pg, pg.query_selector('.dtray .ditem:not(.empty)'), who); pg.wait_for_timeout(500)
+    s.drag_to_right_target(pg, pg.query_selector('.dtray .ditem:not(.empty)')); pg.wait_for_timeout(200)
     a = pg.evaluate(STATE); z = pg.query_selector('.dru-zone'); c = s._centre(z); pg.mouse.click(*c); pg.wait_for_timeout(400); b = pg.evaluate(STATE)
     check('a tap on a worn thing takes it off', a['worn'] == 1 and b['worn'] == 0 and len(b['tray']) == 3, f'worn {a["worn"]} -> {b["worn"]}, tray {b["tray"]}')
     pg.context.close()

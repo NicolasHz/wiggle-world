@@ -29,7 +29,20 @@ with Session() as s:
         for lv in range(LEVELS):
             pg = s.open(GAME, vp, level=lv)
             layout, seen = s.layout(pg), []
-            res = s.play_run(pg, on_round=lambda p, i: seen.append(p.evaluate(STATE)))
+            def on_round(p, i):
+                seen.append(p.evaluate(STATE))
+                if lv == 3 and i > 0: pass
+            if lv < 3: res = s.play_run(pg, on_round=on_round)
+            else:   # top level: the round ends 2 s after the child stops with the right number on the plate
+                log = []
+                for i in range(3):
+                    pg.wait_for_timeout(500); on_round(pg, i); n = s.solve_round(pg); early = pg.locator('.dgame.done').count()
+                    pg.wait_for_timeout(2500); log.append({'round': i + 1, 'placed': n, 'done': pg.locator('.dgame.done').count() > 0 and not early})
+                    if i < 2: pg.wait_for_timeout(2700)
+                for _ in range(60):
+                    if not pg.locator('.screen.game').count(): break
+                    pg.wait_for_timeout(100)
+                res = {'rounds': log, 'back_on_map': pg.locator('.screen.game').count() == 0}
             rec = s.record(pg, GAME)
             probs = [f'round {i + 1}: {q}' for i, x in enumerate(seen) for q in rule(lv, x)]
             ns, who = [x['n'] for x in seen], [x['who'] for x in seen]
@@ -47,13 +60,24 @@ with Session() as s:
     pg = s.open(GAME, VIEWPORTS['ipadL'], level=3); x0 = pg.evaluate(STATE)
     pg.wait_for_timeout(4600); x1 = pg.evaluate(STATE)
     check('top level: the spots appear as a hint after 5 s', x0['ghosts'] == 0 and x1['ghosts'] == x1['n'], f'{x0} -> {x1}')
-    # a spare piece on the full plate slides back, no wrong try; then the friend eats the pieces one at a time
+    # top level: the round does not end by itself; one piece too many is a quiet wrong try and slides back; 2 s after stopping, the friend eats
     pg.evaluate('() => { WW.tracing = true; WW.trace.length = 0; }')
-    s.solve_round(pg); n = x1['n']
-    spare = pg.query_selector('.dtray .ditem:not(.empty)'); plate = pg.query_selector('[data-target="plate"]')
+    s.solve_round(pg); n = x1['n']; plate = pg.query_selector('[data-target="plate"]')
+    still = pg.locator('.dgame.done').count() == 0
+    spare = pg.query_selector('.dtray .ditem:not(.empty)')
+    pg.mouse.move(*s._centre(spare)); pg.mouse.down(); pg.mouse.move(*s._centre(plate), steps=8); pg.wait_for_timeout(60); pg.mouse.up(); pg.wait_for_timeout(700)
+    tr = pg.evaluate('() => WW.trace.slice()'); on_plate = int(plate.get_attribute('data-got'))
+    check('top level: one too many is a wrong try, the piece slides back, the round is still open', still and 'wrong1' in tr and spare.evaluate('e => e.isConnected') and on_plate == n and pg.locator('.dgame.done').count() == 0, f'trace={tr} on the plate {on_plate} of {n}')
+    pg.wait_for_timeout(2300)
+    check('top level: 2 s after the child stops, the round is done', pg.locator('.dgame.done').count() == 1)
+    pg.context.close()
+    # level 3: the plate is full at the right number, the round is done at once, and a spare piece slides back with no wrong try
+    pg = s.open(GAME, VIEWPORTS['ipadL'], level=2); pg.wait_for_timeout(300)
+    pg.evaluate('() => { WW.tracing = true; WW.trace.length = 0; }')
+    s.solve_round(pg); plate = pg.query_selector('[data-target="plate"]'); spare = pg.query_selector('.dtray .ditem:not(.empty)')
     pg.mouse.move(*s._centre(spare)); pg.mouse.down(); pg.mouse.move(*s._centre(plate), steps=8); pg.wait_for_timeout(60); pg.mouse.up(); pg.wait_for_timeout(600)
     tr = pg.evaluate('() => WW.trace.slice()')
-    check('a spare piece slides back off the full plate, no wrong try', spare.evaluate('e => e.isConnected') and not any(t.startswith('wrong') for t in tr), f'trace={tr}')
+    check('level 3: a spare piece slides back off the full plate, no wrong try', spare.evaluate('e => e.isConnected') and not any(t.startswith('wrong') for t in tr), f'trace={tr}')
     pg.context.close()
     for _ in range(6):   # a round that wants 2 or 3: the pieces go one at a time
         pg = s.open(GAME, VIEWPORTS['ipadL'], level=1); n = pg.evaluate(STATE)['n']
