@@ -40,6 +40,16 @@ Every game remembers your child's level and moves it up or down by itself. A run
 
 **Made for toddlers:** a swipeable map of islands (one per game, no reading), illustrated scenes, real recorded sounds, one back button, a short celebration and an automatic return to the map with the next island highlighted, a helping hand that shows the move when your toddler is stuck, no way to fail, and grown-up settings behind a gear you press and hold for 3 seconds.
 
+## For parents
+
+- **Play together**, at least the first week with each game. Say the words the app does not: name what you see ("duck", "pond", "in!"), then wait five seconds before you help.
+- **One sitting is 10 to 15 minutes**, once or twice a day. After four games the map turns to evening and the moon comes out: say "all done" and put it away. Nothing is locked; you decide.
+- Count it inside your child's screen time for the day. Less is better at this age.
+- Not in the hour before bed, not at meals, and not as the only way to calm a tantrum. For a quiet moment there is **Calm mode** (no music, no confetti, softer sounds).
+- Follow your child: repeating one game ten times is learning. Wrong tries are part of the game; the app gives a gentle hint, and so can you.
+- Use a stand or a table, with the room light on and the volume low.
+- Settings for grown-ups: press and hold the gear (top right of the map) for 3 seconds. Sound, Music, Calm mode, the rest cue, and a reset of the levels are there.
+
 ## Put it on an iPad
 
 1. Open the Play link above in **Safari**.
@@ -78,7 +88,6 @@ In the repo, go to **Settings → Pages → Build and deployment → Deploy from
 
 ## Credits
 
-- Farm animal recordings (cow, pig, dog, cat, duck, sheep, chicken, horse, owl): [GCompris](https://gcompris.net) © Bruno Coudoin, **GPL-3.0**.
-- Sound effects: GCompris and TuxPaint recordings (GPL) plus instrument sounds made for Wiggle World; details in `assets/sfx/README.md`.
+- Sounds and music: CC0 recordings and CC0 instrument samples, chosen by ear; every file's author and source is in [assets/sfx/README.md](assets/sfx/README.md). Three sounds are from [GCompris](https://gcompris.net) © Bruno Coudoin, **GPL-3.0**: the duck, the owl and the munch.
 - UI: [Preact](https://preactjs.com) (MIT) and [htm](https://github.com/developit/htm) (Apache-2.0).
 - Font: [Fredoka](https://fonts.google.com/specimen/Fredoka) (OFL).
