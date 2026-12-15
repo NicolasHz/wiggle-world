@@ -44,7 +44,7 @@
       const el = ref.current; if (!el) return;
       const fit = () => {
         const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
-        const k = Math.min(W > H ? 0.86 * W / w : (W >= 600 ? 0.92 : 1) * W / (w - 2 * side), H / h); // portrait: phones use the full width (the holes need it), tablets keep a margin (qa-r2 V3)
+        const k = Math.min(W > H ? 0.86 * W / w : W / (w - 2 * side), H / h);
         setS((o) => (o && Math.abs(o.k - k) < 1e-3 ? o : { k, w: w * k, h: h * k }));
       };
       fit();

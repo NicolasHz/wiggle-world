@@ -36,8 +36,8 @@ if [ "$1" != quick ]; then
   cd "$HERE/games"
   for f in *_test.py; do [ "$f" = ww_test.py ] && continue; echo "=== $f"; py 1800 "$f"; done   # ww_test.py is the harness
   cd "$HERE/engine"
-  echo "=== audit"; py 900 audit.py
-  echo "=== audit --max"; py 900 audit.py --max
+  # the audit prints its findings as JSON, or ALL CLEAN: anything else is a failure
+  for a in "" "--max"; do echo "=== audit $a"; out=$(py 900 audit.py $a); echo "$out"; echo "$out" | grep -q "ALL CLEAN" || echo "FAIL audit $a: layout findings above"; done
 fi
 echo "=== DONE"
 } > "$LOG" 2>&1
