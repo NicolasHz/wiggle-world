@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
 .confetti i{position:absolute;left:50%;top:16%;width:16px;height:20px;animation:conf 1.8s cubic-bezier(.15,.7,.4,1) forwards}
 /* the round-complete star sits in the top band, small: the middle of the screen belongs to the game's own payoff (qa-r1 U1) */
-.bigstar{position:absolute;left:50%;top:max(15%,13vmin);width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;animation:starpop 1.6s ease forwards}
+.bigstar{position:absolute;right:max(3vmin,16px);top:max(3vmin,16px);width:18vmin;height:18vmin;animation:starpop 1.6s ease forwards} /* the "done" star: in the top corner, clear of the game's own payoff (qa-r2 PP4, V9) */
 .burst{position:fixed;width:0;height:0;pointer-events:none;z-index:40}
 .burst i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--c);animation:burst .6s ease-out forwards;transform:rotate(var(--a)) translateX(0)}
 
@@ -121,7 +121,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 .note{position:absolute;bottom:40%;width:clamp(30px,6vmin,56px);pointer-events:none;animation:floatup 1.2s ease-out forwards;z-index:5}
 
 /* ---------- peekaboo ---------- */
-.peek{display:flex;align-items:flex-end;justify-content:space-evenly;padding:0 2vmin max(9vh,48px)}
+.peek{display:flex;align-items:flex-end;justify-content:space-evenly;padding:0 2vmin max(11vh,64px)}
 .spot{position:relative;width:clamp(100px,28vmin,270px);height:clamp(150px,42vmin,400px);border:none;background:none;padding:0;overflow:hidden}
 .spot .friend{position:absolute;left:12%;width:76%;bottom:6%;transform:translateY(45%);transition:transform .5s cubic-bezier(.3,1.7,.5,1);z-index:1}
 .spot .friend svg{width:100%;height:auto;display:block}
@@ -251,7 +251,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 .plant{height:82%;max-width:90%;overflow:visible;margin-bottom:2%}
 .bloom{animation:bloom .8s cubic-bezier(.3,1.6,.5,1) backwards}
 @keyframes bloom{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1)}}
-.toolbtn{position:absolute;width:clamp(84px,16vmin,150px);aspect-ratio:1;border:none;border-radius:50%;background:#fff;box-shadow:0 8px 0 rgba(43,33,64,.15);display:flex;align-items:center;justify-content:center;z-index:5}
+.toolbtn{position:absolute;width:clamp(96px,16vmin,150px);aspect-ratio:1;border:none;border-radius:50%;background:#fff;box-shadow:0 8px 0 rgba(43,33,64,.15);display:flex;align-items:center;justify-content:center;z-index:5}
 .toolbtn svg{width:70%;height:70%}
 .flutter>svg{width:100%;height:100%;display:block}
 .toolbtn.can{left:6vmin;top:max(130px,30%)}
@@ -280,7 +280,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 @keyframes flicker{from{transform:scale(1,1) rotate(-4deg)}to{transform:scale(.85,1.12) rotate(4deg)}}
 .smoke{animation:smoke 1.4s ease-out forwards}
 @keyframes smoke{from{opacity:.9;transform:translateY(0)}to{opacity:0;transform:translateY(-14px)}}
-.toolbtn.blow{right:6vmin;bottom:calc(48px + 2vmin);opacity:.45}
+.toolbtn.blow{right:6vmin;bottom:calc(48px + 2vmin);opacity:.6}
 .toolbtn.blow.ready{opacity:1;animation:pulse 1s ease-in-out infinite;background:#e6f4ff}
 
 /* day & night */
@@ -324,18 +324,18 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 .gear.holding .ring circle{opacity:.9;stroke-dashoffset:0;transition:stroke-dashoffset 2.4s linear}
 .gear.holding .gv{opacity:.75}
 .panelwrap{position:fixed;inset:0;z-index:90;background:rgba(43,33,64,.45);display:flex;align-items:center;justify-content:center;padding:16px}
-.panel{background:#fff;border-radius:28px;padding:22px;width:min(440px,100%);max-height:calc(100% - 8px);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;box-shadow:0 18px 40px rgba(0,0,0,.25);animation:pop-in .3s}
+.panel{background:#fff;border-radius:28px;padding:22px;width:min(500px,100%);max-height:calc(100% - 8px);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;box-shadow:0 18px 40px rgba(0,0,0,.25);animation:pop-in .3s}
 .ptips{margin-top:6px;padding:4px 14px 12px;border-radius:16px;background:#faf7ff}
 .ptips p{font-size:14px;margin:10px 0 0}
 .ptips b{color:var(--ink)}
 .ptips i{display:block;font-style:normal;opacity:.8}
 .panel h2{margin:0 0 12px;font-size:24px}
 .panel p{font-size:15px;font-weight:500;color:#5a4d7a;margin:12px 0 0}
-.panel .credits{font-size:13px}
+.panel .credits{font-size:14px}
 .prow{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:56px;border:none;border-radius:16px;background:#f3eefc;padding:0 18px;margin-top:10px;font-size:18px;font-weight:600}
 .prow b{background:#d9d2ea;color:#5a4d7a;border-radius:999px;padding:4px 14px;font-size:15px}
 .prow b.on{background:#3fca74;color:#fff}
-.prow.done{justify-content:center;background:var(--sun)}
+.prow.done{justify-content:center;background:var(--sun);position:sticky;bottom:0;box-shadow:0 -10px 0 #fff,0 12px 0 #fff}
 .prow.warn{background:#ffe1e1}
 .pnote{color:#2b8a4e !important}
 .prow:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
@@ -377,7 +377,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
 .lay.has-host .lay-targets{padding-left:min(36vmin,30vw)}
 .lay.containers{flex-direction:column-reverse}
 .lay.containers .lay-items{padding:max(24px,min(118px,14vh)) 24px 0;align-items:flex-start}
-.lay.containers .lay-targets{align-items:flex-end;padding-top:max(24px,6vmin);padding-bottom:4vmin}
+.lay.containers .lay-targets{align-items:flex-end;padding-top:max(24px,6vmin);padding-bottom:max(48px,4vmin)}
 .lay.give .lay-items{align-self:center;min-width:min(45%,100%);padding:3vmin 4vmin 48px;background:#f6dcb4;border:4px solid var(--ink);border-bottom:0;border-radius:3vmin 3vmin 0 0;margin-top:2vmin}
 .lay.give{padding-bottom:0}
 .lay.pair{flex-direction:row}

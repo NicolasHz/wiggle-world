@@ -113,7 +113,7 @@
     const n = shapes.length, cw = 124, W = n * cw + 28, H = 196, wood = PAL.wood, back = '#f6d8ae';
     const box = (i) => [14 + i * cw + 12, 34, 100, 100];
     const hole = (t, i, glow) => { const [x, y] = box(i), d = (SHAPE_D[t] || SHAPE_D.circle)(); return html`<g transform=${`translate(${x} ${y})`}>
-      ${glow && html`<path d=${d} fill="none" stroke=${PAL.yellow} stroke-width="16" stroke-linejoin="round" opacity=".85"/>`}
+      ${glow && html`<path d=${d} fill="none" stroke="#fff" stroke-width="30" stroke-linejoin="round" opacity=".95"/><path d=${d} fill="none" stroke=${PAL.yellow} stroke-width="22" stroke-linejoin="round" opacity=".9"/>`}
       <path d=${d} fill="#4b3a5e"/><path d=${d} fill="#6b5a80" transform=${about(50, 30, 0.86)}/>
       <path d=${d} fill="none" stroke="#fff3dc" stroke-width="7" stroke-linejoin="round" opacity=".9"/>
       <path d=${d} fill="none" stroke=${INK} stroke-width=${VW * 0.8} stroke-linejoin="round"/></g>`; };

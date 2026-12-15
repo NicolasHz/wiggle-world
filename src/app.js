@@ -139,9 +139,15 @@ async function keepAwake() {
     }
   } catch (e) {}
 }
+/* A tablet left alone: after Idle.ms without a touch the screen may dim again and the music fades out. The next touch brings both back. */
+const Idle = { ms: 2 * 60e3, on: false, t: 0,
+  touch() {
+    clearTimeout(Idle.t); Idle.on = false;
+    Idle.t = setTimeout(() => { Idle.on = true; if (wakeLock) wakeLock.release().catch(() => {}); Theme.apply(); }, Idle.ms);
+  } };
 function unlock() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iOS: play even with the silent switch on
-  ac(); keepAwake(); Theme.apply();
+  Idle.touch(); ac(); keepAwake(); Theme.apply();
 }
 /* Background theme: one quiet loop (window.MUSIC, injected by the build from assets/music/theme.mp3). It starts on the first
    touch, plays softer inside a game than on the map, and is silent in the games that make music or animal calls themselves.
@@ -150,7 +156,7 @@ const Theme = (() => {
   const VOL = { map: 0.2, game: 0.11, off: 0 }, QUIET = ['musicbars', 'music', 'animals'];
   let on = true, where = 'map', src = null, gain = null, loading = false;
   try { on = localStorage.getItem('ww-music') !== '0'; } catch (e) {}
-  const level = () => (on && !muted && !Calm.on ? VOL[where] : 0);
+  const level = () => (on && !muted && !Calm.on && !Idle.on ? VOL[where] : 0);
   const edges = (buf) => { // an mp3 decodes with a few ms of silence at each end: loop between the first and the last real sample
     const d = buf.getChannelData(0), n = d.length; let a = 0, b = n - 1;
     while (a < n && Math.abs(d[a]) < 2e-4) a++; while (b > a && Math.abs(d[b]) < 2e-4) b--;
@@ -1416,7 +1422,11 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     valid(it, G().placed).forEach((t) => { const el = tRefs.current[t.key]; if (!el) return; const c = center(el), d = dist(pt, c); if (d < Math.max(c.w, c.h) * reach && d < bd) { best = t; bd = d; } });
     return best;
   };
-  const glow = (it, pt) => { clearGlow(); const t = nearest(it, pt, REACH); if (t) tRefs.current[t.key].classList.add('near'); };
+  const aim = (it, pt, placed) => { // where a drop at pt would land: a target under the piece wins (the right one, or none); the magnet only works over the open scene
+    const ok = valid(it, placed), hits = G().r.targets.filter((t) => hitTarget(tRefs.current[t.key], pt));
+    return { hits, t: hits.find((x) => ok.includes(x)) || (hits.length ? null : nearest(it, pt, REACH)) };
+  };
+  const glow = (it, pt) => { clearGlow(); const { t } = aim(it, pt, G().placed); if (t) tRefs.current[t.key].classList.add('near'); }; // glow = "a drop here is right": never while the piece is over a wrong target (qa-r2 V1)
   const tapItem = (it, el) => { // a tap never places (unless round.tapTo): the item hops and its target glows; two taps bring the hand
     clearGlow();
     const g0 = G(), to = typeof g0.r.tapTo === 'function' ? g0.r.tapTo(it) : g0.r.tapTo, tel = to != null && tRefs.current[to];
@@ -1438,9 +1448,7 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
   const tryDrop = (it, pt) => {
     clearGlow();
     const g = G(); if (g.done) return false;
-    const ok = valid(it, g.placed), hits = g.r.targets.filter((t) => hitTarget(tRefs.current[t.key], pt));
-    let t = hits.find((x) => ok.includes(x));
-    if (!t && !hits.length) t = nearest(it, pt, REACH); // magnet: open scene only, a drop on another target is a wrong try
+    const { hits, t } = aim(it, pt, g.placed); // magnet: open scene only, a drop on another target is a wrong try
     if (t) { // right: glide in, squash, refill the tray
       g.taps = 0; g.stays = 0; g.placed = { ...g.placed, [it.id]: t.key }; sfx.plunk(); setHand(null);
       const fin = g.r.isDone ? g.r.isDone(g.placed) : g.r.items.every((i) => g.placed[i.id]);
@@ -1727,21 +1735,21 @@ const GATE = { hold: 3000, quiet: 600, slop: 12 };
    Per game: a few words to say while playing, and one thing to do together afterwards. */
 const TALK = {
   pop: ['Up, up... pop! Down it comes.', 'Count the parachutes together.'],
-  wantit: ['Hat. Ball. Which one does she want?', 'Name the thing in the bubble before your child gives it.'],
-  shapebox: ['Circle. Square. In it goes!', 'Trace the hole with a finger first.'],
+  wantit: ['Hat. Ball. Which one does she want? In the garden: pull, pull! A carrot.', 'Name the thing in the bubble before your child gives it.'],
+  shapebox: ['Circle. Square. Star. In it goes!', 'Trace the hole with a finger first.'],
   colortrain: ['Red. Blue. The same!', 'Find something red in the room.'],
   musicbars: ['High. Low. Loud. Soft.', 'Take turns: you play two notes, your child copies.'],
-  yummy: ['Hungry! Carrot. Yum.', 'Ask "who eats the banana?" and wait.'],
+  yummy: ['Hungry! Carrot. Yum. Nobody eats this one: back in the basket.', 'Ask "who eats the banana?" and wait.'],
   biglittle: ['Big. Little. Too big!', 'Put your hands together: big hand, little hand.'],
   shapeshelf: ['Round, like a ball.', 'Find a round thing nearby.'],
   shadowmatch: ['Shadow. The same shape.', 'Make hand shadows on the wall afterwards.'],
   fingerpaint: ['Line. Dot. Round and round.', 'Name the colour your child picks.'],
-  snack: ['One. Two. Three. All gone!', 'Count the pieces as they land, then stop together.'],
-  tidyup: ['Toys here. Clothes there.', 'Tidy three real toys together afterwards.'],
-  picpuzzle: ['Head. Tummy. Legs.', 'Say what is missing before the last piece.'],
+  snack: ['One. Two. That is enough. Now she eats!', 'Count the pieces as they land. With the dots card: count the dots first, then stop together.'],
+  tidyup: ['Toys here. Clothes there. Milk in the fridge.', 'Tidy three real toys together afterwards.'],
+  picpuzzle: ['Where does this piece go? Head. Tummy. Legs.', 'Say what is missing before the last piece.'],
   buildit: ['Wheel. Door. Roof.', 'Ask "what does the car need?"'],
-  dressup: ['Hat on the head. Shoes on the feet. Cold! Warm.', 'Look out of the window: what is the weather today?'],
-  picnic: ['One for you, one for you. The same!', 'Share a real snack the same way.'],
+  dressup: ['Hat on the head. Shirt on the tummy. Shoes on the feet. Cold! Warm.', 'Look out of the window: what is the weather today?'],
+  picnic: ['One for you, one for you. The same! Who has fewer?', 'Share a real snack the same way.'],
   peek: ['Where is it? There!', 'Play peekaboo with your hands.'],
   animals: ['Cow: moo. Duck: quack.', 'Make the sounds together.'],
   bath: ['Muddy. Wash, wash. Clean!', 'Name the body parts at bath time.'],
@@ -2218,7 +2226,7 @@ D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id],
    src/boot.js renders WW.App after every game file has run. */
 window.WW = Object.assign(window.WW || {}, {
   version: (window.BUILD || {}).ver,
-  Calm, Rest, REST_AFTER, // gear switches: Calm.on / Calm.set(bool); Rest.on, Rest.runs(), Rest.due()
+  Calm, Rest, REST_AFTER, Idle, // gear switches: Calm.on / Calm.set(bool); Rest.on, Rest.runs(), Rest.due()
   Theme, // the background theme: Theme.on, Theme.set(bool), Theme.level() (0 when off or muted)
   // preact and hooks
   h, html, render, createContext: preact.createContext, Fragment: preact.Fragment,
@@ -2257,7 +2265,7 @@ function tapRing(e) {
   } catch (err) {}
 }
 document.addEventListener('pointerdown', (e) => { unlock(); tapRing(e); }, { capture: true, passive: true }); // the first touch anywhere starts the audio (and the theme), also on the map
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (actx && actx.state !== 'running') actx.resume().catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (!Idle.on) keepAwake(); if (actx && actx.state !== 'running') actx.resume().catch(() => {}); } });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 }

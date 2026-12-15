@@ -51,6 +51,11 @@ async def main():
         check('after 20 minutes without play the rest cue clears', await pg.locator('.home.rest').count() == 0)
         await pg.evaluate("()=>{sessionStorage.setItem('ww-runs', JSON.stringify({n:9, at:Date.now()})); WW.Rest.set(false)}"); await pg.reload(); await pg.wait_for_timeout(700)
         check('rest cue switched off in the gear: normal map', await pg.locator('.home.rest').count() == 0)
+        # a tablet left alone: the music fades and the screen may dim; a touch brings the music back
+        await pg.evaluate("()=>{sessionStorage.removeItem('ww-runs'); WW.Rest.set(true)}"); await pg.reload(); await pg.wait_for_timeout(700)
+        await pg.evaluate("()=>{WW.Idle.ms=600}"); await touch(); await pg.wait_for_timeout(200); l0=await lv()
+        await pg.wait_for_timeout(900); l1=await lv(); await touch(); await pg.wait_for_timeout(200); l2=await lv()
+        check('left alone: the music goes silent, a touch brings it back', abs(l0-0.2)<1e-6 and l1 == 0 and abs(l2-0.2)<1e-6, f'{l0} {l1} {l2}')
         print(errs or 'no page errors'); bad=res.count(False); print(f'{res.count(True)} passed, {bad} failed')
         await b.close(); sys.exit(1 if bad or errs else 0)
 asyncio.run(main())

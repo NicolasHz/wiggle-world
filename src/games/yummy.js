@@ -28,7 +28,9 @@
     const targets = who.map((k) => ({ key: k, cap: foods(k).length, accepts: (it) => it.eater === k }));
     if (spare) targets.push({ key: 'basket', cap: 1, accepts: (it) => !it.eater });
     let tray = shuffle(items);
-    if (!tray[0].eater) tray = [...tray.slice(1), tray[0]]; // the first-round demo never starts with the spare food
+    const si = tray.findIndex((it) => !it.eater);
+    if (si >= 0 && !prev) tray = [tray[si], ...tray.filter((x, i) => i !== si)];   // first round of a run: the spare food is first, so the first-round hand shows the new move, to the basket (qa-r2 YU1)
+    else if (si === 0) tray = [...tray.slice(1), tray[0]];                           // later rounds: the help never starts with the spare food
     const r = {
       id: uid(), who, spare, items: tray, targets,
       itemView: (it) => html`<div class=${'yum-food yum-' + it.food}>${art(it.food)}</div>`,

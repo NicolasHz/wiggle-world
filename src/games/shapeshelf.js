@@ -1,7 +1,8 @@
 /* src/games/shapeshelf.js: Shape Shelf (educator.md 7; release1-plan.md "Shape Shelf"). Replaces Shape Hunt.
    Skill: see the shape inside an everyday thing. Kitty's hall is a mess: her shelf has cubbies shaped like a circle, a square,
    a triangle and a star, and her things lie on the rug. Each thing goes into the cubby with its outline.
-   Levels (0-based): 0 circle + square cubbies, a ball and a gift; 1 + the triangle cubby and a watermelon slice; 2 three
+   Levels (0-based): 0 circle + square cubbies, a ball and a gift (other round and square things after the first round);
+   1 + the triangle cubby and a watermelon slice; 2 three
    cubbies, five things (two cubbies take two); 3 + the star cubby, six things; 4 three cubbies and Kitty's bed: one thing
    (the teddy) fits no cubby and goes on the bed.
    Payoff: Kitty hops down onto the tidy rug and lies down for a nap.
@@ -22,8 +23,11 @@
   const thing = (shape, name) => ({ id: uid(), shape, name, label: name, c: name === 'ball' || name === 'gift' ? pick(COLS) : null });
   function make(level, prev) {
     let shapes, items;
-    if (level <= 0) { shapes = ['circle', 'square']; items = [thing('circle', 'ball'), thing('square', 'gift')]; }
-    else if (level === 1) { shapes = ['circle', 'square', 'triangle']; items = [thing('circle', 'ball'), thing('square', 'gift'), thing('triangle', 'watermelon')]; }
+    if (level <= 1) { // the first round of a run is the same known things; after it, one thing from each shape's set (qa-r2 SS1: the shape, not the picture)
+      shapes = level <= 0 ? ['circle', 'square'] : ['circle', 'square', 'triangle'];
+      const was = prev ? prev.items.map((it) => it.name) : [], first = { circle: 'ball', square: 'gift', triangle: 'watermelon' };
+      items = shapes.map((s) => thing(s, prev ? pick(SETS[s].filter((n) => !was.includes(n))) : first[s]));
+    }
     else {
       shapes = level === 2 ? ['circle', 'square', 'triangle'] : level === 3 ? ['circle', 'square', 'triangle', 'star'] : sample(['circle', 'square', 'triangle', 'star'], 3);
       const two = sample(shapes, 2);              // these cubbies take two things, the others one

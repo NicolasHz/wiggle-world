@@ -7,7 +7,8 @@
    Levels 1 to 3: the plate is full when its spots are full: the round is done, and a spare piece dropped on it just slides
    back, with no sound. Level 4 (qa-r1 E15: "this many" was never the child's decision): the round does not end by itself.
    The child gives as many as the card shows and then stops; after 2 s without a touch the friend eats. One piece too many
-   is a wrong try: it slides back with no sound, the friend looks at the card and the card pulses.
+   is a wrong try: it slides back with no sound, the friend looks at the card and the card pulses; the second time in a round
+   the pieces left in the pile fade (they are not needed).
    Payoff: the friend eats the pieces one at a time to the same notes.
    Engine: DropGame (give layout); the plate is the one target and takes exactly n pieces. */
 (function () {
@@ -24,11 +25,15 @@
     const n = pickNot(level <= 0 ? [1, 2] : [1, 2, 3], prev && prev.n);   // a new number every round
     const who = pickNot(Object.keys(MENU), prev && prev.who), food = pick(MENU[who]);
     const r = {
-      id: uid(), n, who, food, spots: level < 3, card: level >= 3, stops: level >= 3,
+      id: uid(), n, who, food, spots: level < 3, card: level >= 3, stops: level >= 3, over: 0,
       items: Array.from({ length: n + (level >= 2 ? 2 : 0) }, () => ({ id: uid(), label: food })),
       targets: [{ key: 'plate', cap: n, accepts: () => true }],
       isDone: (placed) => level < 3 && Object.keys(placed).length >= n,   // top level: the scene ends the round when the child stops
-      onWrong: () => { if (r.bus) r.bus(); return { quiet: true }; },      // one too many on the full plate: the card pulses, no oops
+      onWrong: () => { // one too many on the full plate: the card pulses, no oops; the second time in a round the pieces left in the pile fade (qa-r2 SN1)
+        if (r.bus) r.bus();
+        if (++r.over >= 2) document.querySelectorAll('.snk .dtray .ditem:not(.empty)').forEach((el) => el.setAttribute('data-faded', ''));
+        return { quiet: true };
+      },
       itemView: () => html`<div class=${'snk-item snk-' + food}>${art(food)}</div>`,
       onPlace: (it, t, placed) => sfx.note(NOTES[Math.min(Object.keys(placed).length, 3) - 1]),
     };

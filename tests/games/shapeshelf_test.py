@@ -16,12 +16,14 @@ def check(name, ok, info=''):
     print(f'{GAME} {name}: {"PASS" if ok else "FAIL"} {info}')
     if not ok: fails.append(name)
 
-def rule(lv, x):
+ROUND = {'ball', 'clock', 'cookie', 'orange'}; SQUARE = {'gift', 'frame', 'block', 'cushion'}; TRI = {'watermelon', 'partyHat', 'cheeseWedge', 'pizza'}
+def rule(lv, x, i=0):
     p, cub = [], [t for t in x['targets'] if t != 'bed']
     if len(cub) != CUBBIES[lv]: p.append(f'{len(cub)} cubbies')
     if ('bed' in x['targets']) != (lv == 4): p.append('bed ' + ('missing' if lv == 4 else 'shown'))
-    if lv == 0 and (set(cub) != {'circle', 'square'} or set(x['tray']) != {'ball', 'gift'}): p.append(f'level 1 round {cub} {x["tray"]}')
-    if lv == 1 and set(x['tray']) != {'ball', 'gift', 'watermelon'}: p.append(f'level 2 things {x["tray"]}')
+    t = set(x['tray'])   # levels 1 and 2: the first round of a run is ball, gift (and watermelon); later rounds take one thing from each shape's set
+    if lv == 0 and (set(cub) != {'circle', 'square'} or len(t) != 2 or len(t & ROUND) != 1 or len(t & SQUARE) != 1 or (i == 0 and t != {'ball', 'gift'})): p.append(f'level 1 round {cub} {x["tray"]}')
+    if lv == 1 and (len(t) != 3 or len(t & ROUND) != 1 or len(t & SQUARE) != 1 or len(t & TRI) != 1 or (i == 0 and t != {'ball', 'gift', 'watermelon'})): p.append(f'level 2 things {x["tray"]}')
     if lv == 3 and 'star' not in cub: p.append('no star cubby')
     if x['tray'] and x['tray'][0] == 'teddy': p.append('the teddy is first in the tray')
     if lv != 4 and 'teddy' in x['tray']: p.append('teddy below the top level')
@@ -39,7 +41,7 @@ with Session() as s:
                 seen.append(p.evaluate(STATE))
             res = s.play_run(pg, on_round=on_round)
             rec = s.record(pg, GAME)
-            probs = [f'round {i + 1}: {q}' for i, x in enumerate(seen) for q in rule(lv, x)]
+            probs = [f'round {i + 1}: {q}' for i, x in enumerate(seen) for q in rule(lv, x, i)]
             orders = [','.join(x['targets']) for x in seen]
             if any(a == b for a, b in zip(orders, orders[1:])): probs.append(f'same cubby order twice {orders}')
             want = [2, 3, 5, 6, 6][lv]
