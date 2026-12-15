@@ -103,7 +103,7 @@ Objects for each Shape Shelf cubby:
 
 - `toyBox({ open: true, fill: 'teddy' })` shows the lid up with one example peeking out. `toyBox({ lid: false })` plus
   `toyBoxLid()` (same 100 box, hinge on the back edge at (50, 38)) lets the lid be animated separately.
-- `carrot`, `radish`, `beet`, `turnip` take `grow: true` (only the top shows) or `grow: 0..1` (how much root shows above
+- `carrot`, `radish`, `beet`, `turnip`, `potato`, `onion` take `grow: true` (only the top shows) or `grow: 0..1` (how much root shows above
   the soil mound). Without `grow` they are the pulled-out food.
 - `basket({ fill: 'apples' | 'strawberries' | any object name })` shows its contents peeking out.
 - `window({ weather: 'sun' | 'snow' | 'night' })`.

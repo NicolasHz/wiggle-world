@@ -14,6 +14,8 @@ for t in (lines if EMBED_VOICE else []):
     if os.path.exists(p): voice[t] = base64.b64encode(open(p, 'rb').read()).decode()
     else: miss.append(t)
 sfx = {n[:-4]: base64.b64encode(open(f'{ROOT}/assets/sfx/{n}', 'rb').read()).decode() for n in sorted(os.listdir(f'{ROOT}/assets/sfx')) if n.endswith('.mp3')}
+mpath = f'{ROOT}/assets/music/theme.mp3'  # the background theme (optional): one loop, decoded on the first touch
+music = base64.b64encode(open(mpath, 'rb').read()).decode() if os.path.exists(mpath) else ''
 recs = {n[:-4]: base64.b64encode(open(f'{ROOT}/assets/animals/{n}', 'rb').read()).decode() for n in sorted(os.listdir(f'{ROOT}/assets/animals')) if n.endswith('.mp3')}
 css, js, data = (open(f'{SRC}/{f}').read() for f in ('style.css', 'app.js', 'data.js'))
 # the artist's drawing set (global ART); optional: the app shows grey placeholders for anything missing
@@ -29,7 +31,9 @@ def tag(code, name=''):  # one <script> per file: an error in one game file cann
     return f'<script>{"/* " + name + " */" if name else ""}\n' + code.replace('</script', '<\\/script') + '\n</script>\n'
 art_tag = tag(art, 'art.js') if art else ''
 games_tags = ''.join(tag(code, f'games/{f}') for f, code in games_js)
-ver = hashlib.md5((css + games_css + js + data + art + boot + ''.join(c for _, c in games_js) + str(sorted(voice))).encode()).hexdigest()[:8]
+manifest = json.dumps({"name": "Wiggle World", "short_name": "Wiggle World", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#8fd6ff", "theme_color": "#8fd6ff", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, indent=1)
+icons = b''.join(open(f'{OUT}/icon-{n}.png', 'rb').read() for n in (180, 192, 512) if os.path.exists(f'{OUT}/icon-{n}.png'))
+ver = hashlib.md5((css + games_css + js + data + art + boot + ''.join(c for _, c in games_js) + str(sorted(voice)) + manifest + json.dumps(sfx, sort_keys=True) + json.dumps(recs, sort_keys=True) + music).encode() + icons).hexdigest()[:8]
 page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -40,8 +44,8 @@ page = f'''<!DOCTYPE html>
 <title>Wiggle World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<style>{css}{games_css.replace('</style', '')}</style></head><body><div id="app"></div>
-<script>window.BUILD={json.dumps({'ver': ver, 'date': datetime.date.today().isoformat()})};window.VOICE={json.dumps(voice, separators=(',', ':'))};window.RECS={json.dumps(recs, separators=(',', ':'))};window.SFX={json.dumps(sfx, separators=(',', ':'))};</script>
+<style>html{{background:#8fd6ff}}{css}{games_css.replace('</style', '')}</style></head><body><div id="app"></div>
+<script>window.BUILD={json.dumps({'ver': ver, 'date': datetime.date.today().isoformat()})};window.VOICE={json.dumps(voice, separators=(',', ':'))};window.RECS={json.dumps(recs, separators=(',', ':'))};window.SFX={json.dumps(sfx, separators=(',', ':'))};window.MUSIC={json.dumps(music)};</script>
 <script>{lib('preact/dist/preact.min.umd.js')}</script>
 <script>{lib('preact/hooks/dist/hooks.umd.js')}</script>
 <script>{lib('htm/dist/htm.umd.js')}</script>
@@ -50,16 +54,32 @@ page = f'''<!DOCTYPE html>
 {games_tags}<script>{boot}</script>
 </body></html>'''
 open(f'{OUT}/index.html', 'w').write(page)
-open(f'{OUT}/manifest.webmanifest', 'w').write(json.dumps({"name": "Wiggle World", "short_name": "Wiggle World", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#8fd6ff", "theme_color": "#8fd6ff", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}, indent=1))
-open(f'{OUT}/sw.js', 'w').write(f'''// offline cache — version changes on every build so updates roll out
+open(f'{OUT}/manifest.webmanifest', 'w').write(manifest)
+open(f'{OUT}/sw.js', 'w').write(f'''// offline cache. The version changes with every build, so the browser installs a new worker and the new cache replaces the old one.
+// The whole app is one page (index.html), so a cached copy of it is a complete, working app.
 const CACHE='wiggle-{ver}';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>{{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)));self.skipWaiting();}});
+const PAGE='./index.html';
+const CORE=[PAGE,'./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
+const FONTS=/^https:\\/\\/fonts\\.(googleapis|gstatic)\\.com\\//;
+// 'reload' skips the HTTP cache (GitHub Pages sends max-age=600), so a new worker never stores a stale copy of the page.
+self.addEventListener('install',e=>{{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(u=>new Request(u,{{cache:'reload'}})))));self.skipWaiting();}});
 self.addEventListener('activate',e=>{{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();}});
 self.addEventListener('fetch',e=>{{
-  if(e.request.method!=='GET')return;
-  e.respondWith(caches.match(e.request,{{ignoreSearch:true}}).then(hit=>{{
-    const net=fetch(e.request).then(res=>{{if(res&&(res.ok||res.type==='opaque')){{const cp=res.clone();caches.open(CACHE).then(c=>c.put(e.request,cp));}}return res;}}).catch(()=>hit);
+  const r=e.request;
+  if(r.method!=='GET')return;
+  const u=new URL(r.url),own=u.origin===self.location.origin;
+  if(!own&&!FONTS.test(r.url))return;
+  // every page load (./, ./index.html, ?query) is the one cached index.html
+  const key=r.mode==='navigate'?PAGE:r;
+  e.respondWith(caches.match(key,{{ignoreSearch:true}}).then(hit=>{{
+    // refresh in the background; keep the worker alive until it is stored. Own files revalidate, so the next open has the new build.
+    const net=fetch(key,own?{{cache:'no-cache'}}:undefined).then(res=>{{
+      if(!res||!(res.ok||res.type==='opaque'))return res;
+      const same=hit&&res.headers.get('etag')&&res.headers.get('etag')===hit.headers.get('etag');
+      if(!same){{const cp=res.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(key,cp)));}}
+      return res;
+    }}).catch(()=>hit||(r.mode==='navigate'?caches.match(PAGE):Response.error()));
+    if(hit)e.waitUntil(net.catch(()=>{{}}));
     return hit||net;
   }}));
 }});

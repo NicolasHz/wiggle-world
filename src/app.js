@@ -108,6 +108,13 @@ function useRun({ levels = 3, rounds = RUN_ROUNDS } = {}) {
 
 /* ================= audio engine ================= */
 let actx = null, sfxBus = null, voiceBus = null;
+/* Calm mode (grown-up gear, saved as ww-calm): no music, no confetti, quieter effects. For the evening or a tired child. */
+const Calm = (() => {
+  let on = false; try { on = localStorage.getItem('ww-calm') === '1'; } catch (e) {}
+  const show = () => { try { document.documentElement.classList.toggle('calm', on); } catch (e) {} };
+  show();
+  return { get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('ww-calm', on ? '1' : '0'); } catch (e) {} show(); if (sfxBus) sfxBus.gain.value = on ? 0.4 : 0.8; Theme.apply(); } };
+})();
 let muted = false;
 const voiceOn = !!(window.VOICE && Object.keys(window.VOICE).length); // the build ships no voice: games explain themselves with pictures and wiggles
 try { muted = localStorage.getItem('ww-muted') === '1'; } catch (e) {}
@@ -115,11 +122,11 @@ function ac() {
   try {
     if (!actx) {
       actx = new (window.AudioContext || window.webkitAudioContext)();
-      sfxBus = actx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(actx.destination);
+      sfxBus = actx.createGain(); sfxBus.gain.value = Calm.on ? 0.4 : 0.8; sfxBus.connect(actx.destination);
       voiceBus = actx.createGain(); voiceBus.gain.value = 1; voiceBus.connect(actx.destination);
       const b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start(0);
     }
-    if (actx.state !== 'running') actx.resume();
+    if (actx.state !== 'running') { const r = actx.resume(); if (r && r.catch) r.catch(() => {}); }
   } catch (e) {}
   return actx;
 }
@@ -132,10 +139,48 @@ async function keepAwake() {
     }
   } catch (e) {}
 }
+/* A tablet left alone: after Idle.ms without a touch the screen may dim again and the music fades out. The next touch brings both back. */
+const Idle = { ms: 2 * 60e3, on: false, t: 0,
+  touch() {
+    clearTimeout(Idle.t); Idle.on = false;
+    Idle.t = setTimeout(() => { Idle.on = true; if (wakeLock) wakeLock.release().catch(() => {}); Theme.apply(); }, Idle.ms);
+  } };
 function unlock() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iOS: play even with the silent switch on
-  ac(); keepAwake();
+  Idle.touch(); ac(); keepAwake(); Theme.apply();
 }
+/* Background theme: one quiet loop (window.MUSIC, injected by the build from assets/music/theme.mp3). It starts on the first
+   touch, plays softer inside a game than on the map, and is silent in the games that make music or animal calls themselves.
+   Grown-ups switch it in the gear panel (saved as ww-music); the Sound switch silences it too. */
+const Theme = (() => {
+  const VOL = { map: 0.2, game: 0.11, off: 0 }, QUIET = ['musicbars', 'music', 'animals'];
+  let on = true, where = 'map', src = null, gain = null, loading = false;
+  try { on = localStorage.getItem('ww-music') !== '0'; } catch (e) {}
+  const level = () => (on && !muted && !Calm.on && !Idle.on ? VOL[where] : 0);
+  const edges = (buf) => { // an mp3 decodes with a few ms of silence at each end: loop between the first and the last real sample
+    const d = buf.getChannelData(0), n = d.length; let a = 0, b = n - 1;
+    while (a < n && Math.abs(d[a]) < 2e-4) a++; while (b > a && Math.abs(d[b]) < 2e-4) b--;
+    return [a / buf.sampleRate, (b + 1) / buf.sampleRate];
+  };
+  function apply() {
+    const c = actx; if (!c || !window.MUSIC) return;
+    if (level() > 0 && !src && !loading) {
+      loading = true;
+      decodeB64('m:theme', window.MUSIC).then((buf) => {
+        loading = false; if (!buf || src) return;
+        try {
+          const [a, b] = edges(buf);
+          gain = c.createGain(); gain.gain.value = 0; gain.connect(c.destination);
+          src = c.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = a; src.loopEnd = b; src.connect(gain); src.start(0, a);
+          apply();
+        } catch (e) { src = null; }
+      });
+    }
+    if (gain) { try { gain.gain.cancelScheduledValues(c.currentTime); gain.gain.setTargetAtTime(level(), c.currentTime, 0.35); } catch (e) { gain.gain.value = level(); } }
+  }
+  return { get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('ww-music', on ? '1' : '0'); } catch (e) {} apply(); },
+    at(gameId, rest) { where = rest ? 'off' : !gameId ? 'map' : QUIET.includes(gameId) ? 'off' : 'game'; apply(); }, apply, level };
+})();
 function tone(f, d = 0.25, type = 'sine', v = 0.25, at = 0, f2 = null) {
   if (muted) return; const c = ac(); if (!c) return;
   const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
@@ -172,7 +217,7 @@ const sfx = {
   pop() { playSfx('pop', rand(0.92, 1.12), 0.9); },
   tap() { playSfx('pop', 1.35, 0.45); },
   boing() { playSfx('wiggle', 0.85, 0.7); },
-  oops() { playSfx('oops', 1, 0.8); },
+  oops() { playSfx('oops', 1, 0.6); },   // never louder than plunk (ux.md 6.2); the files share one loudness
   yay() { playSfx('yay', 1, 0.9); },
   chomp() { playSfx('chomp', 1, 1); playSfx('chomp', 1.08, 0.8, 0.3); },
   sparkle() { playSfx('snap', 1.5, 0.6); },
@@ -305,6 +350,13 @@ function restSpot(cx, cy, w, h) { // nearest centre where a w x h item may rest
   if (x < cr && y < cb) { if (cr - x < cb - y) x = cr; else y = cb; }
   return { x, y };
 }
+/* A held or gliding piece must paint above the whole scene, but its z-index only counts inside its tray, and the tray
+   (.lay-items, z-index 2) is its own stacking layer: a scene layer with a higher z-index (Shape Box's holes) painted over
+   the piece in the child's hand. So the tray rides at 70 while one of its pieces is held or glides; the back button and
+   the hint hand stay above at 80. Counted per tray, so two pieces in flight do not leave it raised. */
+const lifted = new Map();
+const liftTray = (el) => { if (el._tray) return; const t = el.closest && el.closest('.lay-items'); if (!t) return; el._tray = t; lifted.set(t, (lifted.get(t) || 0) + 1); t.style.zIndex = 70; };
+const dropTray = (el) => { const t = el._tray; if (!t) return; el._tray = null; const n = (lifted.get(t) || 1) - 1; if (n > 0) lifted.set(t, n); else { lifted.delete(t); t.style.zIndex = ''; } };
 function dragStart(e, opts = {}) {
   const el = e.currentTarget;
   if (!el || (e.button != null && e.button > 0)) return;
@@ -322,7 +374,7 @@ function dragStart(e, opts = {}) {
   let x = cur.x, y = cur.y, moved = false, over = false;
   const put = () => { el.style.transform = `translate(${x}px,${y}px)` + (lift ? '' : ` translateY(${-0.1 * base.h}px) scale(1.12)`); };
   drag = { el, last: performance.now() };
-  el.style.transition = 'none'; el.style.zIndex = 60; el.classList.add('dragging'); put();
+  el.style.transition = 'none'; el.style.zIndex = 60; liftTray(el); el.classList.add('dragging'); put();
   sfx.tap();
   if (onPick) onPick(el);
   const move = (ev) => {
@@ -341,7 +393,7 @@ function dragStart(e, opts = {}) {
     if (el._rest) resting.add(el); else resting.delete(el);
     el.style.transition = `transform ${ms}ms ${ease}`;
     el.style.transform = el._rest ? `translate(${p.x}px,${p.y}px)` : '';
-    setTimeout(() => { if (drag && drag.el === el) return; el.style.zIndex = el._rest ? 5 : ''; }, ms);
+    setTimeout(() => { if (drag && drag.el === el) return; el.style.zIndex = el._rest ? 5 : ''; dropTray(el); }, ms);
   };
   const finish = (kind, ev) => {
     if (over || (ev && ev.pointerId !== pid)) return;
@@ -366,11 +418,11 @@ function dragStart(e, opts = {}) {
       settle({ x: spot.x - base.x, y: spot.y - base.y }, res === 'stay' ? 200 : 350, 'cubic-bezier(.2,.8,.2,1)');
     } else if (res && typeof res === 'object') { // accepted: glide onto res.to, then res.then()
       const c = res.to && res.to.getBoundingClientRect ? center(res.to) : res.to || { x: base.x + x, y: base.y + y };
-      el._gliding = true; el.style.zIndex = 60;
+      el._gliding = true; el.style.zIndex = 60; liftTray(el);
       el.style.transition = 'transform 180ms cubic-bezier(.2,.8,.2,1)';
       el.style.transform = `translate(${c.x - base.x}px,${c.y - base.y}px)`;
-      setTimeout(() => { el._gliding = false; resting.delete(el); if (res.then) res.then(); }, 180);
-    } else if (res) { el._rest = null; resting.delete(el); el.style.transition = 'none'; el.style.transform = ''; el.style.zIndex = ''; }
+      setTimeout(() => { el._gliding = false; resting.delete(el); if (res.then) res.then(); dropTray(el); }, 180);
+    } else if (res) { el._rest = null; resting.delete(el); el.style.transition = 'none'; el.style.transform = ''; el.style.zIndex = ''; dropTray(el); }
     else settle(rest0, 450, 'cubic-bezier(.3,1.6,.5,1)');
   };
   const up = (ev) => finish('up', ev), cancel = (ev) => finish('cancel', ev);
@@ -408,6 +460,7 @@ function critter(kind, opts = {}) {
   return html`<${Critter} kind=${DRESS_LOOK[kind] ? kind : 'bear'}/>`;
 }
 const artG = (name, props = {}) => { const A = artSet(); if (A && typeof A.g === 'function') { try { return A.g(name, props); } catch (e) { artWarn('g', name, e); } } return null; };
+const houseArt = (o) => { const v = vehicle('house'); return v ? v.whole(o) : art('house'); };
 const vehicle = (name) => { const A = artSet(); return (A && A.vehicles && A.vehicles[name]) || null; };
 const shelf = (shapes) => { const A = artSet(); if (A && typeof A.shelf === 'function') { try { return A.shelf(shapes); } catch (e) { artWarn('shelf', String(shapes), e); } } return null; };
 
@@ -632,12 +685,12 @@ function Board({ items, onTap, move = 'jump', cls = '' }) {
   };
   return html`<div class=${'stage animals ' + cls}>
     ${items.map((it, i) => html`<button class="acard" aria-label=${it.n} style=${'animation:pop-in .45s ' + i * 0.04 + 's backwards'} onPointerDown=${(e) => tap(it, i, e)}>
-      ${it.e}
+      ${it.art ? art(it.art) : it.e}
     </button>`)}
   </div>`;
 }
 function Animals() {
-  const items = useMemo(() => ANIMALS.map((a) => ({ ...a, bubble: a.s + '!' })), []);
+  const items = useMemo(() => ANIMALS.filter((a) => a.rec).map((a) => ({ ...a, art: a.n, bubble: a.s + '!' })), []); // real recordings only (educator.md 4): the lion's synthesized roar is out
   return html`<${Board} items=${items} onTap=${async (a) => {
     hush(); const d = await animalSound(a);
     say(a.rec ? L.says(a) : [L.sound(a), L.says(a)], Math.min(d, 2.2) * 1000 + 150);
@@ -765,6 +818,8 @@ const FRIENDS = [
   { c: '#ff78c4', ears: 'bunny', n: 'pink' }, { c: '#3a9dff', ears: 'cat', n: 'blue' }, { c: '#ff9a1f', ears: 'antenna', n: 'orange' },
   { c: '#3fca74', ears: 'round', n: 'green' }, { c: '#9d6bff', ears: 'bunny', n: 'purple' }, { c: '#ff4d5a', ears: 'cat', n: 'red' }, { c: '#ffd23d', ears: 'round', n: 'yellow' },
 ];
+/* a Wiggle (art set) for the older games; falls back to the old Blob if art.js is missing */
+const wig = (c, o = {}) => { const A = artSet(); if (A && typeof A.wiggle === 'function') { try { const v = A.wiggle(c, o); if (v) return v; } catch (e) { artWarn('wiggle', c, e); } } return html`<${Blob} color=${c} ears=${o.ears} mood=${o.mood}/>`; };
 function Peekaboo() {
   const [who, setWho] = useState(() => sample(FRIENDS, 3));
   const [open, setOpen] = useState([false, false, false]);
@@ -780,10 +835,9 @@ function Peekaboo() {
     }, 2500);
   };
   return html`<div class="stage peek">
-    <div class="sunball"></div>
     ${who.map((f, i) => html`<button class=${'spot' + (open[i] ? ' open' : '')} aria-label="Bush" onPointerDown=${(e) => tap(i, e)}>
-      <div class="friend"><${Blob} color=${f.c} ears=${f.ears} mood=${open[i] ? 'open' : 'happy'}/></div>
-      <div class="bush"><${Bush}/></div></button>`)}
+      <div class="friend">${wig(f.c, { ears: f.ears, mood: open[i] ? 'open' : 'happy' })}</div>
+      <div class="bush">${art('bush')}</div></button>`)}
   </div>`;
 }
 
@@ -811,17 +865,8 @@ function Face() {
   };
   const part = (name, children) => html`<g class="part" ref=${(el) => (refs.current[name] = el)} onPointerDown=${(e) => tap(name, e)}>${children}</g>`;
   return html`<div class="stage face">
-    <svg viewBox="0 0 220 220">
-      ${part('ears', html`<circle cx="34" cy="118" r="20" fill="#f6b47e"/><circle cx="186" cy="118" r="20" fill="#f6b47e"/><circle cx="34" cy="118" r="9" fill="#e8955a"/><circle cx="186" cy="118" r="9" fill="#e8955a"/>`)}
-      <circle cx="110" cy="118" r="78" fill="#ffc994"/>
-      <path d="M110 196 C60 196 32 160 32 118 C40 160 70 186 110 186 C150 186 180 160 188 118 C188 160 160 196 110 196Z" fill="#000" opacity=".06"/>
-      ${part('hair', html`<path d="M38 104 C34 50 76 26 110 28 C146 26 188 50 182 104 C170 84 158 74 140 70 C146 78 146 86 140 92 C128 74 104 68 86 74 C90 80 88 88 82 92 C72 82 60 86 38 104Z" fill="#8a4b2a"/><circle cx="110" cy="30" r="12" fill="#8a4b2a"/>`)}
-      ${part('eyes', html`<ellipse cx="80" cy="116" rx="14" ry="16" fill="#fff"/><ellipse cx="140" cy="116" rx="14" ry="16" fill="#fff"/><circle cx="82" cy="119" r="8.5" fill="#2b2140"/><circle cx="142" cy="119" r="8.5" fill="#2b2140"/><circle cx="85" cy="115" r="3" fill="#fff"/><circle cx="145" cy="115" r="3" fill="#fff"/>`)}
-      ${part('cheeks', html`<ellipse cx="62" cy="148" rx="13" ry="8" fill="#ff7fa0" opacity=".55"/><ellipse cx="158" cy="148" rx="13" ry="8" fill="#ff7fa0" opacity=".55"/>`)}
-      ${part('nose', html`<ellipse cx="110" cy="140" rx="11" ry="8" fill="#f09a6a"/><ellipse cx="106" cy="137" rx="3.5" ry="2.2" fill="#fff" opacity=".5"/>`)}
-      ${part('mouth', html`<path d="M84 160 Q110 188 136 160 Q110 170 84 160Z" fill="#c2334f"/><path d="M98 172 Q110 180 122 172 Q110 168 98 172Z" fill="#ff7f96"/>`)}
-    </svg>
-    ${voiceOn && html`<button class="iconbtn qbtn" aria-label="Ask me" onPointerDown=${() => { sfx.tap(); ask(); }}>${Icon.question}</button>`}
+    <svg viewBox="0 1 100 98" aria-hidden="true">${artSet() && artSet().kidFace ? artSet().kidFace(part) : null}</svg>
+    ${voiceOn && html`<button class="iconbtn qbtn" aria-label="Ask me" onPointerDown=${() => { sfx.tap(); ask(); }}>${wig('#9d6bff', { mood: 'open' })}</button>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1022,36 +1067,30 @@ function PuzzleScene({ round: r, placed, done, tref }) {
 /* ================= color sort: things into the basket of their colour (DropGame, containers layout) ================= */
 function makeSort(lv, prev) { // level 0: two basic colours, all round; 1: three of each, shapes vary; 2: three colours
   const nc = lv < 2 ? 2 : 3, per = lv === 1 ? 3 : 2;
-  let pair; do { pair = sample(lv === 0 ? COLOR_BASICS : COLORS, nc); } while (prev && pair.some((c) => prev.pair.includes(c)) && Math.random() < 0.7);
+  const redGreen = (p) => p.some((c) => c.n === 'red') && p.some((c) => c.n === 'green'); // never side by side: the commonest colour-vision confusion
+  let pair; do { pair = sample(lv === 0 ? COLOR_BASICS : COLORS, nc); } while (redGreen(pair) || (prev && pair.some((c) => prev.pair.includes(c)) && Math.random() < 0.7));
   return {
     id: uid(), pair,
     items: shuffle(pair.flatMap((c) => Array.from({ length: per }, () => ({ id: uid(), c, s: lv === 0 ? 'circle' : pick(SHAPES), label: c.n })))),
     targets: pair.map((c) => ({ key: c.n, accepts: (it) => it.c === c })),
-    itemView: (it) => html`<${Shape} type=${it.s} color=${it.c.c}/>`,
+    itemView: (it) => art('shapePiece', { type: it.s, c: it.c.c }),
     placed: (it) => L.name(it.c.n), tap: (it) => L.name(it.c.n), wrong: (it) => L.basket(it.c.n), doneLine: P.sortDone,
   };
 }
-function Basket({ c, n }) {
-  return html`<svg viewBox="0 0 160 120">
-    <path d="M20 40 Q80 -8 140 40" stroke="#b27a3c" stroke-width="8" fill="none" stroke-linecap="round"/>
-    <path d="M8 44 H152 L138 112 Q136 118 128 118 H32 Q24 118 22 112 Z" fill="#d79a52"/>
-    ${[56, 72, 88, 104].map((y) => html`<path d=${`M14 ${y} H146`} stroke="#b27a3c" stroke-width="3" opacity=".7"/>`)}
-    <rect x="4" y="38" width="152" height="16" rx="8" fill=${c}/>
-    <circle cx="80" cy="84" r="20" fill=${c} stroke="#fff" stroke-width="5"/>
-    ${n > 0 && html`<text x="80" y="92" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${n}</text>`}
-  </svg>`;
+function Basket({ c }) { // the basket plus a big disc of its colour on the front, so the colour reads from far away
+  return html`<div class="bk">${art('basket', { c })}<div class="bkdot">${art('shapePiece', { type: 'circle', c })}</div></div>`;
 }
 function SortScene({ round, placed, tref }) {
   return html`<div class="baskets">${round.pair.map((c) => html`<div class="basket" ref=${tref(c.n)}>
-    <div class="inbasket">${placedAt(round, placed, c.n).map((it) => html`<div class="popin"><${Shape} type=${it.s} color=${it.c.c} face=${false}/></div>`)}</div>
-    <${Basket} c=${c.c} n=${0}/></div>`)}</div>`;
+    <div class="inbasket">${placedAt(round, placed, c.n).map((it) => html`<div class="popin">${art('shapePiece', { type: it.s, c: it.c.c })}</div>`)}</div>
+    <${Basket} c=${c.c}/></div>`)}</div>`;
 }
 
 /* ================= NEW: bath time (rub) ================= */
 const BATH = BATH_ANIMALS.map((n) => ANIMALS.find((a) => a.n === n));
 function newMud(prev) {
   const a = pickNot(BATH, prev && prev.a);
-  const spots = Array.from({ length: 7 }, (_, i) => ({ id: i, x: rand(22, 78), y: rand(22, 78), s: rand(15, 24), r: rand(0, 360) }));
+  const spots = Array.from({ length: 7 }, (_, i) => ({ id: i, x: rand(22, 78), y: rand(18, 58), s: rand(15, 24), r: rand(0, 360) }));
   return { id: uid(), a, spots };
 }
 function Bath({ onEnd }) {
@@ -1097,13 +1136,13 @@ function Bath({ onEnd }) {
   return html`<div class="stage bath" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
     <div class="tub-wrap">
       <div class=${'bathpet' + (left === 0 ? ' shiny' : '')} key=${r.id}>
-        <span class="pet">${r.a.e}</span>
-        ${r.spots.map((s) => html`<div class="mud" ref=${(el) => (spotEls.current[s.id] = el)} style=${`left:${s.x}%;top:${s.y}%;width:${s.s}%;height:${s.s}%;transform:translate(-50%,-50%) rotate(${s.r}deg)`}></div>`)}
+        <span class="pet">${art(r.a.n)}</span>
+        ${r.spots.map((s) => html`<div class="mud" ref=${(el) => (spotEls.current[s.id] = el)} style=${`left:${s.x}%;top:${s.y}%;width:${s.s}%;height:${s.s}%;transform:translate(-50%,-50%) rotate(${s.r}deg)`}>${art('mud')}</div>`)}
       </div>
-      <svg class="tub" viewBox="0 0 300 120" preserveAspectRatio="none"><path d="M0 20 H300 V40 Q300 112 230 112 H70 Q0 112 0 40Z" fill="#fff"/><path d="M0 20 H300 V34 H0Z" fill="#e8f4ff"/><g fill="#fff" stroke="#d6ecff" stroke-width="2"><circle cx="40" cy="18" r="16"/><circle cx="66" cy="12" r="12"/><circle cx="240" cy="16" r="15"/><circle cx="262" cy="10" r="10"/><circle cx="150" cy="14" r="12"/></g><rect x="60" y="110" width="14" height="10" rx="4" fill="#9db7cc"/><rect x="226" y="110" width="14" height="10" rx="4" fill="#9db7cc"/></svg>
+      <svg class="tub" viewBox="0 8 100 88" aria-hidden="true">${artG('bathtub', { foam: left === 0 })}</svg>
     </div>
     ${bubbles.map((b) => html`<i class="soap" key=${b.id} style=${`left:${b.x}px;top:${b.y}px;width:${b.s}px;height:${b.s}px`}></i>`)}
-    ${sponge && html`<div class="sponge" style=${`left:${sponge.x}px;top:${sponge.y}px`}></div>`}
+    ${sponge && html`<div class="sponge" style=${`left:${sponge.x}px;top:${sponge.y}px`}>${art('sponge')}</div>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1128,24 +1167,21 @@ function Flower() {
   const water = (e) => { boop(e.currentTarget, 'wiggle'); sfx.water(); setRain((x) => x + 1); say(P.water); later(grow, 700); };
   const sun = (e) => { boop(e.currentTarget, 'jump'); sfx.sparkle(); setShine((x) => x + 1); say(P.sun); later(grow, 700); };
   const tapFlower = () => { if (stage < 5) return; sfx.whoosh(); setStage(0); setColor(pickNot(COLORS, color)); say(P.another); };
-  const h = STEM_H[stage], top = 200 - h;
+  const h = STEM_H[stage], top = 186 - h;
   return html`<div class="stage flower">
-    <button class="toolbtn can" aria-label="Water" onPointerDown=${water}>${Icon.can}</button>
-    <button class=${'toolbtn sunb' + (shine ? ' shining' : '')} key=${'s' + shine} aria-label="Sun" onPointerDown=${sun}>${Icon.sun}</button>
+    <button class="toolbtn can" aria-label="Water" onPointerDown=${water}>${art('wateringCan')}</button>
+    <button class=${'toolbtn sunb' + (shine ? ' shining' : '')} key=${'s' + shine} aria-label="Sun" onPointerDown=${sun}>${art('sun')}</button>
     ${rain > 0 && html`<div class="raindrops" key=${rain}>${Array.from({ length: 14 }, (_, i) => html`<i style=${`left:${40 + rand(0, 20)}%;animation-delay:${rand(0, 0.5)}s`}></i>`)}</div>`}
     <svg class="plant" viewBox="0 0 200 270" onPointerDown=${tapFlower}>
-      ${stage >= 1 && html`<rect x="96" y=${top} width="8" height=${h} rx="4" fill="#3cbf6a" style="transition:all .6s"/>`}
-      ${stage >= 1 && html`<g style="transition:all .6s" transform=${`translate(0 ${Math.max(top, 130) - 184})`}><path d="M100 196 Q80 176 70 186 Q82 200 100 196Z" fill="#4cd07d" class="popin"/><path d="M100 196 Q120 176 130 186 Q118 200 100 196Z" fill="#4cd07d" class="popin"/></g>`}
-      ${stage >= 3 && html`<g class="popin"><path d="M100 170 Q72 150 58 162 Q76 180 100 170Z" fill="#3fca74"/><path d="M100 150 Q128 130 142 142 Q124 160 100 150Z" fill="#3fca74"/></g>`}
-      ${stage === 4 && html`<ellipse cx="100" cy=${top} rx="12" ry="16" fill=${color.c} class="popin"/>`}
-      ${stage === 5 && html`<g class="bloom" style=${`transform-origin:100px ${top}px`}>
-        ${[0, 60, 120, 180, 240, 300].map((a) => html`<ellipse cx="100" cy=${top - 26} rx="16" ry="24" fill=${color.c} transform=${`rotate(${a} 100 ${top})`}/>`)}
-        <circle cx="100" cy=${top} r="20" fill="#ffd23d"/><circle cx="93" cy=${top - 3} r="3" fill="#2b2140"/><circle cx="107" cy=${top - 3} r="3" fill="#2b2140"/>
-        <path d=${`M92 ${top + 6} Q100 ${top + 13} 108 ${top + 6}`} stroke="#2b2140" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`}
-      <path d="M50 196 H150 L138 262 Q136 268 128 268 H72 Q64 268 62 262Z" fill="#e0703a"/><rect x="44" y="190" width="112" height="18" rx="7" fill="#f08a4b"/><ellipse cx="100" cy="194" rx="50" ry="5" fill="#6b4423"/>
-      ${stage === 0 && html`<ellipse cx="100" cy="192" rx="9" ry="6" fill="#8a5a2b" class="popin"/>`}<circle cx="84" cy="236" r="4" fill="#2b2140"/><circle cx="116" cy="236" r="4" fill="#2b2140"/><path d="M90 246 Q100 254 110 246" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/>
+      ${stage >= 1 && html`<rect x="96" y=${top} width="8" height=${h + 14} rx="4" fill="#3cbf6a" stroke="#2b2140" stroke-width="3.2" style="transition:all .6s"/>`}
+      ${stage >= 1 && html`<g style="transition:all .6s" transform=${`translate(0 ${Math.max(top, 126) + 10})`}><g class="popin"><g transform="translate(97 0) scale(.5) translate(-73 -90)">${artG('leaf')}</g></g><g class="popin"><g transform="translate(103 0) scale(-.5 .5) translate(-73 -90)">${artG('leaf')}</g></g></g>`}
+      ${stage >= 3 && html`<g class="popin"><g transform="translate(97 168) scale(.64) translate(-73 -90)">${artG('leaf')}</g><g transform="translate(103 146) scale(-.64 .64) translate(-73 -90)">${artG('leaf')}</g></g>`}
+      ${stage === 4 && html`<g class="popin" style=${`transform-origin:100px ${top + 20}px`}><g transform=${`translate(76 ${top - 36}) scale(.48)`}>${artG('bud', { c: color.c })}</g></g>`}
+      ${stage === 5 && html`<g class="bloom" style=${`transform-origin:100px ${top}px`}><g transform=${`translate(32 ${top - 68}) scale(1.36)`}>${artG('bloom', { c: color.c })}</g></g>`}
+      <g transform="translate(35 148) scale(1.3)">${artG('pot')}</g>
+      ${stage === 0 && html`<g class="popin" style="transform-origin:100px 180px"><g transform="translate(80 154) scale(.4)">${artG('seed')}</g></g>`}
     </svg>
-    ${stage === 5 && html`<div class="flutter">🦋</div>`}
+    ${stage === 5 && html`<div class="flutter">${art('butterfly')}</div>`}
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1161,7 +1197,7 @@ function Cake() {
   const cakeRef = useRef(null), later = useTimers();
   const add = () => {
     if (busy) return;
-    if (n >= 5) { boop(cakeRef.current, 'squish'); say([P.yummyCake, P.blow]); return; }
+    if (n >= 5) { blow({ currentTarget: cakeRef.current }); return; }   // five candles: the cake itself is the blow target (a child keeps poking the cake, not the button)
     const k = n + 1; setN(k); setLit(true); boop(cakeRef.current, 'squish', 400);
     sfx.note([523.25, 587.33, 659.25, 698.46, 783.99][k - 1]); say(k === 5 ? [L.num(k), P.blow] : L.num(k));
   };
@@ -1172,22 +1208,17 @@ function Cake() {
     let t = 1200; HB.forEach(([f, b]) => { later(() => xylo(f, 0.9), t); t += b * 450; }); // the song is the one allowed long sequence
     later(() => { setN(0); setLit(true); setBusy(false); say(P.moreCandles); }, t + 600);
   };
-  const xs = [100, 70, 130, 85, 115].slice(0, n).sort((a, b) => a - b);
+  const xs = [50, 30, 70, 40, 60].slice(0, n).sort((a, b) => a - b);
   return html`<div class="stage cake">
     <div class="cakewrap" ref=${cakeRef} onPointerDown=${add}>
-      <svg viewBox="0 0 200 200">
-        ${xs.map((x, i) => html`<g key=${x} class="popin"><rect x=${x - 4} y="38" width="8" height="34" rx="3" fill=${COLORS[(i * 2) % 7].c}/><path d=${`M${x - 4} 46 L${x + 4} 42 M${x - 4} 58 L${x + 4} 54`} stroke="#fff" stroke-width="2"/>
-          ${lit && html`<path class="flame" d=${`M${x} 20 Q${x + 8} 32 ${x} 38 Q${x - 8} 32 ${x} 20Z`} fill="#ffb21f"/>`}${!lit && html`<path class="smoke" d=${`M${x} 36 q4 -6 0 -12 q-4 -6 0 -12`} stroke="#bbb" stroke-width="2" fill="none"/>`}</g>`)}
-        <rect x="30" y="72" width="140" height="56" rx="12" fill="#ff9ccf"/>
-        <path d="M30 86 Q30 72 44 72 H156 Q170 72 170 86 V92 Q160 104 150 92 Q140 104 130 92 Q120 104 110 92 Q100 104 90 92 Q80 104 70 92 Q60 104 50 92 Q40 104 30 92Z" fill="#fff"/>
-        <rect x="16" y="124" width="168" height="54" rx="12" fill="#9d6bff"/>
-        <path d="M16 138 Q16 124 30 124 H170 Q184 124 184 138 V142 Q172 156 160 142 Q148 156 136 142 Q124 156 112 142 Q100 156 88 142 Q76 156 64 142 Q52 156 40 142 Q28 156 16 142Z" fill="#fff"/>
-        <g>${[[50, 110, '#ffd23d'], [80, 114, '#3a9dff'], [120, 108, '#3fca74'], [150, 114, '#ff4d5a'], [40, 162, '#ffd23d'], [76, 166, '#ff78c4'], [112, 160, '#3fca74'], [150, 166, '#ff9a1f']].map(([x, y, c]) => html`<rect x=${x} y=${y} width="9" height="4" rx="2" fill=${c} transform=${`rotate(${(x * 7) % 60 - 30} ${x} ${y})`}/>`)}</g>
-        <ellipse cx="100" cy="182" rx="96" ry="10" fill="#e9e3f5"/>
-        <circle cx="86" cy="150" r="3.4" fill="#2b2140"/><circle cx="114" cy="150" r="3.4" fill="#2b2140"/><path d="M92 158 Q100 165 108 158" stroke="#2b2140" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <svg viewBox="0 0 100 100">
+        ${artG('cake', { candles: false })}
+        ${xs.map((x, i) => html`<g key=${x} class="popin"><g class=${lit ? 'lit' : ''}><g transform=${`translate(${x - 16} 16) scale(.32)`}>${artG('candle', { c: COLORS[(i * 2) % 7].c, lit })}</g></g>
+          ${!lit && html`<path class="smoke" d=${`M${x} 14 q2 -3 0 -6 q-2 -3 0 -6`} stroke="#b9b3c9" stroke-width="1.6" stroke-linecap="round" fill="none"/>`}</g>`)}
       </svg>
     </div>
-    <button class=${'toolbtn blow' + (n > 0 && lit && !busy ? ' ready' : '')} aria-label="Blow" onPointerDown=${blow}>${Icon.wind}</button>
+    <div class=${'cakeguest' + (busy ? ' cheer' : '')}>${wig('#ff9a1f', { ears: 'bunny', mood: busy ? 'open' : 'happy' })}</div>
+    <button class=${'toolbtn blow' + (n > 0 && lit && !busy ? ' ready' : '')} aria-label="Blow" onPointerDown=${blow}>${wig('#8cc8ff', { mood: 'wow' })}</button>
     <${Party} n=${party}/>
   </div>`;
 }
@@ -1213,7 +1244,7 @@ function DayNight() {
     else { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => xylo(f, 0.8), i * 110)); say(P.morning, 300); }
   };
   const star = (e) => { e.stopPropagation(); boop(e.currentTarget, 'wiggle', 600); sfx.sparkle(); say(P.twinkleStar); };
-  const critter = (e) => {
+  const perch = (e) => {
     boop(e.currentTarget, 'jump');
     if (night) { playRec('owl'); say(L.sound(ANIMALS.find((a) => a.n === 'owl')), 1800); }
     else { for (let i = 0; i < 5; i++) tone(rand(2400, 3400), 0.08, 'sine', 0.08, i * 0.1, rand(2800, 3800)); say(P.tweet, 600); }
@@ -1222,33 +1253,22 @@ function DayNight() {
     boop(e.currentTarget, 'squish');
     if (night) { const l = !lights; setLights(l); sfx.tap(); say(l ? P.lightsOn : P.lightsOff); } else { sfx.boing(); say(P.hello); }
   };
+  const lit = night && lights;
   return html`<div class=${'stage daynight' + (night ? ' night' : '')}>
     <div class="nightsky"></div>
-    ${stars.map((s) => html`<button class="nstar" style=${`left:${s.x}%;top:${s.y}%;--k:${s.k}`} aria-label="star" onPointerDown=${star}>${Icon.star}</button>`)}
-    <button class="sky-orb" aria-label=${night ? 'Moon' : 'Sun'} onPointerDown=${toggle}>
-      ${night ? html`<svg viewBox="0 0 64 64"><path d="M40 6 A26 26 0 1 0 58 44 A20 20 0 1 1 40 6Z" fill="#fff2b0"/><path d="M24 36 q3 3 6 0 M36 40 q3 3 6 0" stroke="#2b2140" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M28 46 q5 3 10 0" stroke="#2b2140" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>` : Icon.sun}
-    </button>
-    <div class="hill"></div>
+    ${stars.map((s) => html`<button class="nstar" style=${`left:${s.x}%;top:${s.y}%;--k:${s.k}`} aria-label="star" onPointerDown=${star}>${art('star')}</button>`)}
+    <button class="sky-orb" aria-label=${night ? 'Moon' : 'Sun'} onPointerDown=${toggle}>${art(night ? 'moon' : 'sun')}</button>
     <div class="house" onPointerDown=${house}>
-      <svg viewBox="0 0 200 190">
-        <path d="M20 86 L100 18 L180 86Z" fill="#ff4d5a"/><rect x="36" y="82" width="128" height="100" rx="6" fill="#fff4dc"/>
-        <rect x="88" y="120" width="34" height="62" rx="8" fill="#9d6bff"/><circle cx="114" cy="152" r="3" fill="#ffd23d"/>
-        <rect x="46" y="100" width="34" height="34" rx="6" fill=${night ? (lights ? '#ffd23d' : '#3b3560') : '#bfe9ff'} stroke="#fff" stroke-width="4"/>
-        <rect x="130" y="100" width="26" height="26" rx="6" fill=${night ? (lights ? '#ffd23d' : '#3b3560') : '#bfe9ff'} stroke="#fff" stroke-width="4"/>
-        ${night && html`<g transform="translate(49 106) scale(.28)"><${BlobPaths} color="#3a9dff"/></g>`}
-      </svg>
+      ${houseArt()}
+      <div class=${'hwin' + (night ? (lit ? ' lit' : ' dark') : '')}>${lit && wig('#3a9dff', { mood: 'sleepy' })}</div>
     </div>
-    <div class="treebox" onPointerDown=${critter}>
-      <svg viewBox="0 0 120 200"><rect x="52" y="100" width="18" height="96" rx="6" fill="#8a5a2b"/><circle cx="60" cy="70" r="50" fill=${night ? '#1f6b45' : '#3cbf6a'}/><circle cx="30" cy="96" r="28" fill=${night ? '#1f6b45' : '#3cbf6a'}/><circle cx="92" cy="94" r="28" fill=${night ? '#1f6b45' : '#3cbf6a'}/></svg>
-      <span class="critter-emo">${night ? '🦉' : '🐦'}</span>
+    <div class="treebox" onPointerDown=${perch}>
+      ${art('tree')}
+      <div class="treepal">${night ? critter('owl') : art('bird')}</div>
     </div>
-    ${!night && html`<div class="friend-out"><${Blob} color="#ff9a1f" ears="round" cls="bob"/></div>`}
+    ${!night && html`<div class="friend-out">${wig('#ff9a1f', { ears: 'round', mood: 'happy' })}</div>`}
   </div>`;
 }
-function BlobPaths({ color }) { // sleeping blob, for inside the window
-  return html`<g><path d="M50 22 C79 22 93 42 93 64 C93 85 74 95 50 95 C26 95 7 85 7 64 C7 42 21 22 50 22Z" fill=${color}/><path d="M28 56 Q36 63 44 56 M56 56 Q64 63 72 56" stroke="#2b2140" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
-}
-
 /* ================= helping hand =================
    handFor(stageEl, fromEl, toEl, passes) -> description for <HintHand>; fromEl === toEl makes it a tap.
    A drag demo carries a 40% ghost of the item (ux.md 4.3), so the child sees what moves where. */
@@ -1337,6 +1357,7 @@ function useLadder(stageRef, run) {
      onDone?()                                        payoff when the round is complete (the train leaves...)
      wrong?(item, target), tap?(item), placed?(...), intro, doneLine   (voice hooks; silent in this build)
    Scene({ round, placed, done, tref, unplace }) draws the targets: put ref=${tref(target.key)} on each target element.
+     finishRound() ends the round from the scene when `isDone` cannot say it (a round that ends when the child stops).
      placed = { [itemId]: targetKey }; placedAt(round, placed, key) lists the items on one target;
      unplace(item or itemId) takes a placed item back off (Dress Up: tap a worn item) and returns it to the tray.
    Host (optional) draws the character in the host zone: Host({ round, placed, done, unplace }).
@@ -1348,6 +1369,7 @@ function useLadder(stageRef, run) {
    first-round demo and the two-tap hand always use the first tray item that has somewhere to go, wherever it sits.
    round celebration, and the end of the run (the shell then celebrates and returns to the map). */
 const TRAY_MAX = 3; // items on screen at a time (addendum A3 rule 8)
+const REACH = 1.1;   // glow and magnet: a release on open scene within 1.1 x the target's largest side of its centre goes in (a toddler drops short; was 0.85)
 const IDLE = { hop: 5000, hand: 10000, maxHands: 3 };
 const placedAt = (round, placed, key) => round.items.filter((i) => placed[i.id] === key);
 const hitTarget = (el, pt, slop = 0.2) => { // the target rect grown by 20% per side (educator.md 4)
@@ -1359,7 +1381,7 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
   const later = useTimers();
   const stage = useRef(null), tRefs = useRef({}), iRefs = useRef({}), slotsRef = useRef([]), S = useRef(null);
   const trayOf = (r) => r.items.slice(0, r.trayMax || TRAY_MAX).map((i) => i.id); // round.trayMax: more at once (puzzles)
-  const fresh = (r) => ({ r, placed: {}, shown: new Set(trayOf(r)), wrongs: {}, misses: 0, taps: 0, done: false, idle: [], hands: 0, touched: false });
+  const fresh = (r) => ({ r, placed: {}, shown: new Set(trayOf(r)), wrongs: {}, misses: 0, stays: 0, taps: 0, done: false, idle: [], hands: 0, touched: false });
   if (!S.current) S.current = fresh(make(run.level, null));
   const G = () => S.current;
   const [round, setRound] = useState(S.current.r);
@@ -1400,7 +1422,11 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     valid(it, G().placed).forEach((t) => { const el = tRefs.current[t.key]; if (!el) return; const c = center(el), d = dist(pt, c); if (d < Math.max(c.w, c.h) * reach && d < bd) { best = t; bd = d; } });
     return best;
   };
-  const glow = (it, pt) => { clearGlow(); const t = nearest(it, pt, 0.9); if (t) tRefs.current[t.key].classList.add('near'); };
+  const aim = (it, pt, placed) => { // where a drop at pt would land: a target under the piece wins (the right one, or none); the magnet only works over the open scene
+    const ok = valid(it, placed), hits = G().r.targets.filter((t) => hitTarget(tRefs.current[t.key], pt));
+    return { hits, t: hits.find((x) => ok.includes(x)) || (hits.length ? null : nearest(it, pt, REACH)) };
+  };
+  const glow = (it, pt) => { clearGlow(); const { t } = aim(it, pt, G().placed); if (t) tRefs.current[t.key].classList.add('near'); }; // glow = "a drop here is right": never while the piece is over a wrong target (qa-r2 V1)
   const tapItem = (it, el) => { // a tap never places (unless round.tapTo): the item hops and its target glows; two taps bring the hand
     clearGlow();
     const g0 = G(), to = typeof g0.r.tapTo === 'function' ? g0.r.tapTo(it) : g0.r.tapTo, tel = to != null && tRefs.current[to];
@@ -1422,11 +1448,9 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
   const tryDrop = (it, pt) => {
     clearGlow();
     const g = G(); if (g.done) return false;
-    const ok = valid(it, g.placed), hits = g.r.targets.filter((t) => hitTarget(tRefs.current[t.key], pt));
-    let t = hits.find((x) => ok.includes(x));
-    if (!t && !hits.length) t = nearest(it, pt, 0.85); // magnet: open scene only, a drop on another target is a wrong try
+    const { hits, t } = aim(it, pt, g.placed); // magnet: open scene only, a drop on another target is a wrong try
     if (t) { // right: glide in, squash, refill the tray
-      g.taps = 0; g.placed = { ...g.placed, [it.id]: t.key }; sfx.plunk(); setHand(null);
+      g.taps = 0; g.stays = 0; g.placed = { ...g.placed, [it.id]: t.key }; sfx.plunk(); setHand(null);
       const fin = g.r.isDone ? g.r.isDone(g.placed) : g.r.items.every((i) => g.placed[i.id]);
       if (fin) g.done = true;
       if (g.wrongs[it.id] >= 3 || g.misses >= 3) unfade();
@@ -1464,9 +1488,11 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
       if (n >= 3) later(() => g.r.targets.forEach((x) => { const el = tRefs.current[x.key]; if (el && !x.accepts(it)) el.setAttribute('data-faded', ''); }), hold); // 3: wrong ones fade
       return own === undefined ? false : own;
     }
+    if (++g.stays >= 2 && !stray(it)) { g.stays = 0; later(() => { if (g === G() && !g.done) showHand(it, 1); }, 700); } // two drops that reached nothing: show the move now, not after 10 s idle (qa-r2 T4)
     return 'stay'; // dropped on the scene: it stays where it was put
   };
   const tref = (k) => (el) => { tRefs.current[k] = el; if (el) el.setAttribute('data-target', k); };
+  const finishRound = () => { const g = G(); if (!g.done) { g.done = true; finish(); } }; // for a round whose end the game decides (Snack Time: the child stops by itself)
   const unplace = (itemOrId) => { // a placed item goes back to the tray (first free spot, else it queues)
     const g = G(), want = String(itemOrId && itemOrId.id != null ? itemOrId.id : itemOrId), it = g.r.items.find((i) => String(i.id) === want);
     if (!it || g.done || !g.placed[it.id]) return;
@@ -1475,8 +1501,8 @@ function DropGame({ make, Scene, Host = null, cls = '', levels = 3, layout = 'ro
     setSlots((sl) => { const j = sl.indexOf(null); if (j < 0) { g.shown.delete(id); return sl; } const out = [...sl]; out[j] = id; return out; });
   };
   return html`<div class=${'stage dgame lay ' + layout + (Host ? ' has-host' : '') + ' ' + cls + (done ? ' done' : '')} ref=${stage} onPointerDownCapture=${touch}>
-    ${Host && html`<div class="lay-host"><${Host} round=${round} placed=${placed} done=${done} unplace=${unplace}/></div>`}
-    <div class="lay-targets dscene" key=${'s' + round.id}><${Scene} round=${round} placed=${placed} done=${done} tref=${tref} unplace=${unplace}/></div>
+    ${Host && html`<div class="lay-host"><${Host} round=${round} placed=${placed} done=${done} unplace=${unplace} finishRound=${finishRound}/></div>`}
+    <div class="lay-targets dscene" key=${'s' + round.id}><${Scene} round=${round} placed=${placed} done=${done} tref=${tref} unplace=${unplace} finishRound=${finishRound}/></div>
     <div class=${'lay-items dtray ' + (round.trayCls || '')} key=${'t' + round.id}>
       ${slots.map((id, j) => {
         const it = id && round.items.find((i) => i.id === id);
@@ -1501,15 +1527,15 @@ function makeBears(lv, prev) {
   return {
     id: uid(), lv, items, firstHint: !prev, intro: lv === 2 ? P.bearsIntro2 : P.bearsIntro,
     targets: sizes.map((z) => ({ key: z.n, size: z, cap: kinds.length, accepts: (it) => it.size === z })),
-    itemView: (it) => html`<div class="bsitem" style=${`--s:${it.size.s}`}>${it.kind === 'bowl' ? Bowl() : Chair()}</div>`,
+    itemView: (it) => html`<div class="bsitem" style=${`--s:${it.size.s}`}>${it.kind === 'bowl' ? art('bowl') : art('chair')}</div>`,
     placed: (it) => L.sizeFor(it.kind, it.size.n), tap: (it) => L.name(it.size.n),
     wrong: (it, t) => (it.size.s > t.size.s ? P.tooBig : P.tooSmall), doneLine: P.bearsDone,
   };
 }
 function BearsScene({ round, placed, done, tref }) {
   return html`<div class="bears">${round.targets.map((t) => html`<div class=${'bearcol' + (done ? ' happy' : '')} ref=${tref(t.key)} style=${`--s:${t.size.s}`}>
-    <${Critter} kind="bear"/>
-    <div class="mat">${placedAt(round, placed, t.key).map((it) => html`<div class="bsplaced">${it.kind === 'bowl' ? Bowl() : Chair()}</div>`)}</div>
+    ${critter('bear', { mood: done ? 'happy' : undefined })}
+    <div class="mat">${placedAt(round, placed, t.key).map((it) => html`<div class="bsplaced">${it.kind === 'bowl' ? art('bowl') : art('chair')}</div>`)}</div>
   </div>`)}</div>`;
 }
 
@@ -1705,7 +1731,38 @@ function Finale() {
    No feedback for the first 600 ms, then a thin ring fills over the remaining 2.4 s. Moving more than
    12 px cancels. A short tap does nothing at all. Panel: sound, full screen, tips, levels reset, build. */
 const GATE = { hold: 3000, quiet: 600, slop: 12 };
-function ParentGear({ isMuted, toggleMute }) {
+/* "Things to say" (grown-up panel only; qa-r2 H10): the app is wordless, so the parent brings the words.
+   Per game: a few words to say while playing, and one thing to do together afterwards. */
+const TALK = {
+  pop: ['Up, up... pop! Down it comes.', 'Count the parachutes together.'],
+  wantit: ['Hat. Ball. Which one does she want? In the garden: pull, pull! A carrot.', 'Name the thing in the bubble before your child gives it.'],
+  shapebox: ['Circle. Square. Star. In it goes!', 'Trace the hole with a finger first.'],
+  colortrain: ['Red. Blue. The same!', 'Find something red in the room.'],
+  musicbars: ['High. Low. Loud. Soft.', 'Take turns: you play two notes, your child copies.'],
+  yummy: ['Hungry! Carrot. Yum. Nobody eats this one: back in the basket.', 'Ask "who eats the banana?" and wait.'],
+  biglittle: ['Big. Little. Too big!', 'Put your hands together: big hand, little hand.'],
+  shapeshelf: ['Round, like a ball.', 'Find a round thing nearby.'],
+  shadowmatch: ['Shadow. The same shape.', 'Make hand shadows on the wall afterwards.'],
+  fingerpaint: ['Line. Dot. Round and round.', 'Name the colour your child picks.'],
+  snack: ['One. Two. That is enough. Now she eats!', 'Count the pieces as they land. With the dots card: count the dots first, then stop together.'],
+  tidyup: ['Toys here. Clothes there. Milk in the fridge.', 'Tidy three real toys together afterwards.'],
+  picpuzzle: ['Where does this piece go? Head. Tummy. Legs.', 'Say what is missing before the last piece.'],
+  buildit: ['Wheel. Door. Roof.', 'Ask "what does the car need?"'],
+  dressup: ['Hat on the head. Shirt on the tummy. Shoes on the feet. Cold! Warm.', 'Look out of the window: what is the weather today?'],
+  picnic: ['One for you, one for you. The same! Who has fewer?', 'Share a real snack the same way.'],
+  peek: ['Where is it? There!', 'Play peekaboo with your hands.'],
+  animals: ['Cow: moo. Duck: quack.', 'Make the sounds together.'],
+  bath: ['Muddy. Wash, wash. Clean!', 'Name the body parts at bath time.'],
+  bears: ['Big bowl. Little bowl.', 'Line up two spoons by size.'],
+  sort: ['Red with red.', 'Sort socks by colour together.'],
+  flower: ['Water. Sun. It grows!', 'Look at a real plant.'],
+  face: ['Eyes. Nose. Mouth.', 'Touch your own nose, then your child\'s.'],
+  cake: ['One candle. Two candles. Blow!', 'Sing the birthday song.'],
+  daynight: ['Day. Night. Sleep.', 'Say good night to the moon.'],
+};
+function ParentGear({ isMuted, toggleMute, musicOn, toggleMusic, toggleCalm, toggleRest }) {
+  const [tips, setTips] = useState(false);
+  const openedAt = useRef(0), armedAt = useRef(0);
   const [open, setOpen] = useState(false), [holding, setHolding] = useState(false), [armed, setArmed] = useState(false), [note, setNote] = useState('');
   const t = useRef([]), start = useRef(null);
   const stop = () => { t.current.forEach(clearTimeout); t.current = []; start.current = null; setHolding(false); };
@@ -1713,14 +1770,15 @@ function ParentGear({ isMuted, toggleMute }) {
     e.preventDefault(); stop(); start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {}
     t.current.push(setTimeout(() => setHolding(true), GATE.quiet));
-    t.current.push(setTimeout(() => { stop(); setOpen(true); setArmed(false); setNote(''); sfx.tap(); }, GATE.hold));
+    t.current.push(setTimeout(() => { stop(); openedAt.current = performance.now(); setOpen(true); setArmed(false); setNote(''); sfx.tap(); }, GATE.hold));
   };
   const move = (e) => { const s = start.current; if (s && e.pointerId === s.id && Math.hypot(e.clientX - s.x, e.clientY - s.y) > GATE.slop) stop(); };
   useEffect(() => stop, []);
   const full = () => { try { const d = document.documentElement; if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d); else document.exitFullscreen(); } catch (e) {} };
   const saved = Object.keys(Mastery.all()).length;
   const resetLevels = () => { // two taps: the first asks, the second resets
-    if (!armed) { setArmed(true); setNote(''); return; }
+    if (!armed) { armedAt.current = performance.now(); setArmed(true); setNote(''); return; }
+    if (performance.now() - armedAt.current < 1000) return;   // a second tap within a second is a double tap, not a decision
     Mastery.reset(); setArmed(false); setNote('Levels reset. Every game starts from the beginning.');
   };
   const B = window.BUILD || {};
@@ -1729,14 +1787,19 @@ function ParentGear({ isMuted, toggleMute }) {
       onPointerDown=${down} onPointerMove=${move} onPointerUp=${stop} onPointerCancel=${stop} onLostPointerCapture=${stop} onContextMenu=${(e) => e.preventDefault()}
       onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') setOpen(true); }}>
       <span class="gv">${Icon.gear}</span><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></button>
-    ${open && html`<div class="panelwrap" onClick=${(e) => { if (e.target === e.currentTarget) setOpen(false); }}><div class="panel" role="dialog" aria-label="Grown-up settings">
+    ${open && html`<div class="panelwrap" onClick=${(e) => { if (e.target === e.currentTarget && performance.now() - openedAt.current > 700) setOpen(false); }}><div class="panel" role="dialog" aria-label="Grown-up settings">
       <h2>For grown-ups</h2>
       <button class="prow" onClick=${toggleMute}><span>Sound</span><b class=${isMuted ? '' : 'on'}>${isMuted ? 'Off' : 'On'}</b></button>
+      ${window.MUSIC && html`<button class="prow" onClick=${toggleMusic}><span>Music</span><b class=${musicOn && !isMuted ? 'on' : ''}>${musicOn ? 'On' : 'Off'}</b></button>`}
+      <button class="prow" onClick=${toggleCalm}><span>Calm mode</span><b class=${Calm.on ? 'on' : ''}>${Calm.on ? 'On' : 'Off'}</b></button>
+      <button class="prow" onClick=${toggleRest}><span>Rest cue after ${REST_AFTER} games</span><b class=${Rest.on ? 'on' : ''}>${Rest.on ? 'On' : 'Off'}</b></button>
       ${CAN_FULL && html`<button class="prow" onClick=${full}><span>Full screen</span><b>Toggle</b></button>`}
       <button class=${'prow' + (armed ? ' warn' : '')} onClick=${resetLevels}><span>${armed ? 'Tap again to reset' : 'Game levels'}</span><b>${armed ? 'Reset' : saved ? saved + ' saved' : 'None yet'}</b></button>
+      <button class="prow" onClick=${() => setTips(!tips)}><span>Things to say while playing</span><b>${tips ? 'Hide' : 'Show'}</b></button>
+      ${tips && html`<div class="ptips">${GAMES.filter((g) => TALK[g.id]).map((g) => html`<p><b>${g.name}${/[!?.]$/.test(g.name) ? '' : '.'}</b> ${TALK[g.id][0]} <i>${TALK[g.id][1]}</i></p>`)}</div>`}
       ${note && html`<p class="pnote">${note}</p>`}
       <p>Turn the iPad's silent switch off for sound. Settings → Accessibility → Guided Access keeps your toddler inside the app. Guided Access also disables the bottom-edge swipe, which is the main cause of accidental exits.</p>
-      <p class="credits">Each game remembers how far your child got and moves up after two smooth runs in a row. Farm animal sounds: GCompris, © Bruno Coudoin (GPL-3.0).${B.date ? ` Build ${B.ver} (${B.date}).` : ''}</p>
+      <p class="credits">Each game remembers how far your child got and moves up after two smooth runs in a row. Sounds and music: CC0 recordings (list in the project's assets/sfx/README.md); the duck, the owl and the munch are from GCompris, © Bruno Coudoin (GPL-3.0).${B.date ? ` Build ${B.ver} (${B.date}).` : ''}</p>
       <button class="prow done" onClick=${() => setOpen(false)}><span>Done</span></button>
     </div></div>`}
   </div>`;
@@ -1819,40 +1882,39 @@ function SceneBg({ kind }) {
 const SCENE_OF = { animals: 'farm', find: 'farm', vehicles: 'meadow', count: 'meadow', puzzle: 'meadow', sort: 'meadow', train: 'meadow', house: 'meadow', feedn: 'meadow', eats: 'meadow',
   shadow: 'beach', feed: 'beach', music: 'room', face: 'room', paint: 'room', sorter: 'room', dress: 'room', cake: 'room', bears: 'room', tidy: 'room', bath: 'bathroom', shapehunt: 'snow' };
 
+/* backdrops of the games that were re-skinned to the art set (see planning/r1-restyle-notes.md) */
+const ART_SCENE_OF = { peek: 'meadow', animals: 'farm', bears: 'kidsroom', bath: 'bathroom', flower: 'garden', cake: 'playroom', face: 'nursery', sort: 'picnic', daynight: 'meadow' };
+
 /* ================= games list ================= */
 const mini = {
   bars: html`<svg viewBox="0 0 100 100">${BAR_COLORS.slice(0, 5).map((c, i) => html`<rect x=${4 + i * 19.5} y=${8 + i * 8} width="15" height=${84 - i * 16} rx="6" fill=${c} stroke="#fff" stroke-width="2.5"/>`)}</svg>`,
-  peek: html`<svg viewBox="0 0 100 100"><g transform="translate(18 2) scale(.64)"><path d="M50 22 C79 22 93 42 93 64 C93 85 74 95 50 95 C26 95 7 85 7 64 C7 42 21 22 50 22Z" fill="#ff78c4"/><ellipse cx="33" cy="20" rx="8" ry="19" fill="#ff78c4"/><ellipse cx="67" cy="20" rx="8" ry="19" fill="#ff78c4"/><circle cx="37" cy="55" r="8" fill="#fff"/><circle cx="63" cy="55" r="8" fill="#fff"/><circle cx="38" cy="57" r="4.5" fill="#2b2140"/><circle cx="64" cy="57" r="4.5" fill="#2b2140"/></g><g transform="translate(0 46) scale(1 .84)"><circle cx="20" cy="42" r="20" fill="#2ea85a"/><circle cx="80" cy="42" r="20" fill="#2ea85a"/><circle cx="50" cy="32" r="28" fill="#3cbf6a"/><rect x="0" y="42" width="100" height="22" rx="10" fill="#3cbf6a"/></g></svg>`,
-  face: html`<svg viewBox="0 0 100 100"><circle cx="50" cy="54" r="40" fill="#ffc994" stroke="#fff" stroke-width="4"/><path d="M14 48 C14 20 36 10 50 12 C66 10 88 22 86 48 C76 38 62 34 50 36 C40 34 26 38 14 48Z" fill="#8a4b2a"/><circle cx="36" cy="56" r="5" fill="#2b2140"/><circle cx="64" cy="56" r="5" fill="#2b2140"/><path d="M38 70 Q50 82 62 70" stroke="#c2334f" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
   paint: html`<svg viewBox="0 0 100 100"><path d="M10 70 C25 30 45 30 50 55 C55 80 78 78 90 30" stroke="#ff4d5a" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M12 86 C30 60 50 64 60 76 C70 88 82 84 90 64" stroke="#ffd23d" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="76" cy="16" r="9" fill="#3a9dff"/></svg>`,
   sorter: html`<svg viewBox="0 0 100 100"><rect x="8" y="30" width="84" height="62" rx="10" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="4" y="22" width="92" height="20" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="26" cy="32" r="7" fill="#3b2a1a"/><rect x="43" y="25" width="14" height="14" rx="3" fill="#3b2a1a"/><path d="M74 25 L82 39 H66Z" fill="#3b2a1a"/><circle cx="50" cy="12" r="10" fill="#3a9dff" stroke="#fff" stroke-width="3"/></svg>`,
   dress: html`<svg viewBox="0 -40 200 200"><${CritterHead} kind="bear"/><g transform="translate(0 -4)">${itemArt('crown')}</g></svg>`,
   puzzle: html`<svg viewBox="0 0 100 100"><path d="M10 10 H44 Q40 2 50 2 Q60 2 56 10 H90 V44 Q98 40 98 50 Q98 60 90 56 V90 H10Z" fill="#3fca74" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="38" cy="46" r="5" fill="#2b2140"/><circle cx="62" cy="46" r="5" fill="#2b2140"/><path d="M40 62 Q50 72 60 62" stroke="#2b2140" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
-  sort: html`<svg viewBox="0 0 160 130"><circle cx="58" cy="30" r="20" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><circle cx="100" cy="24" r="18" fill="#3a9dff" stroke="#fff" stroke-width="4"/><g transform="translate(0 10)"><${Basket} c="#ffd23d" n=${0}/></g></svg>`,
-  daynight: html`<svg viewBox="0 0 100 100"><circle cx="38" cy="50" r="30" fill="#ffd23d" stroke="#fff" stroke-width="4"/><path d="M70 20 A30 30 0 1 0 92 72 A24 24 0 1 1 70 20Z" fill="#fff2b0" stroke="#fff" stroke-width="3"/></svg>`,
 };
 const COMP = {
   balloons: { bg: 'linear-gradient(#7fcfff,#d9f2ff)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`, comp: () => html`<${Floaters} kind="balloon"/>` },
-  animals: { bg: 'linear-gradient(#b6e86b,#7ccf55)', tile: '#3fca74', icon: '🐮', comp: Animals },
+  animals: { bg: 'linear-gradient(#b6e86b,#7ccf55)', tile: '#3fca74', icon: art('cow'), comp: Animals },
   count: { bg: 'linear-gradient(#ffb36b,#ff8a8a)', tile: '#ff9a1f', icon: Icon.star, comp: Counting },
   feed: { bg: 'linear-gradient(#a8f0e0,#58c9c0)', tile: '#2ec4c4', icon: html`<${Blob} color="#3fca74" ears="horns" mood="open"/>`, comp: Feed },
   music: { bg: 'linear-gradient(#ffd6ec,#c9b6ff)', tile: '#ff4d5a', icon: mini.bars, comp: Music },
-  peek: { bg: 'linear-gradient(#9fdcff 0,#d6f1ff 62%,#7ccf55 62%,#5cb847 100%)', tile: '#5cb847', icon: mini.peek, comp: Peekaboo },
+  peek: { bg: 'linear-gradient(#9fdcff 0,#d6f1ff 62%,#7ccf55 62%,#5cb847 100%)', tile: '#5cb847', icon: wig('#ff78c4', { ears: 'bunny', mood: 'open' }), comp: Peekaboo },
   bubbles: { bg: 'linear-gradient(#4fb8ff,#1f6fd1)', tile: '#1f8ae0', icon: '🍓', comp: () => html`<${Floaters} kind="bubble"/>` },
   find: { bg: 'linear-gradient(#ffe39a,#ffb36b)', tile: '#ffb21f', icon: '🐶', comp: () => html`<${Choose} make=${makeFind} mascot="#ff9a1f" ears="round"/>` },
-  face: { bg: 'linear-gradient(#ffe0ec,#ffb3cf)', tile: '#ff6fa0', icon: mini.face, comp: Face },
+  face: { bg: 'linear-gradient(#ffe0ec,#ffb3cf)', tile: '#ff6fa0', icon: art('kidFace'), comp: Face },
   paint: { bg: 'linear-gradient(#e6f7ff,#c9e9ff)', tile: '#ff7a3d', icon: mini.paint, comp: Paint },
   sorter: { bg: 'linear-gradient(#d8f3ff,#9fdcff)', tile: '#e8453c', icon: mini.sorter, comp: Story(makeSorter, SorterScene, 'sorterg') },
   dress: { bg: 'linear-gradient(#fff0d6,#ffd1e8)', tile: '#c98b55', icon: mini.dress, comp: Dress },
   puzzle: { bg: 'linear-gradient(#e3fbe0,#a9e6a0)', tile: '#2fb36a', icon: mini.puzzle, comp: Story(makePuzzle, PuzzleScene, 'puzzleg', { levels: 2 }) },
-  sort: { bg: 'linear-gradient(#fff5d1,#ffe19a)', tile: '#ffb21f', icon: mini.sort, comp: Story(makeSort, SortScene, 'sortg', { layout: 'containers' }) },
-  bath: { bg: 'linear-gradient(#e2f6ff,#a9dcff)', tile: '#55b8f0', icon: '🛁', comp: Bath },
+  sort: { bg: 'linear-gradient(#fff5d1,#ffe19a)', tile: '#ffb21f', icon: art('basket', { c: '#ffd23d' }), comp: Story(makeSort, SortScene, 'sortg', { layout: 'containers' }) },
+  bath: { bg: 'linear-gradient(#e2f6ff,#a9dcff)', tile: '#55b8f0', icon: art('bathtub', { foam: true }), comp: Bath },
   vehicles: { bg: 'linear-gradient(#cfefff,#9fd7a0)', tile: '#ff7a3d', icon: '🚂', comp: Vehicles },
   shadow: { bg: 'linear-gradient(#fff7e0,#ffd7a8)', tile: '#5a4d7a', icon: html`<span class="shadowtile">🐰</span>`, comp: () => html`<${Choose} make=${makeShadow} mascot="#9d6bff" ears="bunny"/>` },
-  flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: '🌻', comp: Flower },
-  cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: '🎂', comp: Cake },
-  daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: mini.daynight, comp: DayNight },
-  bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: html`<svg viewBox="0 -40 200 200"><${CritterHead} kind="bear"/></svg>`, comp: Story(makeBears, BearsScene, 'bearsg') },
+  flower: { bg: 'linear-gradient(#bfe9ff 0,#e3f6ff 70%,#8fd66b 70%,#6cc24f 100%)', tile: '#ff78c4', icon: art('flower'), comp: Flower },
+  cake: { bg: 'linear-gradient(#fff0f7,#ffd0e6)', tile: '#9d6bff', icon: art('cake'), comp: Cake },
+  daynight: { bg: '#8fd6ff', tile: '#2b4c9e', icon: houseArt(), comp: DayNight },
+  bears: { bg: 'linear-gradient(#fff4dc,#ffd9a8)', tile: '#c98b55', icon: critter('bear'), comp: Story(makeBears, BearsScene, 'bearsg') },
   train: { bg: 'linear-gradient(#bfe9ff,#e8f7ff 62%,#9fdc82 62%)', tile: '#3a9dff', icon: html`<svg viewBox="0 0 160 100"><rect x="4" y="30" width="44" height="40" rx="8" fill="#ff4d5a" stroke="#fff" stroke-width="4"/><rect x="54" y="30" width="44" height="40" rx="8" fill="#ffd23d" stroke="#fff" stroke-width="4"/><rect x="104" y="14" width="50" height="56" rx="8" fill="#3fca74" stroke="#fff" stroke-width="4"/><circle cx="26" cy="78" r="9" fill="#2b2140"/><circle cx="76" cy="78" r="9" fill="#2b2140"/><circle cx="128" cy="78" r="9" fill="#2b2140"/></svg>`, comp: Story(makeTrain, TrainScene, 'traing') },
   house: { bg: 'linear-gradient(#cdeeff,#eef9ff 70%,#8fd66b 70%)', tile: '#ff4d5a', icon: html`<svg viewBox="0 0 100 100"><path d="M8 46 L50 8 L92 46Z" fill="#ff4d5a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><rect x="20" y="44" width="60" height="48" rx="4" fill="#ffd23d" stroke="#fff" stroke-width="4"/><circle cx="38" cy="62" r="9" fill="#3a9dff"/><path d="M64 76 c-6-5-8-8-5-11 2-2 4-1 5 1 1-2 3-3 5-1 3 3 1 6-5 11z" fill="#ff78c4"/></svg>`, comp: Story(makeHouse, HouseScene, 'houseg') },
   feedn: { bg: 'linear-gradient(#e6ffe9,#b8f0c4)', tile: '#ff9a1f', icon: html`<div class="stackico"><svg viewBox="0 -40 200 200"><${CritterHead} kind="bunny"/></svg><span>🥕</span></div>`, comp: Story(makeFeedN, FeedNScene, 'feedng') },
@@ -1903,16 +1965,21 @@ const Mini = (parts) => html`<div class="mini">${parts.map(([l, b, hgt, v]) => h
 const withArt = (name, fallback) => () => (hasArt(name) ? Mini([[18, 0, 100, art(name)]]) : null) || fallback;
 const MINI = {
   balloons: () => Mini([[8, 16, 92, html`<svg viewBox="0 0 60 96"><${Balloon} c="#ff4d5a"/></svg>`], [44, 4, 70, html`<svg viewBox="0 0 60 96"><${Balloon} c="#3a9dff"/></svg>`]]),
-  peek: () => Mini([[22, 22, 74, html`<${Blob} color="#ff78c4" ears="bunny"/>`], [6, 0, 56, html`<${Bush}/>`]]),
-  bears: () => Mini([[0, 0, 100, html`<${Critter} kind="bear"/>`], [42, 0, 64, html`<${Critter} kind="bear"/>`], [70, 0, 26, Bowl()]]),
+  peek: () => Mini([[22, 26, 66, wig('#ff78c4', { ears: 'bunny', mood: 'open' })], [4, 0, 64, art('bush')]]),
+  flower: () => Mini([[28, 0, 100, art('flower')], [0, 0, 50, art('pot', { c: '#e2865a' })]]),
+  cake: () => Mini([[4, 0, 88, art('cake')], [64, 0, 40, wig('#ff9a1f', { ears: 'bunny' })]]),
+  face: () => Mini([[6, 0, 96, art('kidFace')]]),
+  bath: () => Mini([[24, 30, 62, art('dog')], [0, 0, 64, art('bathtub', { foam: true })]]),
+  bears: () => Mini([[0, 0, 100, critter('bear')], [44, 0, 62, critter('bear')], [70, 0, 30, art('bowl')]]),
   train: () => Mini([[0, 2, 56, html`<svg viewBox="0 0 120 96"><rect x="6" y="34" width="108" height="44" rx="12" fill="#ffd23d"/><rect x="6" y="66" width="108" height="12" rx="6" fill="#000" opacity=".12"/><circle cx="34" cy="80" r="11" fill="#2b2140"/><circle cx="86" cy="80" r="11" fill="#2b2140"/></svg>`],
     [10, 34, 46, html`<${Blob} color="#3fca74" ears="bunny"/>`], [46, 0, 70, ENGINE]]),
   shapehunt: () => Mini([[0, 0, 62, html`<svg viewBox="0 0 100 100">${THINGS.circle[0][1]}</svg>`], [30, 6, 96, html`<svg viewBox="0 0 100 100">${THINGS.triangle[0][1]}</svg>`], [62, 0, 58, html`<svg viewBox="0 0 100 100">${THINGS.square[1][1]}</svg>`]]),
   tidy: () => Mini([[0, 0, 84, html`<svg viewBox="0 0 160 130">${ToyBox()}</svg>`], [54, 0, 62, html`<${Basket} c="#3fca74" n=${0}/>`]]),
   dress: () => Mini([[22, 0, 100, html`<${Critter} kind="bear" worn=${{ head: 'crown', neck: 'scarf' }} shirtC="#3a9dff"/>`]]),
   feedn: () => Mini([[4, 0, 100, html`<${Critter} kind="bunny"/>`], [52, 0, 30, html`<svg viewBox="0 0 120 50"><ellipse cx="60" cy="30" rx="56" ry="18" fill="#e9e3f5"/><ellipse cx="60" cy="26" rx="44" ry="12" fill="#fff"/></svg>`]]),
-  sort: () => Mini([[34, 0, 74, html`<${Basket} c="#ffd23d" n=${0}/>`], [0, 4, 44, html`<${Shape} type="circle" color="#ff4d5a" face=${false}/>`], [4, 46, 36, html`<${Shape} type="square" color="#3a9dff" face=${false}/>`]]),
-  animals: withArt('cow', null), find: withArt('dog', null), vehicles: withArt('bus', null), bubbles: withArt('strawberry', null),
+  daynight: () => Mini([[2, 52, 44, art('sun')], [54, 52, 44, art('moon')], [14, 0, 60, houseArt()]]),
+  sort: () => Mini([[36, 0, 70, art('basket', { c: '#ffd23d' })], [0, 6, 40, art('shapePiece', { type: 'circle', c: '#ff4d5a' })], [4, 50, 34, art('shapePiece', { type: 'square', c: '#3a9dff' })]]),
+  animals: () => (hasArt('cow') && hasArt('pig') ? Mini([[0, 22, 74, art('cow')], [40, 0, 60, art('pig')]]) : null), find: withArt('dog', null), vehicles: withArt('bus', null), bubbles: withArt('strawberry', null),
 };
 
 /* ================= app shell ================= */
@@ -1965,8 +2032,18 @@ const islandPicture = (g) => { // the game's mini() scene if it has one, else it
   if (g.mini) { try { const v = g.mini(g); if (v) return v; } catch (e) { console.warn('[mini]', g.id, e); } }
   return g.icon;
 };
+/* Rest cue (educator.md 4, qa-r2 H1): after REST_AFTER finished runs in one sitting the map turns to dusk, the moon comes out,
+   the music stops and no island is highlighted. Nothing is locked: the parent decides. It clears after REST_GAP without play.
+   Grown-up gear: on or off (saved as ww-rest). */
+const REST_AFTER = 4, REST_GAP = 20 * 60e3;
+const Rest = (() => {
+  let on = true; try { on = localStorage.getItem('ww-rest') !== '0'; } catch (e) {}
+  const read = () => { try { const v = JSON.parse(sessionStorage.getItem('ww-runs') || 'null'); return v && Date.now() - v.at < REST_GAP ? v.n : 0; } catch (e) { return 0; } };
+  return { get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('ww-rest', on ? '1' : '0'); } catch (e) {} },
+    runs: read, add() { try { sessionStorage.setItem('ww-runs', JSON.stringify({ n: read() + 1, at: Date.now() })); } catch (e) {} }, due: () => on && read() >= REST_AFTER };
+})();
 const SS = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
-function Home({ open, away, back, gear }) {
+function Home({ open, away, back, gear, rest }) {
   const el = useRef(null), rowsEl = useRef(null), later = useTimers(), idleT = useRef(null), swipes = useRef(0);
   const [geo, setGeo] = useState(() => mapGeom(innerWidth, innerHeight));
   const [fx, setFx] = useState(null);     // { played, next, k }: landing hop + next-island highlight
@@ -1994,7 +2071,7 @@ function Home({ open, away, back, gear }) {
   // idle swipe hint: after 8 s without a touch, a hand swipes right to left once; every 12 s; at most 3 times
   const armSwipe = (ms = 8000) => {
     clearTimeout(idleT.current);
-    if (swipes.current >= 3) return;
+    if (swipes.current >= 3 || rest) return;   // resting: the map stops inviting
     idleT.current = setTimeout(() => {
       if (away || !el.current) return;
       const W = el.current.clientWidth, H = el.current.clientHeight;
@@ -2025,7 +2102,8 @@ function Home({ open, away, back, gear }) {
   const lands = useMemo(() => landColors(GAMES, geo.rows), [geo.rows]);
   const rows = Array.from({ length: geo.rows }, (_, r) => GAMES.map((g, i) => [g, i]).filter(([, i]) => i % geo.rows === r));
   const vars = `--rows:${geo.rows};--base:${geo.base}px;--pitch:${geo.pitch}px;--sky:${geo.sky}px;--rowh:${geo.rowh}px;--land:${geo.land}px;--pic:${geo.pic}px`;
-  return html`<div class=${'screen home sea' + (away ? ' away' : '')} style=${vars} onPointerDownCapture=${() => { setHand(null); armSwipe(); }}>
+  return html`<div class=${'screen home sea' + (away ? ' away' : '') + (rest ? ' rest' : '')} style=${vars} onPointerDownCapture=${() => { setHand(null); armSwipe(); }}>
+    ${rest && html`<div class="restsky" aria-hidden="true"><div class="restmoon">${art('moon')}</div>${[[18, 30, 5], [34, 62, 4], [68, 24, 4.5], [84, 58, 5]].map(([x, y, w]) => html`<div class="reststar" style=${`left:${x}%;top:${y}%;width:${w}vmin`}>${art('star')}</div>`)}</div>`}
     <div class="map" ref=${el} onScroll=${(e) => SS.set('ww-map-x', Math.round(e.currentTarget.scrollLeft))}>
       <div class="maprows" ref=${rowsEl}>
         ${rows.map((row, r) => html`<div class=${'maprow' + (r % 2 ? ' shift' : '')}>
@@ -2052,7 +2130,7 @@ function wipe(el, o, grow, ms) {
     let fin = false; const end = () => { if (!fin) { fin = true; done(); } };
     try {
       const a = el.animate([{ clipPath: grow ? small : big }, { clipPath: grow ? big : small }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      a.onfinish = end; a.oncancel = end;
+      a.onfinish = () => { if (grow) { try { a.cancel(); } catch (e) {} } end(); }; a.oncancel = end; // grow: drop the fill, a permanent circle() clip costs iPad paint time and cuts the screen after a rotation
     } catch (e) { end(); }
     setTimeout(end, ms + 150);
   });
@@ -2106,21 +2184,29 @@ function App() {
     if (!auto && (performance.now() - openedAt.current < 600 || isDragging())) return; // the back button's two guards (ux.md 2.2, 2.3)
     clearTimeout(finT.current); hush(); busy.current = true;
     if (!auto) sfx.boing();
-    const i = MAP_ORDER.indexOf(scr), next = auto && i >= 0 && i + 1 < MAP_ORDER.length ? MAP_ORDER[i + 1] : null;
+    const i = MAP_ORDER.indexOf(scr), next = auto && !Rest.due() && i >= 0 && i + 1 < MAP_ORDER.length ? MAP_ORDER[i + 1] : null; // resting: no next island is pointed out
     setBack({ played: scr, next, k: uid() });
     setPhase('out');
   };
-  const end = () => { setFin(true); clearTimeout(finT.current); finT.current = setTimeout(() => leave(true), PACE.finale); };
+  const end = () => { Rest.add(); setFin(true); clearTimeout(finT.current); finT.current = setTimeout(() => leave(true), PACE.finale); };
   useEffect(() => () => clearTimeout(finT.current), []);
   const toggleMute = () => {
     muted = !muted; setMuted(muted);
     try { localStorage.setItem('ww-muted', muted ? '1' : '0'); } catch (e) {}
     if (!muted) { unlock(); sfx.yay(); } else hush();
+    Theme.apply();
   };
-  const gear = html`<${ParentGear} isMuted=${isMuted} toggleMute=${toggleMute}/>`;
+  const [musicOn, setMusicOn] = useState(Theme.on);
+  const toggleMusic = () => { Theme.set(!Theme.on); setMusicOn(Theme.on); unlock(); };
+  const rest = Rest.due();
+  useEffect(() => { Theme.at(scr, rest); }, [scr, rest]);   // quieter inside a game, silent in the games that make their own music and while resting
+  const [prefs, setPrefs] = useState(0);        // re-render after a gear switch
+  const toggleCalm = () => { Calm.set(!Calm.on); setPrefs((n) => n + 1); };
+  const toggleRest = () => { Rest.set(!Rest.on); setPrefs((n) => n + 1); };
+  const gear = html`<${ParentGear} isMuted=${isMuted} toggleMute=${toggleMute} musicOn=${musicOn} toggleMusic=${toggleMusic} toggleCalm=${toggleCalm} toggleRest=${toggleRest}/>`;
   const C = g && g.comp, scene = g && g.scene, ctx = g && ctxFor(g.id, visit, end);
   const o = from.current || { x: 0, y: 0 };
-  return html`<${Home} open=${open} away=${phase === 'game'} back=${back} gear=${gear}/>
+  return html`<${Home} open=${open} away=${phase === 'game'} back=${back} gear=${gear} rest=${rest}/>
     ${g && html`<div class=${'screen game' + (scene ? ' has-scene' : '')} ref=${gameEl} key=${'g' + visit}
         style=${'--bg:' + g.bg + (phase === 'in' && CAN_CLIP && !REDUCED ? `;clip-path:circle(0px at ${o.x}px ${o.y}px)` : '')}>
       ${scene && html`<${SceneBg} kind=${scene}/>`}
@@ -2132,7 +2218,7 @@ function App() {
 /* ---- the built-in games. Map numbers come from educator.md section 5; x.5 = a game that will merge into the one before it. */
 const BUILTIN_ORDER = { balloons: 1, bubbles: 1.5, peek: 2, animals: 3, feed: 4, find: 4.5, sorter: 5, train: 6, music: 7, eats: 8, bath: 11, shapehunt: 12, shadow: 13,
   paint: 15, feedn: 16, count: 16.5, tidy: 17, puzzle: 18, house: 19, vehicles: 19.5, dress: 20, bears: 22, sort: 23, flower: 26, face: 29, cake: 31, daynight: 33 };
-D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id], mini: MINI[m.id], scene: SCENE_OF[m.id] && 'old:' + SCENE_OF[m.id], land: LAND_OF[m.id], order: BUILTIN_ORDER[m.id] ?? 99, tier: 1 }); });
+D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id], mini: MINI[m.id], scene: ART_SCENE_OF[m.id] || (SCENE_OF[m.id] && 'old:' + SCENE_OF[m.id]), land: LAND_OF[m.id], order: BUILTIN_ORDER[m.id] ?? 99, tier: 1 }); });
 
 /* ================= the engine API: window.WW =================
    app.js is one block scope; WW is its only global. Game files (src/games/*.js) take what they need from it:
@@ -2140,6 +2226,8 @@ D.GAME_META.forEach((m) => { if (COMP[m.id]) registerGame({ ...m, ...COMP[m.id],
    src/boot.js renders WW.App after every game file has run. */
 window.WW = Object.assign(window.WW || {}, {
   version: (window.BUILD || {}).ver,
+  Calm, Rest, REST_AFTER, Idle, // gear switches: Calm.on / Calm.set(bool); Rest.on, Rest.runs(), Rest.due()
+  Theme, // the background theme: Theme.on, Theme.set(bool), Theme.level() (0 when off or muted)
   // preact and hooks
   h, html, render, createContext: preact.createContext, Fragment: preact.Fragment,
   useState, useEffect, useLayoutEffect, useRef, useMemo, useContext, useCallback: preactHooks.useCallback, useReducer: preactHooks.useReducer, useErrorBoundary,
@@ -2167,7 +2255,17 @@ window.WW = Object.assign(window.WW || {}, {
 });
 
 ['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (actx && actx.state !== 'running') actx.resume().catch(() => {}); } });
+/* every touch answers: a small ring where the finger lands, also on scenery that does nothing else (qa-r2 T5).
+   Not in the games that draw their own touch feedback (Pop!, Finger Paint, Music Bars) or over the grown-up panel. */
+function tapRing(e) {
+  try {
+    const t = e.target; if (!t || !t.closest || !t.closest('.screen') || t.closest('.pop,.fp,.mb,.panelwrap,.gear')) return;
+    const r = document.createElement('i'); r.className = 'tapring'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+    document.body.appendChild(r); setTimeout(() => r.remove(), 450);
+  } catch (err) {}
+}
+document.addEventListener('pointerdown', (e) => { unlock(); tapRing(e); }, { capture: true, passive: true }); // the first touch anywhere starts the audio (and the theme), also on the map
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (!Idle.on) keepAwake(); if (actx && actx.state !== 'running') actx.resume().catch(() => {}); } });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 }

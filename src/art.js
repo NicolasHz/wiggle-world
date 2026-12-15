@@ -189,6 +189,19 @@ var ART = (function () {
       ${leaf('M44 42C30 34 26 16 32 6C42 12 48 26 48 42Z', '#3fca74', 'M46 40Q40 24 34 10')}${leaf('M56 42C70 34 74 16 68 6C58 12 52 26 52 42Z', '#34b866', 'M54 40Q60 24 66 10')}${leaf('M47 42C44 26 46 12 50 4C54 12 56 26 53 42Z', '#2fa85a')}
       ${P('M50 40C72 40 84 54 80 70C76 84 62 90 54 92Q51 97 50 99Q49 97 46 92C38 90 24 84 20 70C16 54 28 40 50 40Z', '#fffaf3', { o: [40, 54], sc: '#e6e0d4', hl: false },
         Q('M21.6 62C20 50 32 40 50 40C68 40 80 50 78.4 62Q50 70 21.6 62Z', '#b24fc0'))}${HL(34, 50, 4, 6, 20)}` },
+    potato: { top: 46, h: 48, draw: () => {
+      const lf = (x, y, a, c = '#3fca74', s = 1) => html`<g transform=${tr(x, y, s, a)}>${P(ell(0, 0, 7.5, 4.6), c, { o: [-3, -2], hl: false, k: 0.88 })}</g>`;
+      return html`
+      ${BAR('M50 52L50 20M49 40L30 26M51 36L70 22M50 30L38 14', '#2f8a4a', 3)}
+      ${lf(30, 24, -150, '#2fa85a')}${lf(40, 33, -20, '#3fca74')}${lf(60, 41, 20, '#3fca74')}${lf(70, 20, -35, '#34b866')}${lf(62, 29, -160, '#2fa85a')}${lf(38, 12, -110, '#4fd47e')}${lf(50, 15, -85, '#4fd47e')}${lf(22, 33, 175, '#34b866')}
+      ${P('M24 58C32 47 54 45 69 50C84 55 91 70 85 82C79 94 57 95 41 93C24 91 11 81 15 68C16 63 19 60 24 58Z', '#d9a35f', { o: [38, 56], k: 0.86, hl: [34, 59, 5, 3, -25] },
+        html`${L('M44 62q3 2 6 0')}${L('M64 70q3 2 6 0')}${L('M30 78q3 2 6 0')}${L('M52 84q3 2 6 0')}${dotsIn([[58, 60], [36, 70], [70, 82], [22, 70]], 1.6, '#8a5a2b')}`)}`; } },
+    onion: { top: 30, h: 68, draw: () => html`
+      ${P('M42 40C40 26 40 14 43 2C48 5 50 12 50 22L50 40Z', '#7fd160', { o: [42, 20], hl: false }, L('M45 36Q44 20 45 8', DW * 0.9))}${P('M58 40C60 26 60 14 57 2C52 5 50 12 50 22L50 40Z', '#5cbf55', { o: [56, 20], hl: false })}${P('M44 42C38 34 32 24 30 12C37 14 44 22 50 40Z', '#4fb04e', { o: [38, 24], hl: false })}
+      ${L('M46 96q-3 4-6 4M50 97v3M54 96q3 4 6 4', DW)}
+      ${P('M50 30C53 42 82 46 82 70C82 86 68 94 50 94C32 94 18 86 18 70C18 46 47 42 50 30Z', '#eeae45', { o: [38, 56], k: 0.86, hl: [32, 62, 4, 9, 20] },
+        html`${L('M50 34C44 50 36 62 36 92')}${L('M50 34C56 50 64 62 64 92')}${L('M50 34C50 52 50 70 50 94', DW, INK, 0.45)}`)}
+      ${P('M44 34C46 30 54 30 56 34L54 44C52 46 48 46 46 44Z', '#f6e2a8', { o: [48, 34], hl: false, sc: '#d4b56e' })}` },
   };
   function vegDraw(name, p) {
     const v = VEG[name];
@@ -197,7 +210,7 @@ var ART = (function () {
     return html`<g transform=${`translate(0 ${f(dy)})`}>${v.draw()}</g>
       ${P('M4 96Q8 70 50 64Q92 70 96 96Z', '#a8743f', { o: [40, 70], hl: false, sc: '#8a5a2b' }, html`${dotsIn([[22, 84], [40, 78], [62, 82], [78, 88], [50, 90], [30, 92]], 2.2, '#7a4a25')}${L('M16 80q8-4 14 0M64 76q8-4 14 0', DW, '#c98b55', 0.9)}`)}`;
   }
-  ['carrot', 'radish', 'beet', 'turnip'].forEach((n) => def('food', n, { grow: 'true or 0..1: growing in a soil mound (garden rounds)' }, (p) => vegDraw(n, p)));
+  ['carrot', 'radish', 'beet', 'turnip', 'potato', 'onion'].forEach((n) => def('food', n, { grow: 'true or 0..1: growing in a soil mound (garden rounds)' }, (p) => vegDraw(n, p)));
 
   def('food', 'strawberry', {}, () => {
     const seeds = [[34, 44], [50, 42], [66, 44], [26, 58], [42, 58], [58, 58], [74, 58], [34, 72], [50, 72], [66, 72], [42, 84], [58, 84]];
@@ -306,11 +319,25 @@ var ART = (function () {
     ${leaf('M52 16C58 4 72 2 82 8C74 18 62 20 52 16Z', LEAF, 'M55 15Q66 10 78 9')}
   </g>`);
 
-  def('food', 'lettuce', {}, () => html`<g>
-    ${P(bumps(50, 58, 38, 32, 11, 1.25, 10), '#7fd858', { o: [40, 46], hl: false })}
-    ${P(bumps(50, 56, 24, 22, 8, 1.3, 5), '#a8e86e', { o: [44, 48], hl: [40, 46, 5, 3, -30] }, html`${L('M50 74V44')}${L('M50 60l-9-8M50 66l10-9')}`)}
-    ${L('M18 66q10 4 16 0M66 82q8-2 12-8', DW)}
-  </g>`);
+  // leafy lettuce: a loose rosette of ruffled leaves fanning from a pale base, lighter toward the heart
+  def('food', 'lettuce', {}, () => {
+    // ruffled leaf outline: an ellipse whose radius ripples k times around, smoothed with quadratic curves
+    const wavy = (cx, cy, rx, ry, k, amp, ph = 0) => {
+      const N = k * 4, pts = [];
+      for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, r = 1 + amp * Math.sin(k * a + ph); pts.push([cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)]); }
+      let d = '';
+      pts.forEach((p, i) => { const q = pts[(i + 1) % N], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (!i) d += `M${f((pts[N - 1][0] + p[0]) / 2)} ${f((pts[N - 1][1] + p[1]) / 2)}`; d += `Q${f(p[0])} ${f(p[1])} ${f(m[0])} ${f(m[1])}`; });
+      return S(d + 'Z', [cx - rx * (1 + amp), cy - ry * (1 + amp), 2 * rx * (1 + amp), 2 * ry * (1 + amp)]);
+    };
+    const lf = (a, rx, ry, c, o, vein, n = 7) => html`<g transform=${tr(50, 90, 1, a)}>${P(wavy(0, -ry, rx, ry, n, 0.13, a), c, { o: [-rx * 0.35, -ry * 1.25], k: 0.88, hl: false }, vein ? html`${L(`M0 -6V${f(-ry * 1.6)}`)}${L(`M0 ${f(-ry * 0.5)}l${f(-rx * 0.55)} ${f(-ry * 0.3)}M0 ${f(-ry * 0.85)}l${f(rx * 0.55)} ${f(-ry * 0.28)}M0 ${f(-ry * 1.1)}l${f(-rx * 0.4)} ${f(-ry * 0.22)}`, DW * 0.85)}` : null)}</g>`;
+    return html`<g>
+      ${lf(-44, 15, 30, '#4fbf55', 0, true)}${lf(44, 15, 30, '#4fbf55', 0, true)}${lf(0, 16, 36, '#63cf5c', 0, true)}
+      ${lf(-22, 15, 30, '#78db62', 0, true)}${lf(22, 15, 30, '#78db62', 0, true)}
+      ${lf(0, 11, 20, '#b4ee7e', 0, true, 5)}
+      ${P(ell(50, 90, 12, 6), '#f4f4c8', { hl: false, sc: '#dcdca4' })}
+      ${HL(33, 48, 2.6, 7, 28, 0.45)}
+    </g>`;
+  });
 
   // milk carton in 3/4 view, blue top and a milk drop on the front (no text)
   def('food', 'milk', {}, () => html`<g>
@@ -662,12 +689,17 @@ var ART = (function () {
   }
   def('clothes', 'mitten', { c: 'red (default)', c2: 'cuff colour', pat: 'plain|dots|stripes' }, (p) => mitten1(pick(p, 'c', PAL.red), c2of(p), p.pat));
   def('clothes', 'mittens', { c: 'red (default)', c2: 'cuff colour', pat: 'plain|dots|stripes' }, (p) => { const c = pick(p, 'c', PAL.red), c2 = c2of(p); return html`${SC(0.74, 50, 94, () => html`<g transform=${flipX(50)}>${mitten1(dk(c, 0.06), c2, p.pat)}</g>`, -15, -4)}${SC(0.74, 50, 94, () => mitten1(c, c2, p.pat), 13, 2)}`; });
-  function sandal1(c, flip) {
-    const sole = 'M50 8C66 8 71 24 69 44C67 62 71 78 63 90C57 96 43 96 37 90C29 78 33 62 31 44C29 24 34 8 50 8Z';
-    return html`<g transform=${flip ? flipX(50) : null}>${P(sole, '#f0c48a', { o: [44, 30], hl: false, sc: '#d9a866' })}
-      ${P('M30 26Q50 16 70 26L70 40Q50 32 30 40Z', c, { hl: false })}${P('M31 62Q50 56 69 62L69 72Q50 66 31 72Z', c, { hl: false }, F(rr(44, 60, 12, 10, 2), PAL.yellow, DW))}</g>`;
+  // summer sandals, side view: thin sole, open toe, three clear straps and a gold buckle on the ankle strap
+  function sandal1(c) {
+    return html`<g>
+      ${P('M5 29Q3 22 11 21H85Q98 22 96 30Q95 40 84 40H16Q6 40 5 29Z', '#b8804a', { o: [30, 24], hl: false, sc: '#8f5f33' })}
+      ${P('M7 27Q6 20 12 19.5H84Q96 20.5 94 27Q70 31 40 31Q18 31 7 27Z', '#f6d6a0', { o: [30, 22], hl: false, sc: '#dfb678' })}
+      ${BAR('M50 25C50 7 78 7 78 25', c, 5.5)}
+      ${BAR('M14 25V9Q14 3 21 3H40Q46 3 50 12', c, 5)}
+      ${P(rr(24, -2, 11, 10, 2.5), PAL.yellow, { hl: false, w: DW }, L('M29.5 0.5V6', DW * 0.8))}
+    </g>`;
   }
-  def('clothes', 'sandals', { c: 'orange (default) straps' }, (p) => { const c = pick(p, 'c', PAL.orange); return html`${SC(0.82, 50, 52, () => sandal1(c, true), -20, 0)}${SC(0.82, 50, 52, () => sandal1(c, false), 20, 0)}`; });
+  def('clothes', 'sandals', { c: 'orange (default) straps' }, (p) => { const c = pick(p, 'c', PAL.orange); return html`<g transform=${tr(8, 8, 0.9)}>${sandal1(c)}</g><g transform=${tr(1, 50)}>${sandal1(c)}</g>`; });
   def('clothes', 'coat', { c: 'orange (default)' }, (p) => {
     const c = pick(p, 'c', PAL.orange);
     return P('M36 10Q50 20 64 10L84 20L94 70Q95 76 89 76H82L76 46V90Q76 94 72 94H28Q24 94 24 90V46L18 76H11Q5 76 6 70L16 20Z', c, { o: [40, 30], hl: [32, 48, 2.6, 12, 0] }, html`
@@ -960,13 +992,13 @@ var ART = (function () {
       ${P(rr(38, 42, 24, 52, 6), c, { hl: [43, 52, 1.6, 9, 0] }, html`${L('M38 54L62 46M38 68L62 60M38 82L62 74', 4, CREAM, 0.9)}`)}
     </g>`;
   });
-  def('home', 'cake', { c: 'pink (default) icing' }, (p) => {
+  def('home', 'cake', { c: 'pink (default) icing', candles: 'false leaves the top bare so a game can place its own candles' }, (p) => {
     const c = pick(p, 'c', PAL.pink);
     return html`<g>
       ${P(ell(50, 88, 46, 8), '#d6dcea', { hl: false })}
       ${P('M12 50H88V84Q88 88 84 88H16Q12 88 12 84Z', '#ffe1a6', { o: [36, 60], hl: false }, html`${Q('M12 64H88V70H12Z', PAL.red)}`)}
       ${P('M10 48Q10 36 22 36H78Q90 36 90 48V54Q84 60 78 54Q72 64 64 54Q57 62 50 54Q43 62 36 54Q28 64 22 54Q16 60 10 54Z', c, { o: [40, 42], hl: [26, 42, 10, 2.4, 0] })}
-      ${[30, 50, 70].map((x) => html`${P(rr(x - 3.5, 16, 7, 20, 3), PAL.blue, { hl: false })}${P(`M${x} 2Q${x + 7} 10 ${x + 3.5} 14Q${x} 17 ${x - 3.5} 14Q${x - 7} 10 ${x} 2Z`, PAL.orange, { hl: false })}`)}
+      ${p.candles === false ? null : [30, 50, 70].map((x) => html`${P(rr(x - 3.5, 16, 7, 20, 3), PAL.blue, { hl: false })}${P(`M${x} 2Q${x + 7} 10 ${x + 3.5} 14Q${x} 17 ${x - 3.5} 14Q${x - 7} 10 ${x} 2Z`, PAL.orange, { hl: false })}`)}
     </g>`;
   });
   def('pond', 'tinCan', {}, () => html`<g>
@@ -1288,6 +1320,20 @@ var ART = (function () {
       ${BAR('M8 34A27 16 0 1 1 62 34A27 16 0 1 1 8 34Z', c, 5)}
     </g>`;
   });
+  // big flat lily pad lying on the water (3/4 view like plate side) with one pink flower; room on top for a duck and a frog
+  def('pond', 'lilyPad', { c: 'green (default) pad' }, (p) => {
+    const c = pick(p, 'c', '#3fb566'), rim = dk(c, 0.2), vn = dk(c, 0.3);
+    const ray = (a) => { const r = a * Math.PI / 180; return `M50 58L${f(50 + 39 * Math.cos(r))} ${f(58 + 18.5 * Math.sin(r))}`; };
+    return html`<g>
+      ${P('M4 58Q5 78 50 86Q95 78 96 58Z', rim, { o: [30, 64], hl: false })}
+      ${P('M50 58L81 41.6A46 22 0 1 0 95.4 53.2Z', c, { o: [32, 46], k: 0.9, hl: [64, 66, 9, 2.4, -6] },
+        L([160, 205, 250, 295, 20, 60, 100, 130].map(ray).join(''), DW * 0.85, vn, 0.5))}
+      ${P('M24 54C14 53 11 44 12 38C19 40 25 46 24 54Z', '#f2679a', { o: [18, 48], hl: false, w: DW })}
+      ${P('M24 54C34 53 37 44 36 38C29 40 23 46 24 54Z', '#f2679a', { o: [30, 48], hl: false, w: DW })}
+      ${P('M24 55C17 49 17 39 24 31C31 39 31 49 24 55Z', '#ff9ec4', { o: [21, 46], hl: false, w: DW })}
+      ${dot(24, 53, 2.4, PAL.yellow)}
+    </g>`;
+  });
   def('room', 'window', { weather: "'sun' (default) | 'snow' | 'night'" }, (p) => {
     const w = p.weather || 'sun', sky = w === 'night' ? '#2f3b78' : w === 'snow' ? '#c9d6ea' : '#9fd8ff';
     let view;
@@ -1338,7 +1384,7 @@ var ART = (function () {
     const n = shapes.length, cw = 124, W = n * cw + 28, H = 196, wood = PAL.wood, back = '#f6d8ae';
     const box = (i) => [14 + i * cw + 12, 34, 100, 100];
     const hole = (t, i, glow) => { const [x, y] = box(i), d = (SHAPE_D[t] || SHAPE_D.circle)(); return html`<g transform=${`translate(${x} ${y})`}>
-      ${glow && html`<path d=${d} fill="none" stroke=${PAL.yellow} stroke-width="16" stroke-linejoin="round" opacity=".85"/>`}
+      ${glow && html`<path d=${d} fill="none" stroke="#fff" stroke-width="30" stroke-linejoin="round" opacity=".95"/><path d=${d} fill="none" stroke=${PAL.yellow} stroke-width="22" stroke-linejoin="round" opacity=".9"/>`}
       <path d=${d} fill="#4b3a5e"/><path d=${d} fill="#6b5a80" transform=${about(50, 30, 0.86)}/>
       <path d=${d} fill="none" stroke="#fff3dc" stroke-width="7" stroke-linejoin="round" opacity=".9"/>
       <path d=${d} fill="none" stroke=${INK} stroke-width=${VW * 0.8} stroke-linejoin="round"/></g>`; };
@@ -1652,6 +1698,59 @@ var ART = (function () {
   }
   ['bunny', 'dog', 'cat', 'monkey', 'mouse', 'cow', 'pig', 'duck', 'sheep', 'chicken', 'horse', 'bear', 'penguin', 'fox', 'lion', 'owl'].forEach((n) =>
     def('animal', n, { mood: MOODS.join('|'), c: 'recolour (Find My Twin)' }, (p) => animalIn100(n, p)));
+  /* ---------- 51 restyle: the few drawings the nine older games still needed ----------
+     bush, mud, bathtub, bud, bloom, and the kid's face (in parts, so My Face can make each part tappable). */
+  const BUSH_G = '#3fa860';
+  def('nature', 'bush', { c: 'green (default) leaves' }, (p) => {
+    const c = pick(p, 'c', BUSH_G);
+    return html`<g>
+      ${P('M12 93A15 15 0 0 1 7 68A17 17 0 0 1 27 45A21 21 0 0 1 63 30A19 19 0 0 1 87 53A12 12 0 0 1 90 68A20 20 0 0 1 88 93Z', c, { o: [38, 44], k: 0.88, hl: [30, 42, 7, 3.6, -35] },
+        html`${L('M22 66q5 5 10 2M52 48q5 5 10 2M70 70q5 5 10 2M34 84q5 4 10 1', DW, dk(c, 0.32), 0.6)}${dot(60, 66, 3, PAL.red)}${dot(40, 60, 3, PAL.red)}${dot(78, 84, 3, PAL.red)}`)}
+    </g>`;
+  });
+  def('home', 'mud', { c: 'brown (default)' }, (p) => {
+    const c = pick(p, 'c', '#8b5a3c');
+    return html`<g>${P('M50 12Q66 8 72 25Q94 25 90 47Q99 67 79 77Q70 94 50 87Q30 96 21 77Q3 67 11 47Q5 27 27 25Q33 10 50 12Z', c, { o: [42, 40], k: 0.88, hl: [34, 30, 7, 3.2, -30] },
+      html`${dot(66, 52, 5, dk(c, 0.3), 0.6)}${dot(36, 60, 4, dk(c, 0.3), 0.6)}${dot(56, 68, 3, dk(c, 0.3), 0.6)}`)}</g>`;
+  });
+  def('home', 'bathtub', { foam: 'true adds a heap of bubbles on the rim (default false)' }, (p) => html`<g>
+    ${P(circ(22, 91, 5.5), '#c7c1d6', { hl: false })}${P(circ(78, 91, 5.5), '#c7c1d6', { hl: false })}
+    ${BAR('M12 40V26Q12 20 20 20H28', '#c7c1d6', 5)}
+    ${P('M6 46H94L89 74Q85 91 66 91H34Q15 91 11 74Z', '#f4f7ff', { sc: '#cddcf0', o: [30, 50], k: 0.9, hl: [24, 60, 5, 2.6, -30] }, Q('M9 60H91L89.4 68H10.6Z', '#8cc8ff'))}
+    ${P(rr(2, 38, 96, 12, 6), '#ffffff', { sc: '#dde6f5', o: [20, 40], k: 0.92, hl: [22, 42, 6, 1.8, 0] })}
+    ${p.foam ? html`${[[18, 36, 9], [34, 29, 11], [54, 32, 10], [70, 28, 9], [84, 36, 8]].map(([x, y, r]) => P(circ(x, y, r), '#ffffff', { sc: '#d6e6f7', o: [x - 3, y - 3], k: 0.86, hl: [x - 3, y - 3, 2.4, 1.4, -30] }))}
+      ${[[44, 14, 4.5], [76, 14, 3.5], [24, 18, 3.4]].map(([x, y, r]) => P(circ(x, y, r), '#d8efff', { sc: '#a8d4f5', hl: [x - 1, y - 1, 1.3, 0.8, -30], w: SW * 0.7 }))}` : null}
+  </g>`);
+  def('nature', 'bud', { c: 'pink (default) petals' }, (p) => {
+    const c = pick(p, 'c', PAL.pink);
+    return html`<g>
+      ${P('M50 10C74 26 78 58 50 88C22 58 26 26 50 10Z', c, { o: [44, 34], k: 0.88, hl: [40, 30, 3, 8, 15] }, L('M50 22Q46 48 50 70', DW, dk(c, 0.3), 0.55))}
+      ${P('M50 92C28 92 18 70 22 52C38 58 50 72 50 92Z', '#34b866', { hl: false })}${P('M50 92C72 92 82 70 78 52C62 58 50 72 50 92Z', '#2fa85a', { hl: false })}
+    </g>`;
+  });
+  def('nature', 'bloom', { c: 'pink (default) petals', face: 'false hides the smile' }, (p) => {
+    const c = pick(p, 'c', PAL.pink);
+    return html`<g>
+      ${[0, 60, 120, 180, 240, 300].map((a) => { const x = 50 + 24 * Math.cos((a - 90) * Math.PI / 180), y = 50 + 24 * Math.sin((a - 90) * Math.PI / 180); return P(circ(x, y, 16), c, { o: [x - 5, y - 5], k: 0.88, hl: false }); })}
+      ${P(circ(50, 50, 16), PAL.yellow, { hl: [44, 43, 4, 2.4, -35] }, p.face === false ? null : face(50, 50, 0.95))}
+    </g>`;
+  });
+
+  /* kid's face, drawn in 100 box in parts; part(name, g) lets a game wrap each part (tap target).
+     names: ears, head, hair, cheeks, eyes, nose, mouth. Used whole as the 'kidFace' object. */
+  const SKIN = '#ffc994', SKIN_D = '#f0a877', HAIR = '#8a4b2a';
+  function kidFaceG(part = (n, g) => g) {
+    return html`<g>
+      ${part('ears', html`${P(circ(13, 58, 9), '#f6b47e', { o: [11, 55], hl: false }, dot(13, 58, 4, '#e8955a'))}${P(circ(87, 58, 9), '#f6b47e', { o: [85, 55], hl: false }, dot(87, 58, 4, '#e8955a'))}`)}
+      ${P(circ(50, 57, 35), SKIN, { sc: SKIN_D, o: [43, 48], k: 0.9, hl: [33, 44, 6, 3.4, -35] })}
+      ${part('hair', html`${P(circ(50, 12, 6.4), HAIR, { hl: false })}${P('M16 52C10 22 32 9 50 10C68 9 90 22 84 52C79 42 71 36 63 35C65 40 63 44 59 46C53 38 41 36 35 38C37 42 35 46 31 47C27 42 22 44 16 52Z', HAIR, { o: [40, 26], k: 0.9, hl: [32, 22, 6, 2.6, -30] })}`)}
+      ${part('cheeks', html`${Q(ell(26, 72, 6.5, 4), '#ff7fa0', 0.6)}${Q(ell(74, 72, 6.5, 4), '#ff7fa0', 0.6)}`)}
+      ${part('eyes', html`${F(ell(36, 58, 7.2, 8.2), '#fff', SW * 0.7)}${F(ell(64, 58, 7.2, 8.2), '#fff', SW * 0.7)}${dot(37.4, 60, 4.4)}${dot(65.4, 60, 4.4)}${dot(38.8, 58, 1.6, '#fff')}${dot(66.8, 58, 1.6, '#fff')}`)}
+      ${part('nose', P(ell(50, 70, 5.6, 4.2), '#f09a6a', { sc: '#d8794a', o: [48, 68], hl: [48, 68.6, 1.8, 1, -20] }))}
+      ${part('mouth', html`${F('M37 79Q50 94 63 79Q50 84 37 79Z', '#c2334f', SW * 0.7)}${Q('M44 85.5Q50 89 56 85.5Q50 83.4 44 85.5Z', '#ff7f96')}`)}
+    </g>`;
+  }
+  def('game', 'kidFace', {}, () => kidFaceG());
 
   /* ================= BUILD IT: vehicles and a house =================
      ART.vehicles.car = { viewBox, parts: [{ id, box, view(o), ghost(o) }], whole(o), build(placedIds, o), part(id, o) }
@@ -1673,17 +1772,29 @@ var ART = (function () {
       build: (placed = [], o = {}) => svg(spec.order.map((id) => draw(id, o, !placed.includes(id))), o),
       part: (id, o = {}) => svg(draw(id, o, !!o.ghost), o, spec.parts[id].box.join(' ')),
       extent: spec.extent,
-      _all: (o, sw) => spec.order.map((id) => draw(id, o, false, sw)),
+      _all: (o, sw) => (spec.toy || spec.order).map((id) => draw(id, o, false, sw)),
     };
   }
   const VEH = {};
+  // the car: 10 parts. cab, body, 2 wheels, front light (the first five), then door, back light, 2 bumpers and the exhaust.
+  // The two bumpers are drawn identical (like the wheels), so either fits either end. `toy` = the parts the 100-box toy draws.
+  const bumper = (x) => P(rr(x, 132, 38, 21, 10), PAL.grey, { o: [x + 10, 138], k: 0.88, hl: [x + 10, 137.5, 6.5, 2.2, 0] }, html`${dot(x + 8.5, 142.5, 2)}${dot(x + 29.5, 142.5, 2)}`);
   VEH.car = makeBuild('car', {
-    order: ['cab', 'body', 'wheel1', 'wheel2', 'light'], extent: [12, 34, 284, 152],
+    viewBox: '-26 0 326 200',
+    order: ['exhaust', 'cab', 'body', 'bumper1', 'bumper2', 'door', 'wheel1', 'wheel2', 'light', 'lightB'], extent: [12, 34, 284, 152],
+    toy: ['cab', 'body', 'wheel1', 'wheel2', 'light', 'lightB'],
     parts: {
       cab: { box: [58, 32, 188, 66], draw: (o) => P('M64 94L94 46Q100 38 110 38H184Q196 38 204 48L240 94Z', pick(o, 'c', PAL.red), { o: [130, 50], hl: false },
         html`${F(rp([[98, 88], [114, 54], [146, 54], [146, 88]], 5), '#bfe6ff', DW)}${F(rp([[156, 54], [186, 54], [214, 88], [156, 88]], 5), '#bfe6ff', DW)}${HL(122, 66, 3, 9, 25, 0.7)}${HL(172, 66, 3, 9, 25, 0.7)}`) },
       body: { box: [10, 86, 280, 74], draw: (o) => { const c = pick(o, 'c', PAL.red); return P('M32 92H258Q282 92 284 114V138Q284 154 268 154H252A36 36 0 0 0 180 154H122A36 36 0 0 0 50 154H32Q16 154 16 138V108Q16 92 32 92Z', c, { o: [100, 100], k: 0.94, hl: [40, 102, 16, 3, 0] },
-        html`${Q('M16 118H284V127H16Z', lt(c, 0.35))}${L('M150 96V146')}${F(rr(160, 104, 16, 6, 3), dk(c, 0.3), DW * 0.7)}${F(rr(15, 100, 9, 14, 3), PAL.orange, DW * 0.7)}`); } },
+        html`${Q('M16 118H284V127H16Z', lt(c, 0.35))}`); } },
+      // the door: a panel with a round window and a handle, in the gap between the wheels
+      door: { box: [126, 93, 50, 58], draw: (o) => { const c = pick(o, 'c', PAL.red);
+        return html`<g>${P(rr(130, 97, 42, 51, 10), c, { o: [140, 107], k: 0.92, hl: false }, html`${F(rr(146, 133, 17, 6, 3), dk(c, 0.3), DW * 0.7)}`)}${P(circ(151, 114, 10), '#bfe6ff', { flat: true, w: DW }, html`${HL(147, 110, 2.4, 4.6, 35, 0.8)}`)}</g>`; } },
+      lightB: { box: [3, 91, 29, 34], draw: () => P(rr(9, 96, 18, 24, 7), PAL.orange, { o: [14, 102], k: 0.9, hl: [14, 103, 2.4, 6, 0] }, Q(rr(14, 104, 8, 11, 3), '#ffd9a0')) },
+      bumper1: { box: [-5, 126, 46, 31], draw: () => bumper(-2) },
+      bumper2: { box: [257, 126, 46, 31], draw: () => bumper(262) },
+      exhaust: { box: [-30, 150, 84, 32], draw: () => html`<g>${F(circ(-10, 169, 7.5), '#f1eef8', DW)}${F(circ(-20, 159, 5.5), '#f1eef8', DW)}${P(rr(8, 161, 42, 14, 5), '#8d86a3', { o: [22, 165], k: 0.88, hl: [24, 164, 9, 1.8, 0] })}${P(rr(2, 157, 10, 22, 4), PAL.grey, { o: [5, 162], k: 0.88, hl: [5.5, 162, 1.6, 5, 0] })}</g>` },
       wheel1: { box: [50, 116, 72, 72], draw: () => wheel(86, 152, 30) },
       wheel2: { box: [180, 116, 72, 72], draw: () => wheel(216, 152, 30) },
       light: { box: [256, 90, 40, 40], draw: () => P(circ(276, 110, 14), PAL.yellow, { hl: [272, 105, 4, 2.6, -35] }, Q(circ(276, 110, 7), '#fff3a8')) },
@@ -1703,7 +1814,11 @@ var ART = (function () {
   VEH.train = makeBuild('train', {
     order: ['chimney', 'body', 'cab', 'wheel1', 'wheel2'], extent: [18, 28, 272, 162],
     parts: {
-      chimney: { box: [184, 28, 68, 56], draw: () => P('M206 82V56H196L190 34H246L240 56H230V82Z', '#5b5470', { o: [214, 44], hl: [204, 44, 3, 6, 0] }) },
+      chimney: { box: [184, 28, 68, 56], draw: () => GHOST ? P('M191 31H245Q249 31 249 35Q249 39 245 39H244Q233 47 233 60L237 84H199L203 60Q203 47 192 39H191Q187 39 187 35Q187 31 191 31Z', '#5b5470') : html`
+        ${P('M205 54H231L237 84H199Z', '#5b5470', { o: [210, 60], hl: false })}
+        ${P('M203.6 63H232.4L234 73H202Z', PAL.yellow, { hl: false, w: DW })}
+        ${P('M203 60Q203 47 192 38H244Q233 47 233 60Z', '#5b5470', { o: [208, 46], hl: [205, 48, 2.4, 6, 20] })}
+        ${P(rr(187, 31, 62, 8, 4), dk('#5b5470', 0.18), { o: [200, 33], hl: false })}` },
       body: { box: [24, 56, 268, 96], draw: (o) => { const c = pick(o, 'c', PAL.red); return html`
         ${P('M140 80Q140 62 156 62Q172 62 172 80Z', PAL.gold, { hl: false })}
         ${P(rr(104, 78, 160, 54, 27), c, { o: [170, 92], k: 0.94, hl: [130, 88, 20, 3.4, 0] }, html`${L('M150 80V130M206 80V130', SW * 0.9, dk(c, 0.3), 0.9)}`)}
@@ -1931,6 +2046,7 @@ var ART = (function () {
     scenes: typeof SCENE_LIST !== 'undefined' ? SCENE_LIST : [],
     wiggle: typeof wiggle !== 'undefined' ? wiggle : () => null,
     wiggleG: typeof wiggleG !== 'undefined' ? wiggleG : () => null,
+    kidFace: typeof kidFaceG !== 'undefined' ? kidFaceG : null,
     shelf: typeof shelf !== 'undefined' ? shelf : null,
     shapeBox: typeof shapeBox !== 'undefined' ? shapeBox : null,
     styleFor,

@@ -99,7 +99,7 @@ Objects for each Shape Shelf cubby:
 
 - `toyBox({ open: true, fill: 'teddy' })` shows the lid up with one example peeking out. `toyBox({ lid: false })` plus
   `toyBoxLid()` (same 100 box, hinge on the back edge at (50, 38)) lets the lid be animated separately.
-- `carrot`, `radish`, `beet`, `turnip` take `grow: true` (only the top shows) or `grow: 0..1` (how much root shows above
+- `carrot`, `radish`, `beet`, `turnip`, `potato`, `onion` take `grow: true` (only the top shows) or `grow: 0..1` (how much root shows above
   the soil mound). Without `grow` they are the pulled-out food.
 - `basket({ fill: 'apples' | 'strawberries' | any object name })` shows its contents peeking out.
 - `window({ weather: 'sun' | 'snow' | 'night' })`.
@@ -119,11 +119,11 @@ Objects for each Shape Shelf cubby:
 - `wagon` is the open Color Train car; `cart` is the pull wagon.
 - `toyCar`, `bus` and `toyTruck` share a side-on outline with two wheels (Shadow Match level 4).
 
-## Objects: ART.obj (163)
+## Objects: ART.obj (166)
 
 Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="0 0 100 100">`. Common props on all of them: `size: 'big' | 'little' | number` (little = 0.62, standing on the ground line), `shadow: true` (solid dark silhouette), `ghost: true` (faint spot or hollow), `grey: true` (no colour), `cls`. `ART.g(NAME, props)` returns the same drawing as an svg `<g>` for composing.
 
-### Food (25)
+### Food (27)
 
 | name | props |
 |---|---|
@@ -133,6 +133,8 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `radish` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
 | `beet` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
 | `turnip` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
+| `potato` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
+| `onion` | `grow`: true or 0..1: growing in a soil mound (garden rounds) |
 | `strawberry` | none |
 | `cheese` | none |
 | `cheeseWedge` | none |
@@ -265,7 +267,7 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `paintPot` | `c`: red (default), any colour, or 'rainbow' |
 | `brush` | `c`: blue (default) paint |
 | `candle` | `c`: blue (default); `lit`: false hides the flame |
-| `cake` | `c`: pink (default) icing |
+| `cake` | `c`: pink (default) icing; `candles`: false leaves the top bare so a game can place its own candles |
 | `pillow` | `c`: blue (default) |
 | `chair` | `c`: pink (default) cushion |
 | `door` | `c`: blue (default) door; `c2`: keyhole plate colour (default = c); `open`: true shows it open |
@@ -300,7 +302,7 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `toolbox` | `c`: red (default) |
 | `window` | `weather`: 'sun' (default) | 'snow' | 'night' |
 
-### Pond clean-up (4)
+### Pond clean-up (5)
 
 | name | props |
 |---|---|
@@ -308,6 +310,7 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `tinCan` | none |
 | `bottle` | `c`: green (default) glass |
 | `pondNet` | `c`: yellow (default) rim |
+| `lilyPad` | `c`: green (default) pad |
 
 ### Nature (18)
 
@@ -341,6 +344,17 @@ Every object: `ART.obj.NAME(props)` returns `<svg class="art art-NAME" viewBox="
 | `domino` | `n`: 1, 2 or 3 dots; `c`: dot colour (default ink) |
 | `bubble` | `fruit`: optional object name floating inside (Pop! level 3) |
 
+### Restyle additions (part 51-restyle.js, for the nine older games)
+
+| name | props |
+|---|---|
+| `bush` | `c`: green (default); round hedge with three red berries, used by Peekaboo |
+| `mud` | `c`: brown (default); a mud splat, used by Bath Time |
+| `bathtub` | `foam`: true adds a heap of bubbles on the rim (default false) |
+| `bud` | `c`: pink (default); closed flower bud with two sepals, Grow a Flower stage |
+| `bloom` | `c`: pink (default); `face`: false hides the smile; flower head only (no stem) |
+| `kidFace` | none; a child's face for My Face. `ART.kidFace(part)` is also exported: `part(name, vnode)` wraps each of `ears`, `hair`, `cheeks`, `eyes`, `nose`, `mouth` so a game can make it tappable; the head is not wrapped |
+
 ### Aliases (older names, not in ART.list)
 
 `hat` -> `beanie`, `sunhat` -> `sunHat`, `partyhat` -> `partyHat`, `bowtie` -> `bowTie`, `toybox` -> `toyBox`, `fishbowl` -> `fishBowl`, `can` -> `tinCan`, `paint` -> `paintPot`, `wardrobe` -> `closet`, `boot` -> `oldBoot`, `car` -> `toyCar`, `truck` -> `toyTruck`, `train` -> `toyTrain`, `honeyPot` -> `honey`, `watermelonSlice` -> `watermelon`, `pizzaSlice` -> `pizza`, `bowlFood` -> `bowl`, `kitty` -> `cat`, `puppy` -> `dog`
@@ -355,7 +369,7 @@ Moods: `happy`, `open`, `waiting`, `eating`, `sleepy`.
 
 | build | viewBox | parts (draw order) and boxes [x, y, w, h] |
 |---|---|---|
-| `car` | `0 0 300 200` | `cab` [58, 32, 188, 66], `body` [10, 86, 280, 74], `wheel1` [50, 116, 72, 72], `wheel2` [180, 116, 72, 72], `light` [256, 90, 40, 40] |
+| `car` | `-26 0 326 200` | `exhaust` [-30, 150, 84, 32], `cab` [58, 32, 188, 66], `body` [10, 86, 280, 74], `bumper1` [-5, 126, 46, 31], `bumper2` [257, 126, 46, 31], `door` [126, 93, 50, 58], `wheel1` [50, 116, 72, 72], `wheel2` [180, 116, 72, 72], `light` [256, 90, 40, 40], `lightB` [3, 91, 29, 34]. 10 parts. The two wheels and the two bumpers are identical (either spot). The toy car (`toyCar`) leaves out the door, the bumpers and the exhaust, so it stays simple at 100 px. |
 | `truck` | `0 0 300 200` | `box` [12, 28, 178, 92], `cab` [184, 40, 108, 82], `body` [8, 110, 284, 50], `wheel1` [46, 118, 68, 68], `wheel2` [194, 118, 68, 68] |
 | `train` | `0 0 300 200` | `chimney` [184, 28, 68, 56], `body` [24, 56, 268, 96], `cab` [16, 26, 114, 108], `wheel1` [58, 122, 68, 68], `wheel2` [158, 122, 68, 68] |
 | `boat` | `0 0 300 200` | `sail` [166, 6, 110, 116], `cab` [44, 66, 124, 58], `body` [8, 112, 284, 70], `ring1` [78, 124, 44, 44], `ring2` [198, 124, 44, 44] |
@@ -363,7 +377,7 @@ Moods: `happy`, `open`, `waiting`, `eating`, `sleepy`.
 
 ## Scenes: ART.scene(kind)
 
-`meadow`, `farm`, `kitchen`, `bedroom`, `bathroom`, `beach`, `garage`, `garden`, `snowy`, `picnic`, `pond`, `playroom`
+`meadow`, `farm`, `kitchen`, `bedroom`, `bathroom`, `beach`, `garage`, `garden`, `snowy`, `picnic`, `pond`, `playroom`, `nursery`, `hall`, `studio`, `kidsroom`
 
 
 ## Names for each Release 1 game (release1-plan.md)

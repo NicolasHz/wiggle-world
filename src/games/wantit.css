@@ -40,6 +40,10 @@
 .want-garden .want-bg{position:fixed;inset:0;z-index:-1}
 .want-bg svg{position:absolute;inset:0;width:100%;height:100%}
 .want-garden .want-who{align-items:flex-end;height:min(46vmin,94%)}
+/* the wish is in the bubble, as on the other levels (qa-r2 WA1: the clue in the basket was too small); here the bubble is on Bunny's left, mirrored, and the basket on the right */
+.want-garden .want-bubble{order:-1;align-self:flex-start;margin:-2vmin -4vmin 0 0;transform-origin:86% 90%}
+.want-garden .want-bubble>svg{transform:scaleX(-1)}
+.want-garden .want-wish{left:18%}
 .want-basket{position:relative;flex:none;height:60%;aspect-ratio:1;margin-left:-3vmin;transform-origin:50% 90%}
 .want-basket>svg{width:100%;height:100%;display:block;overflow:visible}
 .want-got{position:absolute;left:40%;top:-8%;width:44%;aspect-ratio:1;animation:want-pop .3s ease-out}
@@ -54,4 +58,6 @@
 .want-veg svg,.want-it svg{width:100%;height:100%;display:block;overflow:visible}
 .want-it{width:100%;height:100%}
 .want-carrot svg{transform:rotate(-38deg)} /* the carrot is drawn lying diagonally: stand it up like the others */
+.want-veg.want-onion svg{transform:translateY(-20%)}.want-veg.want-potato svg{transform:translateY(-24%)} /* in the soil bed: lifted so the onion's and the potato's own colour shows above the mound */
+.want-got.want-onion svg,.want-got.want-potato svg{transform:none}
 @media (prefers-reduced-motion:reduce){.want-use{animation:none}}

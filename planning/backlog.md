@@ -2,24 +2,25 @@
 
 Ideas from the owner to pick up after Release 1. Each entry says what he saw, how the code works today, and a suggested change.
 
-## Build It: more parts to build the car (owner, Dec 14)
+## Build It: more parts to build the car (owner, Dec 14) - DONE (r2-buildit)
 
 **What he saw:** in the car game, the only parts to add were the two wheels.
 
-**How it works today** (`src/games/buildit.js`, `PLAN`; parts in `src/art.js`, `VEH.car`):
-- **L1:** the car's body, cabin and light are already there; the child adds the 2 wheels.
-- **L2:** the child adds 2 wheels and the cabin.
-- **L3:** a truck: 2 wheels, the cab and the load box.
-- **L4 and L5:** train, boat and house with all 5 parts, and at L5 an odd part that goes to the toolbox.
-- The car has only 5 parts in total: `cab`, `body`, `wheel1`, `wheel2`, `light`.
+**What changed** (`src/games/buildit.js`, `CAR_SETS` and `PLAN`; parts in `planning/art-tools/parts/60-vehicles.js`, `VEH.car`):
+- **The car now has 10 parts:** `exhaust`, `cab`, `body`, `bumper1`, `bumper2` (front and back, drawn the same), `door` (with a round window), `wheel1`, `wheel2`, `light` (front, yellow) and `lightB` (back, orange). Each has a `box`, a view and a dashed ghost. The two wheels and the two bumpers are interchangeable (`PAIR`).
+- **Six levels, one new idea each** (education review BI1):
 
-A child still on L1 (it moves up after two clean runs) only ever adds wheels, so the car feels like "a wheels game".
+| Level | Builds | Given | Tray parts | New idea |
+|---|---|---|---|---|
+| L1 | car | body and the rest except 2 | 2 | rotating pair; the same pair never twice in a row |
+| L2 | car | all except 3 | 3 | one more missing part |
+| L3 | truck | body | 4 | another vehicle (two wheels, cab, load) |
+| L4 | train, boat, house, car | the body (house: the wall) | 4 (car: 9) | a build in a random order, more parts |
+| L5 | the same | the body (house: the wall) | 5 (car: 10) | one odd part from another build goes in Bear's toolbox |
+| L6 | truck, train, boat, house, car | nothing | 5 (car: 10) plus the odd part | the body is missing too: the whole build from nothing |
 
-**Suggested change:**
-1. **Vary the missing parts at L1.** Keep 2 parts per round, but rotate which ones are missing: wheels one round, then the cabin and the light, then a wheel and the light. Still one idea per level and still errorless, but the child sees that a car has many parts.
-2. **Add more car parts to the art set**, each with a shape a 2-year-old can tell apart: door (with a round window), front bumper, back bumper, exhaust pipe, roof rack or spoiler, and a back light. That gives the car 8 to 10 parts. Use 2 parts at L1, 3 at L2, 4 or 5 at L3, and the whole car at the top levels. Add them in `planning/art-tools/parts/` (the `VEH.car` spec), rebuild `src/art.js` with `planning/art-tools/build.sh`, and give each part a `box` so it has a target outline.
-3. **Keep the toddler rules:**
-   - Every part's tray tile stays at least 96 px.
-   - Parts that look the same fit either spot (as the two wheels do now).
-   - Each level adds one idea.
-   - Update `tests/games/buildit_test.py` for the new part counts.
+  The anchor (body or wall) is given at L1 to L5 and removed only at L6. The odd part is not there before L5 and arrives alone. L6 changes one thing: the anchor goes. The car has 9 parts to add at L4 and L5 with only the body given. That is a big step from L3, but a part always goes on a spot it fits, so nothing can go wrong, and with a 6-level ladder it is the only way to keep one idea per level. The owner may prefer a smaller car at L4 (give the cab and a light).
+- **Toolbox and empty spots** (UI review V4): the toolbox shows its dashed target panel only at L5 and L6, which are the levels that use it. Empty spots now have a darker dashed outline (4 px in screen pixels, about 4:1 on the pale panel) and a soft flat tint, in all five builds.
+- **Not added:** a spoiler or roof rack. Ten parts already meets "8 to 10"; a rack on the cab roof would need a taller cab box. It can be added later as one more entry in the spec.
+- The toy car (`toyCar`, used by Shadow Match and Tidy Up) draws the car without the door, bumpers and exhaust, so it stays simple at 100 px.
+- Possible follow-up: the bumper outlines are small, so their dashes are few. If a child struggles to see them, thicken only the ghost stroke of small parts.

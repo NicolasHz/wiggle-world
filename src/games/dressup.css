@@ -7,7 +7,12 @@
 .dru-who{position:relative;flex:none;height:min(58vmin,97%);aspect-ratio:200/304;pointer-events:auto;border-radius:28px;transform-origin:50% 100%;animation:dru-in .5s cubic-bezier(.2,.8,.3,1) backwards}
 .dru-body{width:100%;height:100%;transform-origin:50% 92%}
 .dru-body>svg{width:100%;height:100%;display:block;overflow:visible}
+/* levels 2-4: three generous targets over the friend (head, body, feet), wider than the friend itself */
+.dru-band{position:absolute;left:-14%;width:128%;border-radius:28px}
+.dru-band.hint{box-shadow:0 0 0 6px rgba(255,255,255,.95),0 0 0 12px rgba(255,210,61,.9);animation:dru-hint .5s ease-in-out 2}
+@keyframes dru-hint{50%{transform:scale(1.05)}}
 /* a tap on a worn thing takes it off */
+.dru-zone{z-index:1}
 .dru-zone{position:absolute;border-radius:16px}
 /* wrong-weather try-on (1 s): too hot = slow puffing, too cold = a quick shiver */
 .dru-who.hot .dru-body{animation:dru-hot 1s ease-in-out}
@@ -15,5 +20,6 @@
 @keyframes dru-in{from{transform:translateX(-30vw);opacity:0}}
 @keyframes dru-hot{0%,100%{transform:none}25%{transform:scale(1.05,.95)}50%{transform:scale(.97,1.03)}75%{transform:scale(1.05,.95)}}
 @keyframes dru-cold{0%,100%{transform:none}25%{transform:translateX(-2.2%) rotate(-1.5deg)}75%{transform:translateX(2.2%) rotate(1.5deg)}}
-@media (orientation:portrait){.dru-scene{justify-content:center;padding-left:0}.dru-door{width:min(34vmin,40%)}}
+/* portrait: the friend uses the height (about 78vmin tall, so about 50vmin wide) and the door stays a smaller thing beside it */
+@media (orientation:portrait){.dru-scene{justify-content:center;padding-left:0;padding-bottom:2vmin}.dru-door{width:min(30vmin,36%)}.dru-who{height:min(78vmin,97%)}}
 @media (prefers-reduced-motion:reduce){.dru-who{animation:none}}

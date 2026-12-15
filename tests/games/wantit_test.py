@@ -25,6 +25,7 @@ def rule(lv, x):
     if lv == 3:
         if not (x['garden'] and x['soil'] and x['gardenBg'] and x['veg'] == 3 and len(x['tray']) == 3): p.append('no garden round')
         if x['tray'].count(x['basket']) != 1: p.append('basket vegetable not among the plants once')
+        if x['wish'] != x['basket']: p.append(f'garden: the thought bubble shows {x["wish"]}, not the wanted vegetable')
         if 'beet' in x['tray'] and 'turnip' in x['tray']: p.append('beet and turnip together')
         return p
     n = 2 if lv == 0 else 3

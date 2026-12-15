@@ -1,6 +1,8 @@
 /* src/games/dressup.js: Dress Up (educator.md 26; release1-plan.md "Dress Up"). Replaces the old Dress Up.
    Skill: clothes go on the right part of the body; dressing for the weather. A friend is going out. The child drags a
-   piece of clothing from the wardrobe tray onto the friend (the whole friend is the target) and it snaps to its body part.
+   piece of clothing from the wardrobe tray onto the friend. Level 1 and the free wardrobe: the whole friend is the target and
+   the thing snaps to its body part. Levels 2 to 4 (qa-r1 E26: the part was shown but never the child's choice): the friend
+   is three generous targets, head, body and feet, and a thing dropped on the wrong part slides back while the right part lights up.
    Levels (0-based): 0 a hat, a shirt and shoes, with faint outlines on the body; 1 five things, no outlines;
    2 the door stands open and shows the weather (sun or snow): three right things and one for the other weather;
    3 two for the other weather; 4 a free wardrobe of eight with no wrong choice: a new hat swaps with the old one, and the
@@ -24,6 +26,8 @@
   const ARCH = 'M18 92V42Q18 8 50 8Q82 8 82 42V92Z'; // the door's opening (art door, 100 box), cut at the sill
   const FLAKES = [[30, 26, 3.6], [52, 18, 3], [68, 34, 3.8], [40, 48, 3], [60, 58, 3.6], [28, 66, 3.2], [72, 76, 3], [48, 80, 3.4]]; // big snowflakes in the door view: the sky alone was too pale a cue
   const LEVELS = 5, FREE = 4, NEED = ['head', 'eyes', 'neck', 'body', 'feet'];
+  const BAND = { head: 'head', eyes: 'head', neck: 'body', body: 'body', legs: 'feet', feet: 'feet' };   // which third of the friend a thing goes on
+  const BANDS = [['head', -2, 46], ['body', 44, 32], ['feet', 76, 28]];                                  // [key, top %, height %] of the friend's box
   const bus = {};                                    // round hooks -> the mounted scene (one game on screen at a time)
   let lastWho = null;
 
@@ -42,7 +46,8 @@
     if (!tray[0].ok) tray = [...tray.slice(1), tray[0]];                           // the demo never starts with a wrong-weather thing
     const r = {
       id: uid(), level, who, weather, ghosts: level <= 0, order: {}, n: 0, items: tray,
-      targets: [{ key: 'who', accepts: (it) => it.ok }],
+      bands: level >= 1 && level < FREE,
+      targets: level >= 1 && level < FREE ? BANDS.map(([k]) => ({ key: k, accepts: (it) => it.ok && BAND[it.slot] === k })) : [{ key: 'who', accepts: (it) => it.ok }],
       itemView: (it) => art(it.n, { c: it.c }),
       isDone: (placed) => (level === FREE ? NEED.every((s) => items.some((it) => placed[it.id] && it.slot === s)) : items.every((it) => !it.ok || placed[it.id])),
       onPlace: (it, t, placed) => {
@@ -54,7 +59,10 @@
         });
       },
       // the try-on lasts 1 s; holdMs makes the ladder (the right thing wiggles, the hand on the 2nd try) start after it
-      onWrong: (it, t, n, el) => { const p = bus.wearAt && bus.wearAt(it.slot); return p ? { to: p, then: () => tryOn(it, el), holdMs: 1000 } : undefined; },
+      onWrong: (it, t, n, el) => {
+        if (it.ok) { if (bus.hint) bus.hint(BAND[it.slot]); return undefined; }   // a right thing on the wrong part: back it goes, the right part lights up
+        const p = bus.wearAt && bus.wearAt(it.slot); return p ? { to: p, then: () => tryOn(it, el), holdMs: 1000 } : undefined;
+      },
       onDone: () => bus.out && bus.out(),
     };
     return r;
@@ -90,14 +98,15 @@
   }
 
   function Room({ round: r, placed, done, tref, unplace }) {
-    const [trying, setTrying] = useState(null), [out, setOut] = useState(false);
+    const [trying, setTrying] = useState(null), [out, setOut] = useState(false), [hint, setHint] = useState(null);
     const who = useRef(null), door = useRef(null);
     r.unplace = unplace;
     bus.tryOn = (it) => setTrying(it);
+    bus.hint = (k) => { const id = uid(); setHint({ k, id }); setTimeout(() => setHint((h) => (h && h.id === id ? null : h)), 1100); };
     bus.out = () => setOut(true);
     bus.wearAt = (slot) => { const el = who.current, z = ZONE[slot]; if (!el || !z) return null; const b = el.getBoundingClientRect(); return { x: b.left + (b.width * (z[0] + z[2] / 2)) / 100, y: b.top + (b.height * (z[1] + z[3] / 2)) / 100 }; };
     bus.twirl = () => { const el = who.current && who.current.firstElementChild; if (el && el.animate) el.animate(TWIRL, { duration: 520, easing: 'ease-in-out' }); };
-    useEffect(() => () => { ['tryOn', 'out', 'wearAt', 'twirl'].forEach((k) => { bus[k] = null; }); }, []);
+    useEffect(() => () => { ['tryOn', 'out', 'wearAt', 'twirl', 'hint'].forEach((k) => { bus[k] = null; }); }, []);
     useLayoutEffect(() => { // payoff: the friend walks out of the door (within the 2.5 s round pause); with no door on screen, off to the side
       const el = who.current; if (!out || !el || !el.animate) return;
       const b = el.getBoundingClientRect(), d = door.current && door.current.getBoundingClientRect();
@@ -119,8 +128,9 @@
       ${r.weather && html`<svg class="dru-wall" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <g transform="translate(882 78) scale(3.66)">${artG('window', { weather: r.weather })}</g></svg>`}
       <div class=${'dru-door' + (shown ? ' open' : '')} ref=${door} data-view=${shown ? view : ''} aria-hidden="true"><${Door} open=${shown} view=${view}/></div>
-      <div class=${'dru-who' + react} ref=${(el) => { who.current = el; tref('who')(el); }} data-who=${r.who} data-worn=${Object.keys(on).length}>
+      <div class=${'dru-who' + react} ref=${(el) => { who.current = el; if (!r.bands) tref('who')(el); }} data-who=${r.who} data-worn=${Object.keys(on).length}>
         <div class="dru-body">${critter(r.who, { mood: done ? 'open' : trying ? 'waiting' : 'happy', worn, ground: true })}</div>
+        ${r.bands && BANDS.map(([k, top, hh]) => html`<div class=${'dru-band' + (hint && hint.k === k ? ' hint' : '')} key=${k} ref=${tref(k)} style=${`top:${top}%;height:${hh}%`}></div>`)}
         ${!done && Object.values(on).map((it) => { const z = ZONE[it.slot];
           return html`<div class="dru-zone" key=${it.id} data-slot=${it.slot} style=${`left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%`}
             onPointerDown=${(e) => { e.stopPropagation(); sfx.tap(); unplace(it); }}></div>`; })}

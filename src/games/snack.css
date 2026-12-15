@@ -1,11 +1,11 @@
 /* Snack Time (src/games/snack.js). Every class starts with snk-. Only transform and opacity animate; no filters. */
-.snk-scene{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.snk-scene{--plate:min(46vmin,54vw);position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
 /* the friend stands beside its plate (the target): the plate is wide enough for three pieces side by side */
 .snk-who{position:relative;flex:none;display:flex;align-items:flex-end;height:min(50vmin,94%);margin-bottom:1.5vmin;animation:snk-in .5s cubic-bezier(.2,.8,.3,1) backwards}
 .snk-critter{flex:none;height:100%;aspect-ratio:200/304;transform-origin:50% 92%}
 .snk-critter>svg{width:100%;height:100%;display:block;overflow:visible}
 .snk-who.happy .snk-critter{animation:snk-hop .45s ease-out 2}
-.snk-plate{position:relative;flex:none;width:min(46vmin,54vw);aspect-ratio:100/52;margin:0 0 1% -4vmin;pointer-events:auto;border-radius:28px}
+.snk-plate{position:relative;flex:none;width:var(--plate);aspect-ratio:100/52;margin:0 0 1% -4vmin;pointer-events:auto;border-radius:28px}
 .snk-dish{position:absolute;left:0;top:-58%;width:100%;aspect-ratio:1}   /* the art is a square; its plate lies in the lower half */
 .snk-dish svg,.snk-food svg,.snk-ghost svg,.snk-item svg{width:100%;height:100%;display:block;overflow:visible}
 /* a spot on the plate: the piece stands on the dish, centred on its spot */
@@ -15,8 +15,12 @@
 .snk-item{width:100%;height:100%}
 .snk-carrot svg{transform:rotate(-38deg)}   /* the carrot is drawn lying diagonally: stand it up */
 /* the dots card (top level) hangs above the plate, beside the friend's head */
-.snk-card{position:absolute;right:calc(min(46vmin,54vw) * .3);top:2%;width:min(19vmin,40%);aspect-ratio:1;transform:rotate(7deg);animation:snk-card .4s ease-out .3s backwards}
+.snk-card{position:absolute;right:calc(var(--plate) * .3);top:-3vmin;width:min(24vmin,40%);aspect-ratio:1;transform:rotate(7deg);animation:snk-card .4s ease-out .3s backwards}
 .snk-card svg{width:100%;height:100%;display:block}
+/* portrait: the friend and the plate use the height and the width (about 84vmin across together) and the cluster stands a little above the tray */
+@media (orientation:portrait){
+  .snk-scene{--plate:min(50vmin,54vw);padding-bottom:5vh}
+  .snk-who{height:min(60vmin,94%)}}
 @keyframes snk-in{from{transform:translateY(12%) scale(.85);opacity:0}}
 @keyframes snk-card{from{transform:rotate(7deg) scale(0)}}
 @keyframes snk-land{from{transform:scale(1.25)}60%{transform:scale(.92)}to{transform:scale(1)}}

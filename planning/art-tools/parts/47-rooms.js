@@ -49,6 +49,20 @@
       ${BAR('M8 34A27 16 0 1 1 62 34A27 16 0 1 1 8 34Z', c, 5)}
     </g>`;
   });
+  // big flat lily pad lying on the water (3/4 view like plate side) with one pink flower; room on top for a duck and a frog
+  def('pond', 'lilyPad', { c: 'green (default) pad' }, (p) => {
+    const c = pick(p, 'c', '#3fb566'), rim = dk(c, 0.2), vn = dk(c, 0.3);
+    const ray = (a) => { const r = a * Math.PI / 180; return `M50 58L${f(50 + 39 * Math.cos(r))} ${f(58 + 18.5 * Math.sin(r))}`; };
+    return html`<g>
+      ${P('M4 58Q5 78 50 86Q95 78 96 58Z', rim, { o: [30, 64], hl: false })}
+      ${P('M50 58L81 41.6A46 22 0 1 0 95.4 53.2Z', c, { o: [32, 46], k: 0.9, hl: [64, 66, 9, 2.4, -6] },
+        L([160, 205, 250, 295, 20, 60, 100, 130].map(ray).join(''), DW * 0.85, vn, 0.5))}
+      ${P('M24 54C14 53 11 44 12 38C19 40 25 46 24 54Z', '#f2679a', { o: [18, 48], hl: false, w: DW })}
+      ${P('M24 54C34 53 37 44 36 38C29 40 23 46 24 54Z', '#f2679a', { o: [30, 48], hl: false, w: DW })}
+      ${P('M24 55C17 49 17 39 24 31C31 39 31 49 24 55Z', '#ff9ec4', { o: [21, 46], hl: false, w: DW })}
+      ${dot(24, 53, 2.4, PAL.yellow)}
+    </g>`;
+  });
   def('room', 'window', { weather: "'sun' (default) | 'snow' | 'night'" }, (p) => {
     const w = p.weather || 'sun', sky = w === 'night' ? '#2f3b78' : w === 'snow' ? '#c9d6ea' : '#9fd8ff';
     let view;
@@ -99,7 +113,7 @@
     const n = shapes.length, cw = 124, W = n * cw + 28, H = 196, wood = PAL.wood, back = '#f6d8ae';
     const box = (i) => [14 + i * cw + 12, 34, 100, 100];
     const hole = (t, i, glow) => { const [x, y] = box(i), d = (SHAPE_D[t] || SHAPE_D.circle)(); return html`<g transform=${`translate(${x} ${y})`}>
-      ${glow && html`<path d=${d} fill="none" stroke=${PAL.yellow} stroke-width="16" stroke-linejoin="round" opacity=".85"/>`}
+      ${glow && html`<path d=${d} fill="none" stroke="#fff" stroke-width="30" stroke-linejoin="round" opacity=".95"/><path d=${d} fill="none" stroke=${PAL.yellow} stroke-width="22" stroke-linejoin="round" opacity=".9"/>`}
       <path d=${d} fill="#4b3a5e"/><path d=${d} fill="#6b5a80" transform=${about(50, 30, 0.86)}/>
       <path d=${d} fill="none" stroke="#fff3dc" stroke-width="7" stroke-linejoin="round" opacity=".9"/>
       <path d=${d} fill="none" stroke=${INK} stroke-width=${VW * 0.8} stroke-linejoin="round"/></g>`; };

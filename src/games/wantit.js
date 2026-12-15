@@ -2,7 +2,7 @@
    Item rounds (levels 1, 2, 3 and 5): in the hall, by the door, a friend getting ready to go out thinks of one thing (a picture
    in its thought bubble). The child gives it the same thing from a tray of choices, by drag or by tap (DropGame layout 'give',
    tapTo). The friend puts it on or uses it, then walks out of the door; the next friend comes in with a new thought.
-   Garden rounds (level 4, scene 'garden', drawn by the round itself over the game's 'hall'): Bunny's basket shows a vegetable; three plants grow in the soil with only their tops showing; the child
+   Garden rounds (level 4, scene 'garden', drawn by the round itself over the game's 'hall'): Bunny's thought bubble shows a vegetable (as on the other levels; the basket beside her is empty); three plants grow in the soil with only their tops showing; the child
    pulls the right one up out of the soil into the basket.
    Levels (0-based): 0 two choices of different kinds; 1 three of different kinds; 2 three of the same kind (hats, shoes or toys
    that differ in shape and colour); 3 garden rounds; 4 like 2, but the bubble shows the thing in grey, so only the shape tells.
@@ -26,7 +26,7 @@
   Object.keys(THING).forEach((n) => { (KINDS[THING[n].k] = KINDS[THING[n].k] || []).push(n); });
   const SAME = ['hat', 'feet', 'toy']; // kinds with three different shapes (levels 3 and 5)
   const FRIENDS = ['puppy', 'bunny', 'kitty', 'bear', 'penguin'];
-  const VEG_SETS = [['carrot', 'radish', 'beet'], ['carrot', 'radish', 'turnip']]; // never beet and turnip together: both tops are purple
+  const VEG_SETS = [['carrot', 'potato', 'onion']]; // vegetables a 2-year-old names, with tops that differ (radish, beet and turnip did not pass the review)
   const GARDEN = 3, LEVELS = 5;
   const PULSE = [{ transform: 'scale(1)' }, { transform: 'scale(1.13)' }, { transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }];
   const propsOf = (it, extra) => ({ ...(THING[it.name] && !THING[it.name].plain ? { c: it.c } : {}), ...((THING[it.name] || {}).p || {}), ...(extra || {}) });
@@ -90,9 +90,11 @@
         <div class="want-bg" aria-hidden="true">${artScene('garden')}</div>
         <div class=${'want-who' + (huh ? ' huh' : '') + (done ? ' done' : '')} ref=${whoRef}>
           <div class="want-critter"><div class="want-body">${critter('bunny', { mood: got ? 'open' : 'waiting', look: huh ? 1 : 0 })}</div></div>
-          <div class="want-basket" ref=${sign} data-name=${r.want.name}>
+          <div class="want-bubble" ref=${sign}>${art('thoughtBubble')}
+            <div class=${'want-wish want-' + r.want.name} data-name=${r.want.name} data-grey="0">${art(r.want.name)}</div></div>
+          <div class="want-basket" data-name=${r.want.name}>
             ${got && html`<div class=${'want-got want-' + got.name}>${art(got.name)}</div>`}
-            ${art('basket', { fill: r.want.name, c: '#3a9dff' })}
+            ${art('basket', { c: '#3a9dff' })}
           </div>
         </div>
       </div>`;

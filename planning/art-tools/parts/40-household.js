@@ -141,13 +141,13 @@
       ${P(rr(38, 42, 24, 52, 6), c, { hl: [43, 52, 1.6, 9, 0] }, html`${L('M38 54L62 46M38 68L62 60M38 82L62 74', 4, CREAM, 0.9)}`)}
     </g>`;
   });
-  def('home', 'cake', { c: 'pink (default) icing' }, (p) => {
+  def('home', 'cake', { c: 'pink (default) icing', candles: 'false leaves the top bare so a game can place its own candles' }, (p) => {
     const c = pick(p, 'c', PAL.pink);
     return html`<g>
       ${P(ell(50, 88, 46, 8), '#d6dcea', { hl: false })}
       ${P('M12 50H88V84Q88 88 84 88H16Q12 88 12 84Z', '#ffe1a6', { o: [36, 60], hl: false }, html`${Q('M12 64H88V70H12Z', PAL.red)}`)}
       ${P('M10 48Q10 36 22 36H78Q90 36 90 48V54Q84 60 78 54Q72 64 64 54Q57 62 50 54Q43 62 36 54Q28 64 22 54Q16 60 10 54Z', c, { o: [40, 42], hl: [26, 42, 10, 2.4, 0] })}
-      ${[30, 50, 70].map((x) => html`${P(rr(x - 3.5, 16, 7, 20, 3), PAL.blue, { hl: false })}${P(`M${x} 2Q${x + 7} 10 ${x + 3.5} 14Q${x} 17 ${x - 3.5} 14Q${x - 7} 10 ${x} 2Z`, PAL.orange, { hl: false })}`)}
+      ${p.candles === false ? null : [30, 50, 70].map((x) => html`${P(rr(x - 3.5, 16, 7, 20, 3), PAL.blue, { hl: false })}${P(`M${x} 2Q${x + 7} 10 ${x + 3.5} 14Q${x} 17 ${x - 3.5} 14Q${x - 7} 10 ${x} 2Z`, PAL.orange, { hl: false })}`)}
     </g>`;
   });
   def('pond', 'tinCan', {}, () => html`<g>

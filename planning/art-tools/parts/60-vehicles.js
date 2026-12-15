@@ -19,17 +19,29 @@
       build: (placed = [], o = {}) => svg(spec.order.map((id) => draw(id, o, !placed.includes(id))), o),
       part: (id, o = {}) => svg(draw(id, o, !!o.ghost), o, spec.parts[id].box.join(' ')),
       extent: spec.extent,
-      _all: (o, sw) => spec.order.map((id) => draw(id, o, false, sw)),
+      _all: (o, sw) => (spec.toy || spec.order).map((id) => draw(id, o, false, sw)),
     };
   }
   const VEH = {};
+  // the car: 10 parts. cab, body, 2 wheels, front light (the first five), then door, back light, 2 bumpers and the exhaust.
+  // The two bumpers are drawn identical (like the wheels), so either fits either end. `toy` = the parts the 100-box toy draws.
+  const bumper = (x) => P(rr(x, 132, 38, 21, 10), PAL.grey, { o: [x + 10, 138], k: 0.88, hl: [x + 10, 137.5, 6.5, 2.2, 0] }, html`${dot(x + 8.5, 142.5, 2)}${dot(x + 29.5, 142.5, 2)}`);
   VEH.car = makeBuild('car', {
-    order: ['cab', 'body', 'wheel1', 'wheel2', 'light'], extent: [12, 34, 284, 152],
+    viewBox: '-26 0 326 200',
+    order: ['exhaust', 'cab', 'body', 'bumper1', 'bumper2', 'door', 'wheel1', 'wheel2', 'light', 'lightB'], extent: [12, 34, 284, 152],
+    toy: ['cab', 'body', 'wheel1', 'wheel2', 'light', 'lightB'],
     parts: {
       cab: { box: [58, 32, 188, 66], draw: (o) => P('M64 94L94 46Q100 38 110 38H184Q196 38 204 48L240 94Z', pick(o, 'c', PAL.red), { o: [130, 50], hl: false },
         html`${F(rp([[98, 88], [114, 54], [146, 54], [146, 88]], 5), '#bfe6ff', DW)}${F(rp([[156, 54], [186, 54], [214, 88], [156, 88]], 5), '#bfe6ff', DW)}${HL(122, 66, 3, 9, 25, 0.7)}${HL(172, 66, 3, 9, 25, 0.7)}`) },
       body: { box: [10, 86, 280, 74], draw: (o) => { const c = pick(o, 'c', PAL.red); return P('M32 92H258Q282 92 284 114V138Q284 154 268 154H252A36 36 0 0 0 180 154H122A36 36 0 0 0 50 154H32Q16 154 16 138V108Q16 92 32 92Z', c, { o: [100, 100], k: 0.94, hl: [40, 102, 16, 3, 0] },
-        html`${Q('M16 118H284V127H16Z', lt(c, 0.35))}${L('M150 96V146')}${F(rr(160, 104, 16, 6, 3), dk(c, 0.3), DW * 0.7)}${F(rr(15, 100, 9, 14, 3), PAL.orange, DW * 0.7)}`); } },
+        html`${Q('M16 118H284V127H16Z', lt(c, 0.35))}`); } },
+      // the door: a panel with a round window and a handle, in the gap between the wheels
+      door: { box: [126, 93, 50, 58], draw: (o) => { const c = pick(o, 'c', PAL.red);
+        return html`<g>${P(rr(130, 97, 42, 51, 10), c, { o: [140, 107], k: 0.92, hl: false }, html`${F(rr(146, 133, 17, 6, 3), dk(c, 0.3), DW * 0.7)}`)}${P(circ(151, 114, 10), '#bfe6ff', { flat: true, w: DW }, html`${HL(147, 110, 2.4, 4.6, 35, 0.8)}`)}</g>`; } },
+      lightB: { box: [3, 91, 29, 34], draw: () => P(rr(9, 96, 18, 24, 7), PAL.orange, { o: [14, 102], k: 0.9, hl: [14, 103, 2.4, 6, 0] }, Q(rr(14, 104, 8, 11, 3), '#ffd9a0')) },
+      bumper1: { box: [-5, 126, 46, 31], draw: () => bumper(-2) },
+      bumper2: { box: [257, 126, 46, 31], draw: () => bumper(262) },
+      exhaust: { box: [-30, 150, 84, 32], draw: () => html`<g>${F(circ(-10, 169, 7.5), '#f1eef8', DW)}${F(circ(-20, 159, 5.5), '#f1eef8', DW)}${P(rr(8, 161, 42, 14, 5), '#8d86a3', { o: [22, 165], k: 0.88, hl: [24, 164, 9, 1.8, 0] })}${P(rr(2, 157, 10, 22, 4), PAL.grey, { o: [5, 162], k: 0.88, hl: [5.5, 162, 1.6, 5, 0] })}</g>` },
       wheel1: { box: [50, 116, 72, 72], draw: () => wheel(86, 152, 30) },
       wheel2: { box: [180, 116, 72, 72], draw: () => wheel(216, 152, 30) },
       light: { box: [256, 90, 40, 40], draw: () => P(circ(276, 110, 14), PAL.yellow, { hl: [272, 105, 4, 2.6, -35] }, Q(circ(276, 110, 7), '#fff3a8')) },
@@ -49,7 +61,11 @@
   VEH.train = makeBuild('train', {
     order: ['chimney', 'body', 'cab', 'wheel1', 'wheel2'], extent: [18, 28, 272, 162],
     parts: {
-      chimney: { box: [184, 28, 68, 56], draw: () => P('M206 82V56H196L190 34H246L240 56H230V82Z', '#5b5470', { o: [214, 44], hl: [204, 44, 3, 6, 0] }) },
+      chimney: { box: [184, 28, 68, 56], draw: () => GHOST ? P('M191 31H245Q249 31 249 35Q249 39 245 39H244Q233 47 233 60L237 84H199L203 60Q203 47 192 39H191Q187 39 187 35Q187 31 191 31Z', '#5b5470') : html`
+        ${P('M205 54H231L237 84H199Z', '#5b5470', { o: [210, 60], hl: false })}
+        ${P('M203.6 63H232.4L234 73H202Z', PAL.yellow, { hl: false, w: DW })}
+        ${P('M203 60Q203 47 192 38H244Q233 47 233 60Z', '#5b5470', { o: [208, 46], hl: [205, 48, 2.4, 6, 20] })}
+        ${P(rr(187, 31, 62, 8, 4), dk('#5b5470', 0.18), { o: [200, 33], hl: false })}` },
       body: { box: [24, 56, 268, 96], draw: (o) => { const c = pick(o, 'c', PAL.red); return html`
         ${P('M140 80Q140 62 156 62Q172 62 172 80Z', PAL.gold, { hl: false })}
         ${P(rr(104, 78, 160, 54, 27), c, { o: [170, 92], k: 0.94, hl: [130, 88, 20, 3.4, 0] }, html`${L('M150 80V130M206 80V130', SW * 0.9, dk(c, 0.3), 0.9)}`)}

@@ -3,8 +3,8 @@
    Room rounds: Puppy's room is a mess before bedtime. Toys go in the toy box, clothes in the wardrobe, food in the fridge.
    Each container shows one example of what it holds (the picture changes to the last thing put in).
    Pond rounds (they alternate with the room rounds inside a run, at the same level): Kitty is cleaning the pond with her net.
-   Fish go in the fish bowl, rubbish goes in the bin, and the duck and the frog go to the nest on the bank.
-   Levels (0-based): 0 two containers, 4 things; 1 two containers, 6 things; 2 a third container (fridge / nest), 6 things;
+   Fish go in the fish bowl, rubbish goes in the bin, and the duck and the frog go to the lily pad.
+   Levels (0-based): 0 two containers, 4 things; 1 two containers, 6 things; 2 a third container (fridge / lily pad), 6 things;
    3 three containers, 8 things, and the room containers show no example.
    Payoff: Puppy curls up on the clear rug / the pond water clears and the fish jump.
    Engine: DropGame (rows layout) for both kinds of round: the containers are the targets, the things lie on the rug or float
@@ -77,7 +77,7 @@
       <div class="tdy-bg" aria-hidden="true">${artScene('pond')}</div><div class=${'tdy-murk' + (done ? ' clear' : '')} aria-hidden="true"></div>
       <div class="tdy-who tdy-kit">${critter('kitty', { mood: done ? 'open' : 'waiting' })}<div class="tdy-net">${art('pondNet')}</div></div>
       <div class="tdy-row">${r.cats.map((c) => html`<div class=${'tdy-box tdy-' + c} key=${c} ref=${tref(c)} data-n=${n(c)}>
-        ${c === 'fish' ? art('fishBowl', { fish: Math.min(2, 1 + n(c)) }) : c === 'junk' ? art('bin') : art('nest')}
+        ${c === 'fish' ? art('fishBowl', { fish: Math.min(2, 1 + n(c)) }) : c === 'junk' ? art('bin') : art('lilyPad')}
         ${c === 'bank' && bank.map((it, i) => html`<div class=${'tdy-sit s' + i} key=${it.id}>${art(it.name)}</div>`)}
       </div>`)}</div>
       ${done && html`<div class="tdy-jump j1" aria-hidden="true">${art('fish', { c: FISH[0] })}</div><div class="tdy-jump j2" aria-hidden="true">${art('fish', { c: FISH[1] })}</div>`}

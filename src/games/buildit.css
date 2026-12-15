@@ -7,10 +7,15 @@
 .bi-room{position:relative;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:2vmin;padding:0 1vmin 1.5vmin}
 .bi-mech{position:relative;z-index:1;flex:none;height:min(46vmin,92%);aspect-ratio:200/304}
 .bi-mech>.critter,.bi-friend>.critter{width:100%;height:100%;display:block;overflow:visible}
-.bi-toolbox{position:absolute;z-index:3;left:50%;bottom:-3%;width:62%;aspect-ratio:1;border-radius:24px}
+/* the levels with an odd part: Bear and his toolbox stand in front of the build's pale panel, so the toolbox's own dashed panel is not greyed by it */
+.bi-room.odd .bi-mech{z-index:3}
+/* levels 1-4: the toolbox is scenery. It is small, half faded and tucked behind Bear's feet so it does not look touchable (qa-r1 U30) */
+.bi-toolbox{position:absolute;z-index:-1;left:52%;bottom:-1%;width:44%;aspect-ratio:1;border-radius:24px;opacity:.55;pointer-events:none}
 /* top level: the toolbox is a target. It keeps its size; clear padding grows its box to a finger-sized 27vmin
    (% of Bear's width in padding and left, of Bear's height in bottom: 62% of the width = 40.8% of the height) */
-.bi-toolbox.target{width:max(62%,27vmin);padding:calc((max(62%,27vmin) - 62%) / 2);left:calc(50% - (max(62%,27vmin) - 62%) / 2);bottom:calc(-3% - (max(40.8%,27vmin) - 40.8%) / 2)}
+.bi-toolbox.target{z-index:3;opacity:1;pointer-events:auto;width:max(62%,27vmin);padding:calc((max(62%,27vmin) - 62%) / 2);left:calc(50% - (max(62%,27vmin) - 62%) / 2);bottom:calc(-3% - (max(40.8%,27vmin) - 40.8%) / 2)}
+/* top level: a clear target. A pale panel with a dashed ink edge (the same dashes as the build's outline) sits behind the box, and it pulses when an odd part is held */
+.bi-toolbox.target::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:24px;background:rgba(255,255,255,.35);border:4px dashed #2b2140}
 .bi-toolbox>svg{width:100%;height:100%;display:block;overflow:visible}
 .bi-toolbox.pulse{animation:bi-pulse .7s ease-in-out infinite}
 .bi-in{position:absolute;left:24%;width:52%;top:-14%;height:42%;animation:pop-in .35s}
@@ -21,6 +26,12 @@
 .bi-build>svg.build{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 .bi-ghost{position:absolute;overflow:visible;pointer-events:none;transform-box:fill-box;animation:bi-pulse .7s ease-in-out infinite}
 @keyframes bi-pulse{50%{opacity:.65;transform:scale(1.07)}}
+/* an empty spot: a darker dashed outline (about 4 px, in screen pixels at every size; 3:1 or better on the pale panel) and a soft flat tint,
+   drawn over the build's own faint ghost. The pulsing outline of a held part uses the same look. Ink only: no new colour (qa-r2 V4). */
+.bi-build>svg.build path[stroke-dasharray]{display:none}   /* the build's own faint dashes: replaced by the stronger ones below */
+.bi-empty{position:absolute;overflow:visible;pointer-events:none}
+.bi-empty path[stroke-dasharray],.bi-ghost path[stroke-dasharray]{vector-effect:non-scaling-stroke;stroke-width:4px;stroke-dasharray:11 8;opacity:.78}
+.bi-empty path:not([stroke-dasharray]),.bi-ghost path:not([stroke-dasharray]){opacity:.15}
 .bi-slot{position:absolute;border-radius:24px}
 .bi-friend{position:relative;z-index:1;flex:none;height:min(32vmin,64%);aspect-ratio:200/304;transform-origin:50% 100%}
 @media (orientation:portrait){
@@ -29,4 +40,13 @@
   .bi-build{height:min(calc(100% - 3vmin),calc((100vw - 36vmin) / var(--ar)))}
   .bi-room{gap:0}
   .bi-build::before{inset:-4% 9%}   /* Bear and the friend stand at the vehicle's ends here: keep the panel off them */
+}
+/* a tablet in portrait: the vehicle takes a row of its own, as wide as the screen allows, and Bear and the friend stand in a row under it */
+@media (orientation:portrait) and (min-width:600px){
+  .bi-room{flex-wrap:wrap;align-content:flex-end;justify-content:space-around;padding:116px 4vmin 1.5vmin}
+  .bi-room::after{content:"";order:0;flex:0 0 100%;height:0}
+  .bi-build{order:-1;height:min(calc(100% - 32vmin - 4vmin),calc((100vw - 14vmin) / var(--ar)));margin-bottom:2vmin}
+  .bi-build::before{inset:-4% -3%}
+  .bi-mech{order:1;height:min(32vmin,34%);margin:0}
+  .bi-friend{order:2;height:min(26vmin,28%);margin:0}
 }

@@ -16,7 +16,7 @@ def check(name, ok, info=''):
     print(f'{GAME} {name}: {"PASS" if ok else "FAIL"} {info}')
     if not ok: fails.append(name)
 
-def rule(lv, x):
+def rule(lv, x, i=1):
     p = []
     if len(x['who']) != ANIMALS[lv]: p.append(f'{len(x["who"])} animals')
     if lv == 0 and set(x['who']) != {'bunny', 'monkey'}: p.append(f'level 1 animals {x["who"]}')
@@ -24,7 +24,7 @@ def rule(lv, x):
     wanted = [f for k in x['who'] for f in (EATS[k] if lv == 4 else EATS[k][:1])]
     spare = [f for f in x['tray'] if f not in wanted]
     if lv != 2 and spare: p.append(f'food for nobody {spare}')
-    if lv == 2 and len(x['tray']) == 3 and x['tray'][0] in spare: p.append('the spare food is first in the tray')
+    if lv == 2 and x['tray'] and (x['tray'][0] in spare) != (i == 0): p.append('the spare food is first in the tray' if i else 'first round of the run: the spare food is not first (the first-round hand must show the basket)')
     if lv == 4 and len(wanted) != 5: p.append(f'{len(wanted)} foods at the top level')
     return p
 
@@ -36,7 +36,7 @@ with Session() as s:
             def on_round(p, i): seen.append(p.evaluate(STATE))
             res = s.play_run(pg, on_round=on_round)
             rec = s.record(pg, GAME)
-            probs = [f'round {i + 1}: {q}' for i, x in enumerate(seen) for q in rule(lv, x)]
+            probs = [f'round {i + 1}: {q}' for i, x in enumerate(seen) for q in rule(lv, x, i)]
             orders = [','.join(x['who']) for x in seen]
             if any(a == b for a, b in zip(orders, orders[1:])): probs.append(f'same animals in the same places twice {orders}')
             ok = res['back_on_map'] and all(r['done'] for r in res['rounds']) and not layout and not probs and rec['lv'] == lv and rec['streak'] == 1
